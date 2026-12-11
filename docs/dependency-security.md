@@ -61,7 +61,7 @@ export and no `makeRe`, while the React, import and jsx-a11y plugins call
 `import/no-internal-modules` calls `makeRe(pattern).test(path)`.
 
 The global `minimatch` override therefore points at the local
-`scripts/minimatch-compat` adapter. It depends on minimatch 11.0.4 under the alias
+`scripts/minimatch-compat` adapter. It depends on minimatch 11.0.12 under the alias
 `minimatch-v11` (so the override does not apply to itself), exposes a callable
 function with minimatch's named exports attached, and adds a `makeRe` that only
 provides the `test()` method its single caller uses. Omitting the `__esModule`
