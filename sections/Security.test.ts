@@ -63,4 +63,3 @@ test("the portfolio's terminal, help and image dialog run without CSP violations
   await page.keyboard.press("Escape");
   expect(violations).toEqual([]);
 });
-

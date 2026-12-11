@@ -58,3 +58,9 @@ yarn-error.log*
 # misc
 .DS_Store
 *.pem
+.supabase/
+supabase/.temp/
+supabase/.branches/
+
+# Private résumé workspace: cover letters and drafts stay off GitHub
+/Resume/

@@ -1,6 +1,6 @@
 # Dependency security
 
-Next.js and `eslint-config-next` are pinned together at 16.4.3, which includes the
+Next.js and `eslint-config-next` are pinned together at 16.4.6, which includes the
 security fixes missing from earlier 16.3 releases. The lockfile also selects patched releases of
 `sharp`, `source-map-js`, and both installed `brace-expansion` release lines.
 
