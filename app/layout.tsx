@@ -60,7 +60,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    // Fonts are loaded per route: app/(portfolio)/layout.tsx, plus app/_belong and app/_publicus (offline).
+    // Fonts are loaded in app/(portfolio)/layout.tsx.
     <html lang="en">
       <body>
         <script

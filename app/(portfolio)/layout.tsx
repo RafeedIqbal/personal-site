@@ -16,7 +16,7 @@ const spaceGrotesk = Space_Grotesk({
   weight: ["400", "500", "600", "700"],
 });
 
-// The portfolio's fonts preload only on its own route; /belong and /publicus bring their own.
+// The portfolio's fonts load in its own layout rather than the root one.
 // The wrapper uses display: contents, so it carries the font variables without adding a box.
 export default function PortfolioLayout({ children }: { children: React.ReactNode }) {
   return (
