@@ -19,16 +19,7 @@ const toolbar = process.env.VERCEL_ENV === "preview"
   }
   : { script: [], style: [], img: [], font: [], connect: [], frame: [] };
 
-function httpsOrigin(value: string | undefined) {
-  try {
-    const url = new URL(value ?? "");
-    return url.protocol === "https:" ? url.origin : null;
-  } catch {
-    return null;
-  }
-}
-
-function contentSecurityPolicy(connect: string[] = []) {
+function contentSecurityPolicy() {
   if (!production) {
     // Dev needs eval and a websocket for HMR; keep only the framing and plugin rules.
     return "frame-ancestors 'none'; base-uri 'none'; object-src 'none'";
@@ -40,7 +31,7 @@ function contentSecurityPolicy(connect: string[] = []) {
     "img-src": ["'self'", ...toolbar.img],
     "font-src": ["'self'", ...toolbar.font],
     "media-src": ["'self'"],
-    "connect-src": ["'self'", ...connect, ...toolbar.connect],
+    "connect-src": ["'self'", ...toolbar.connect],
     "manifest-src": ["'self'"],
     "frame-src": toolbar.frame.length ? toolbar.frame : ["'none'"],
     "object-src": ["'none'"],
@@ -50,9 +41,6 @@ function contentSecurityPolicy(connect: string[] = []) {
   };
   return Object.entries(directives).map(([name, values]) => `${name} ${values.join(" ")}`).join("; ");
 }
-
-// Only /publicus talks to Supabase (auth, edge functions, signed uploads).
-const supabase = httpsOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -78,25 +66,11 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: contentSecurityPolicy() },
         ],
       },
-      {
-        // Later entries override earlier ones for the same header key.
-        source: "/publicus/:path*",
-        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy(supabase ? [supabase] : []) }],
-      },
       // Link previews and icons may be embedded by other sites.
       ...["/opengraph-image", "/twitter-image", "/:segment/opengraph-image", "/:segment/twitter-image", "/icon.svg", "/apple-icon", "/favicon.ico"].map((source) => ({
         source,
         headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }],
       })),
-      {
-        // Unlisted pages and their image routes: shared by link only, never indexed.
-        source: "/belong/:path*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
-      },
-      {
-        source: "/publicus/:path*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
-      },
     ];
   },
 };
