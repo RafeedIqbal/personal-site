@@ -77,4 +77,4 @@ Both pages are taken down but their code is kept. The routes live in private fol
 - `AGENTS.md` and `README.md` cover the same ground at a higher level; keep this file in sync if those change.
 - Security headers live in `next.config.ts`. The production CSP allows only same-origin scripts, styles, images, fonts, media and connections (plus Supabase on `/publicus` and the Vercel toolbar on previews), so a new external origin must be added there or it is blocked in production. It keeps `'unsafe-inline'` because every page is prerendered; a nonce would force dynamic rendering.
 - `.gitignore` has an id8-managed block — leave the `# >>> id8-managed` markers intact.
-- `Resume/` and `public/` are static assets, not runtime code.
+- `public/` holds static assets, not runtime code. `Resume/` is gitignored: cover letters and résumé drafts stay in the private résumé workspace, never in this public repo.
