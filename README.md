@@ -50,7 +50,7 @@ Dependency security updates and the ESLint dependency overrides (fast-glob and m
 - `lib/`: typed content and terminal command helpers
 - `public/`: static assets (including `Rafeed_Iqbal_Resume.pdf`, the downloadable résumé)
 
-Publish the public-contact export of the general résumé at `public/Rafeed_Iqbal_Resume.pdf`. The editable master and tailoring knowledge base live in the private résumé workspace. `Resume/Rafeed_Iqbal_Cover_Letter.txt` contains the general letter used for the About copy.
+Publish the public-contact export of the general résumé at `public/Rafeed_Iqbal_Resume.pdf`. The editable master and tailoring knowledge base live in the private résumé workspace. Cover letters stay there too and are not committed to this public repo.
 
 ## Content and metadata
 
