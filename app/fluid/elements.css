@@ -1593,7 +1593,9 @@
   gap: 0;
   text-align: var(--place);
 }
-.fx-product-card > .fd-picture {
+/* A block around the image gives the subgrid its actual cropped height.
+   Firefox otherwise sizes the parent row before the image has its width. */
+.fx-product-photo {
   grid-row: 1;
   margin-bottom: clamp(14px, 1.8cqw, 24px);
 }

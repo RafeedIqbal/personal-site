@@ -90,9 +90,14 @@ function Cart({ part: { kind, items, settings, title } }: Props) {
             }
             key={i}
           >
-            {r.image && <Picture image={r.image} />}
+            {!cards && r.image && <Picture image={r.image} />}
             {cards ? (
               <>
+                {r.image && (
+                  <div className="fx-product-photo">
+                    <Picture image={r.image} />
+                  </div>
+                )}
                 <h3>{r.title}</h3>
                 <span className="fx-price">{formatPrice(prices[i], 1, true)}</span>
                 {r.text && <p>{r.text}</p>}

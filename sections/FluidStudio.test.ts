@@ -405,10 +405,18 @@ test("product rows keep their accent, aligned prices, inline controls and focus 
   await add.press("Enter");
   const inc = button(page, "Increase Track runner quantity");
   await expect(inc).toBeFocused();
-  for (const width of [1440, 885, 390, 320]) {
+  for (const width of [1440, 885, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
     const [left, right] = await rows(".fx-quantity .fx-counter button");
     expect(left).toBe(right);
+    const clearance = await products.evaluate((root) => {
+      const bag = root.querySelector(".fx-panel")!.getBoundingClientRect();
+      return Array.from(root.querySelectorAll(".fx-product-card"), (card) => {
+        const box = (selector: string) => card.querySelector(selector)!.getBoundingClientRect();
+        return Math.min(box("h3").top - box("img").bottom, bag.top - box(".fx-quantity").bottom);
+      });
+    });
+    expect(Math.min(...clearance), `Product photos, titles and bag at ${width}px`).toBeGreaterThan(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
   await button(page, "Decrease Track runner quantity").press("Enter");

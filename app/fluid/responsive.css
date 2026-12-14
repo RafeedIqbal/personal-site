@@ -443,7 +443,12 @@
   --track-gap: clamp(1rem, 2.2cqw, 2rem);
   --track-floor: 14rem;
   --count: var(--cols);
-  --min-track: max(var(--track-floor), calc((100% + var(--track-gap)) / var(--count) - var(--track-gap)));
+  /* Leave room for per-track subpixel rounding in auto-fit. The 1fr maximum
+     redistributes that fraction evenly once the column count is known. */
+  --min-track: max(
+    var(--track-floor),
+    calc((100% + var(--track-gap)) / var(--count) - var(--track-gap) - 0.05px)
+  );
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min-track)), 1fr));
   column-gap: var(--track-gap);
 }
