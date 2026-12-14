@@ -4,11 +4,13 @@ import { sectionLimits, type Arrangement } from "@/lib/fluid/sections";
 
 export default function SectionTools({
   design,
+  busy,
   part,
   change,
   editText,
 }: {
   design: Design;
+  busy: boolean;
   part: Part;
   change: (action: Arrangement) => void;
   editText: () => void;
@@ -16,7 +18,7 @@ export default function SectionTools({
   const limits = sectionLimits(design, part);
   return (
     <div className="fluid-section-tools" role="group" aria-label="Section actions">
-      <button type="button" onClick={editText}>
+      <button type="button" aria-disabled={busy} onClick={() => !busy && editText()}>
         <PencilLine size={15} aria-hidden /> Edit text
       </button>
       {(
@@ -32,8 +34,11 @@ export default function SectionTools({
           type="button"
           aria-label={label}
           title={action === "remove" && limits.linked ? "Linked from " + limits.linked.title : label}
-          disabled={limits[action]}
-          onClick={() => change(action)}
+          aria-disabled={busy || limits[action]}
+          tabIndex={limits[action] ? -1 : undefined}
+          onClick={() => {
+            if (!busy && !limits[action]) change(action);
+          }}
         >
           <Icon size={17} aria-hidden />
         </button>

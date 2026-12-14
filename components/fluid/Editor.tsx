@@ -4,6 +4,8 @@ import { flushSync } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { ChevronDown, LoaderCircle, PenLine } from "lucide-react";
 import PromptTools from "./PromptTools";
+// Slash takes focus in the same input event, even on a cold visit.
+import Explore from "./Explore";
 import dynamic from "next/dynamic";
 import { editSection, type Arrangement } from "@/lib/fluid/sections";
 import { Compare } from "./Compare";
@@ -50,7 +52,6 @@ import {
 } from "./history";
 
 const EditCopy = dynamic(() => import("./EditCopy"), { ssr: false });
-const Explore = dynamic(() => import("./Explore"), { ssr: false });
 
 type Loading = "loading" | "missing" | "offline" | "ready" | "unsupported" | "busy" | "outage";
 
@@ -72,6 +73,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
   const [modal, setModal] = useState<"history" | "share" | "unsaved" | "explore" | "usage" | "copy" | null>(
     null,
   );
+  const [exploreQuery, setExploreQuery] = useState("");
   const [pending, setPending] = useState<Draft | null>(null);
   const [collapsed, setCollapsed] = useState(shared);
   const [device, setDevice] = useState<Device>("auto");
@@ -130,7 +132,8 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     field.current?.focus({ preventScroll: true });
     field.current?.setSelectionRange(value.length, value.length);
   }
-  function explore() {
+  function explore(query = "") {
+    setExploreQuery(query);
     dismiss();
     setPicking(false);
     setModal("explore");
@@ -140,7 +143,21 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     if (!choice) return;
     writePrompt(choice.text);
   }
-  const focus = () => requestAnimationFrame(() => field.current?.focus({ preventScroll: true }));
+  function closeToPrompt() {
+    // Native dialogs first return focus to the control that opened them.
+    // Finish that handoff before focusing the prompt for the next edit.
+    flushSync(() => setModal(null));
+    field.current?.focus({ preventScroll: true });
+  }
+  function focus() {
+    // A rapid second action (for example holding Undo after a jump) may
+    // already own focus by the time the newly opened composer is ready.
+    const previous = document.activeElement;
+    requestAnimationFrame(() => {
+      if (document.activeElement === previous || document.activeElement === document.body)
+        field.current?.focus({ preventScroll: true });
+    });
+  }
 
   useEffect(() => {
     if (!shared && matchMedia("(pointer:fine)").matches && document.activeElement === document.body)
@@ -148,9 +165,15 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
   }, [shared]);
   useEffect(() => {
     if (!receipt || message || error) return;
-    const timer = setTimeout(() => setReceipt(null), 6500);
+    const expire = () => {
+      // Keep a change or receipt reachable while someone is reading it.
+      if (dock.current?.querySelector(".fluid-status:is(:focus-within, :hover)"))
+        timer = setTimeout(expire, 6500);
+      else setReceipt(null);
+    };
+    let timer = setTimeout(expire, 6500);
     return () => clearTimeout(timer);
-  }, [receipt, message, error]);
+  }, [receipt, message, error, picked]);
   useEffect(() => {
     if (!shared) return;
     const id = window.location.pathname.split("/")[3] ?? "";
@@ -207,9 +230,24 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     const viewport = window.visualViewport;
     function position() {
       if (!viewport || viewport.scale !== 1) return;
+      const editor = root.current;
+      if (!editor) return;
       const offset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      root.current?.toggleAttribute("data-short", viewport.height < 485);
-      root.current?.style.setProperty("--fluid-keyboard", offset + "px");
+      const keyboard = window.innerHeight - viewport.height > 80;
+      editor.toggleAttribute("data-short", viewport.height < 485);
+      editor.toggleAttribute("data-keyboard", keyboard);
+      editor.style.setProperty("--fluid-keyboard", offset + "px");
+      editor.style.setProperty("--fluid-top", Math.max(0, viewport.offsetTop) + "px");
+      editor.style.setProperty("--fluid-visible", viewport.height + "px");
+      // A soft keyboard can resize only the visual viewport. Native dialog
+      // focus has already run by then, so reveal an obscured control again.
+      if (keyboard) {
+        const active = document.activeElement;
+        if (!(active instanceof HTMLElement) || !active.closest("dialog[open]")) return;
+        const box = active.getBoundingClientRect();
+        if (box.top < viewport.offsetTop || box.bottom > viewport.offsetTop + viewport.height)
+          active.scrollIntoView({ block: "nearest", behavior: "instant" });
+      }
     }
     viewport?.addEventListener("resize", position);
     viewport?.addEventListener("scroll", position);
@@ -256,13 +294,13 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     setDraft(next);
     setSavedRevision(next?.revision ?? 0);
     setInstance((n) => n + 1);
-    setModal(null);
     setCollapsed(false);
     if (!next || !stale || next.id !== draft?.id) setText("");
     setStale(false);
     setMessage("");
     window.scrollTo({ top: 0, behavior: "instant" });
-    focus();
+    if (modal) closeToPrompt();
+    else focus();
   }
   function cancel() {
     if (phase !== "generating") return;
@@ -297,10 +335,11 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
       setPhase("idle");
     }
   }
-  function pick(id: string) {
+  function pick(id: string, fromChanges = false) {
     setPicked(id);
     setPicking(false);
-    clearNotice();
+    // Keep sibling jumps available after inspecting one change.
+    if (!fromChanges) clearNotice();
     dismiss();
     focus();
     if (design && id !== "page") revealEdit(root.current, { design, focus: id });
@@ -330,8 +369,11 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     const past = timeline.past,
       future = timeline.future;
     setPhase("saving");
-    await Promise.all([persist(next), prepareCanvas(step.design)]);
-    await showEdit(step.design.theme, () => {
+    // Section actions reuse the current fonts and widgets. Keep the toolbar
+    // interactive between moves instead of capturing the whole document.
+    const section = action === "section";
+    await Promise.all([persist(next), section ? undefined : prepareCanvas(step.design)]);
+    await showEdit(section ? { ...step.design.theme, motion: false } : step.design.theme, () => {
       if (before) {
         if (action === "undo")
           setTimeline({
@@ -361,7 +403,16 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
       if (action === "edit") setText("");
       setPhase("idle");
     });
-    requestAnimationFrame(() => revealEdit(root.current, step));
+    requestAnimationFrame(() => {
+      revealEdit(root.current, step);
+      if (
+        section &&
+        before &&
+        before.design.parts.length > step.design.parts.length &&
+        document.activeElement === document.body
+      )
+        dock.current?.querySelector<HTMLButtonElement>(".fluid-undo")?.focus({ preventScroll: true });
+    });
   }
   async function local(step: Step, action: "look" | "undo" | "redo" | "section") {
     if ((!draft && !(seed && action === "section")) || busy || controller.current) return;
@@ -594,6 +645,11 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
             const node = (e.target as Element).closest("h1,h2,h3,p,figcaption,blockquote");
             if (!picking) {
               if (!node || node.closest("a,button,summary,form,dialog,[role=button]")) return;
+              // A drag also fires click. Let visitors copy text from a picked
+              // section without opening a dialog and clearing their selection.
+              const selection = window.getSelection();
+              if (e.detail !== 2 && selection && !selection.isCollapsed && selection.containsNode(node, true))
+                return;
               const section = node.closest<HTMLElement>("[data-id]")?.dataset.id;
               if (section && (section === picked || e.detail === 2)) openCopy(section, node);
               return;
@@ -623,7 +679,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
           saved={saved}
           changes={changes}
           go={(id) => {
-            pick(id);
+            pick(id, true);
             if (id === "page") window.scrollTo({ top: 0, behavior: "instant" });
           }}
           dismiss={clearNotice}
@@ -649,8 +705,9 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
             {showing && (
               <Completions items={options} current={cursor} accept={complete} previewing={!!previewDesign} />
             )}
-            {design && selected && !showing && !picking && !busy && (
+            {design && selected && !showing && !picking && (
               <SectionTools
+                busy={busy}
                 design={design}
                 part={selected}
                 change={arrange}
@@ -722,13 +779,13 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
                 }}
                 onChange={(e) => {
                   const el = e.currentTarget;
-                  if (!text && el.value) void import("./quick").catch(() => {});
                   clearNotice();
                   if (picking) setPicking(false);
-                  if (!composing.current && el.value === "/" && !text) {
-                    explore();
+                  if (!composing.current && !text && el.value.startsWith("/")) {
+                    explore(el.value.slice(1));
                     return;
                   }
+                  if (!text && el.value) void import("./quick").catch(() => {});
                   setText(el.value);
                   setCursor(-1);
                   setSuggesting(!composing.current && el.selectionStart === el.value.length);
@@ -793,7 +850,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
                 phase={phase}
                 canSubmit={!!text.trim()}
                 reset={() => change(null)}
-                explore={explore}
+                explore={() => explore()}
                 history={() => setModal("history")}
                 share={() => setModal("share")}
                 cancel={cancel}
@@ -816,12 +873,10 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
       )}
       {modal === "explore" && (
         <Explore
+          initialQuery={exploreQuery}
           design={design}
           target={target}
-          close={() => {
-            setModal(null);
-            focus();
-          }}
+          close={closeToPrompt}
           choose={(value) => {
             flushSync(() => setModal(null));
             writePrompt(value);
@@ -839,21 +894,14 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
         />
       )}
       {modal === "unsaved" && (
-        <Dialog name="Discard unsaved changes?" className="fluid-modal" onClose={() => setModal(null)}>
+        <Dialog name="Discard unsaved changes?" className="fluid-modal" onClose={closeToPrompt}>
           <h2>Discard unsaved changes?</h2>
           <p>
             Fluid couldn’t save this version on your device. Leaving it will discard your unsaved changes and
             prompts.
           </p>
           <div className="fluid-row">
-            <button
-              onClick={() => {
-                setModal(null);
-                focus();
-              }}
-            >
-              Keep editing
-            </button>
+            <button onClick={closeToPrompt}>Keep editing</button>
             <button className="fluid-action fluid-danger" onClick={() => change(pending, true)}>
               Discard changes
             </button>

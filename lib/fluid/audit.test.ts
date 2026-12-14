@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { insert, start } from "./catalog.ts";
-import { parsePrice, formatPrice, cartTotals } from "./price.ts";
+import { couponCode, parsePrice, formatPrice, cartTotals } from "./price.ts";
 import { surfaceColors, contrast, readableTheme } from "./colors.ts";
 import { FluidError, readDesign, styles, type Design } from "./design.ts";
 import { direction, newStyles, originalPalettes } from "./directions.ts";
@@ -12,6 +12,7 @@ import { metadata, extraKinds } from "./elements.ts";
 import { directEdit } from "./edits.ts";
 import { palettes } from "./palettes.ts";
 import { applyOperations, prepare } from "./server/compose.ts";
+import { closestStarter } from "./server/alternative.ts";
 import { generate } from "./server/router.ts";
 import { requestModel } from "./server/providers.ts";
 import { serve } from "./server/service.ts";
@@ -355,4 +356,105 @@ test("a known presentation for another widget falls back without accepting unkno
   for (const key of ["font=bad", "variant=http://example.org", "variant=unknown"]) {
     assert.throws(() => applyOperations(null, { note: "", ops: [patch("lookbook", [key])] }));
   }
+});
+
+test("commercial codes stay distinct from code blocks and checkout instructions", () => {
+  for (const text of [
+    "FIFTEEN",
+    "Enter FIFTEEN at checkout.",
+    "Apply FIFTEEN for 15% off",
+    "Use code FIFTEEN at checkout.",
+    "The code is FIFTEEN.",
+    "Promo code: FIFTEEN",
+  ])
+    assert.equal(couponCode(text), "FIFTEEN");
+  for (const text of [
+    "Enter your discount at checkout.",
+    "Use the code shown above",
+    "The code is below",
+    "Enter the code at checkout.",
+  ])
+    assert.equal(couponCode(text), text);
+  for (const prompt of [
+    "Build a shop with a coupon. The code is FIFTEEN.",
+    "Add a promo code to my storefront",
+    "Create a product page with a discount code",
+  ]) {
+    const { choices } = prepare(prompt, null, "page");
+    assert.ok(choices.includes("coupon"));
+    assert.ok(!choices.includes("code") && !choices.includes("terminal"));
+  }
+  const both = prepare("A shop with a discount code and a code block for developers", null, "page");
+  assert.ok(both.choices.includes("coupon") && both.choices.includes("code"));
+});
+
+test("only an unusable first build may use an independent starter with the failed attempt on its receipt", async () => {
+  const { db, sql } = sqlite();
+  try {
+    let requests = 0;
+    const prompt =
+      "Design a bold streetwear shop in cobalt blue with a filterable product grid, a cart, and a coupon for 15% off. The code is FIFTEEN.";
+    const rejected = [patch("products", ["title=Unverified output", "script=invalid"])];
+    const run = (ops: unknown[], design: Design | null = null) =>
+      serve(request(prompt, design), visitor, db, { CHATGPT_API_KEY: "fake" }, (input, store, keys, signal) =>
+        generate(input, store, keys, signal, async (provider, keys, input, prepared, signal, settle) =>
+          requestModel(provider, keys, input, prepared, signal, settle, async () => {
+            requests++;
+            return Response.json({
+              usage: { input_tokens: 123, output_tokens: 80 },
+              output: [{ content: [{ type: "output_text", text: JSON.stringify({ ops, note: "" }) }] }],
+            });
+          }),
+        ),
+      );
+    const response = await run(rejected);
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(requests, 1);
+    assert.equal(data.provider, "example");
+    assert.match(data.note, /built-in example/);
+    assert.equal(data.usage.calls.length, 1);
+    assert.equal(data.usage.calls[0].ok, false);
+    assert.equal(data.usage.calls[0].nanoUSD, 52300);
+    const design = readDesign(data.design)!;
+    assert.ok(design);
+    assert.equal(design.theme.background, "#0847cc");
+    assert.equal(design.parts.find((p) => p.kind === "products")?.settings.filter, true);
+    assert.equal(design.parts.find((p) => p.kind === "coupon")?.text, "FIFTEEN");
+    assert.equal(design.parts.find((p) => p.kind === "coupon")?.title, "Save 15%");
+    assert.doesNotMatch(JSON.stringify(data), /Unverified output/);
+    assert.equal((await run(rejected, design)).status, 422);
+    assert.equal((await run([])).status, 422);
+    assert.equal(requests, 3);
+    const radio = closestStarter(
+      "Make a college radio site with a playlist, genre-filtered gallery and guestbook. Do not add a sidebar.",
+    );
+    assert.ok(!radio.design.parts.some((p) => p.kind === "sidebar"));
+    assert.equal(radio.design.parts.find((p) => p.kind === "gallery")?.settings.filter, true);
+  } finally {
+    sql.close();
+  }
+});
+
+test("planner auto alignment removes section overrides without changing the page setting", () => {
+  const before = start("The drop", "brutal");
+  const hero = insert(before, "hero", {
+    settings: { variant: "ticket", align: "left", mobilealign: "right" },
+  });
+  const edit = applyOperations(before, {
+    note: "",
+    ops: [
+      patch("page", ["align=auto", "mobilealign=auto"], "edit"),
+      patch(hero.id, ["align=auto", "mobilealign=auto"], "edit"),
+    ],
+  });
+  assert.equal(edit.design.theme.align, "auto");
+  assert.equal(edit.design.theme.mobilealign, undefined);
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(edit.design)))?.parts[0].settings, {
+    variant: "ticket",
+  });
+  assert.equal(hero.settings.align, "left");
+  assert.throws(() =>
+    applyOperations(before, { note: "", ops: [patch(hero.id, ["align=unknown"], "edit")] }),
+  );
 });

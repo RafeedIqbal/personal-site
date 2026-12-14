@@ -1,21 +1,21 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
-import type { Design } from "@/lib/fluid/design";
+import { couponCode } from "@/lib/fluid/price";
+import type { Design, Part } from "@/lib/fluid/design";
 
 // Only link pairs with a single unambiguous destination on the same canvas.
 // Visitor interaction state belongs to this mounted page, never to a seed.
 type Offer = { code: string; percent: number; active: boolean; toggle: () => void };
 type Seats = { values: string[]; toggle: (name: string) => void };
-const Context = createContext<{ offer?: Offer; seats?: Seats }>({});
+type FormSnapshot = { fields: FormData; entries: { name: string; message: string }[] };
+const Context = createContext<{ offer?: Offer; seats?: Seats; forms?: WeakMap<Part, FormSnapshot> }>({});
 export const useInteractions = () => useContext(Context);
-
-export function couponCode(text = "") {
-  const explicit = /\b(?:use |promo |discount )?code(?: is)?[:\s]+([a-z0-9_-]{2,32})\b/i.exec(text)?.[1];
-  return explicit ?? text.trim();
-}
 
 export default function Interactions({ design, children }: { design: Design; children: ReactNode }) {
   const [chosen, choose] = useState("");
   const [selected, set] = useState<string[]>([]);
+  // Only Undo/Redo can remount the same Part. Reusing an ID for a new form
+  // must never expose an old entry. Let unreachable undo points be collected.
+  const [forms] = useState(() => new WeakMap<Part, FormSnapshot>());
   const single = (kind: string) => {
     const parts = design.parts.filter((p) => p.kind === kind);
     return parts.length === 1 ? parts[0] : undefined;
@@ -51,5 +51,5 @@ export default function Interactions({ design, children }: { design: Design; chi
       };
     }
   }
-  return <Context.Provider value={{ offer, seats }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ offer, seats, forms }}>{children}</Context.Provider>;
 }

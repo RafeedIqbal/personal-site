@@ -1,9 +1,11 @@
 import { FluidError, type Edit } from "../design.ts";
 import type { MeasuredCall } from "../usage.ts";
 import { directEdit } from "../edits.ts";
+import { closestStarter } from "./alternative.ts";
 import { prepare } from "./compose.ts";
 import {
   canChooseStyle,
+  InvalidPagePlan,
   modelIds,
   costBound,
   price,
@@ -88,6 +90,10 @@ export async function generate(
       return { ...result, calls };
     } catch (error) {
       signal.throwIfAborted();
+      // The failed attempt still settles in finally. An alternative is local
+      // and cannot introduce fields or copy from the rejected response.
+      if (!design && error instanceof InvalidPagePlan)
+        return { edit: closestStarter(prompt, input.variation), provider: "example", calls } as const;
       // A refusal, impossible request or invalid edit never triggers another inference.
       if (error instanceof Refusal || error instanceof FluidError) throw error;
     } finally {

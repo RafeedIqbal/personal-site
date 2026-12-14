@@ -10,7 +10,7 @@ import { extraKinds, elements } from "./elements.ts";
 import { assetIds, images, rendition, photoWidths } from "./images.ts";
 import { directEdit } from "./edits.ts";
 import { suggestions, addCommand } from "./suggestions.ts";
-import { themeCandidates, shortlist, colorIdea } from "./server/brief.ts";
+import { themeCandidates, shortlist, colorIdea, openingIdea } from "./server/brief.ts";
 import { palettes } from "./palettes.ts";
 import { applyOperations, prepare } from "./server/compose.ts";
 import { price, reportedUsage } from "./server/meter.ts";
@@ -614,4 +614,34 @@ test("everyday section edits are local, reversible and target the right duplicat
   assert.equal(run("Make the navbar sticky", d).parts[0].settings.sticky, true);
   assert.throws(() => run("Move the hero up", d), /first/);
   assert.deepEqual(d, original);
+});
+
+test("a subject can vary its opening and colors while a named theme stays fixed", () => {
+  const seeds = Array.from({ length: 40 }, (_, i) => String(i));
+  const prompt = "A streetwear shop in cobalt blue";
+  const lead = (words: string, seed: string) => themeCandidates(words, null, seed)[0];
+  assert.equal(new Set(seeds.map((seed) => lead(prompt, seed))).size, 6);
+  assert.ok(new Set(seeds.map((seed) => openingIdea(prompt, seed))).size > 6);
+  for (const subject of [
+    "jazz club",
+    "matcha cafe",
+    "tennis club",
+    "motorsport racing",
+    "patisserie",
+    "diner",
+  ]) {
+    assert.ok(new Set(seeds.map((seed) => lead(subject, seed))).size >= 4, subject);
+  }
+  for (const seed of seeds) {
+    assert.equal(lead("A Bauhaus streetwear shop", seed), "bauhaus");
+    assert.equal(lead("A shop with the Streetwear theme", seed), "sneakers");
+    assert.ok(
+      prepare(prompt, null, "", seed).instructions.includes(
+        "Set style=" + lead(prompt, seed) + " on the page.",
+      ),
+    );
+    assert.equal(openingIdea("A coffee shop with a hero and gallery", seed), "");
+    assert.equal(openingIdea("A restaurant site with only a menu", seed), "");
+    assert.equal(openingIdea("A bookstore website with the Swiss grid theme", seed), "");
+  }
 });

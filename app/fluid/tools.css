@@ -48,10 +48,11 @@
 .fluid-section-tools button:last-child {
   color: #96232a;
 }
-.fluid-section-tools button:hover:not(:disabled) {
+.fluid-section-tools button:hover:not([aria-disabled="true"]) {
   background: #d9ede3;
 }
-.fluid-section-tools button:disabled {
+.fluid-section-tools button[aria-disabled="true"] {
+  cursor: default;
   opacity: 0.38;
 }
 .fluid-section-tools button:focus-visible {

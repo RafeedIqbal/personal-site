@@ -808,7 +808,7 @@ test("a revealed coupon adjusts the bag and chosen seats appear on the same page
       { title: "Child pass", meta: "€10" },
     ],
   });
-  insert(d, "coupon", { title: "Take 15% off this weekend", text: "Use code SCREEN15 at checkout." });
+  insert(d, "coupon", { title: "Take 15% off this weekend", text: "Enter SCREEN15 at checkout." });
   insert(d, "seating");
   insert(d, "ticket");
   insert(d, "reservation", {
@@ -1036,7 +1036,17 @@ test("change chips jump to a section and holding Undo compares without losing fo
   await expect(msg).toHaveValue("An unfinished note");
   await send(page, "Change the headline to The first day");
   await expect(changes).toContainText("Changed hero");
-  await undo.focus();
+  // Move focus in the same frame as the jump. The scheduled prompt focus
+  // must not interrupt a keyboard comparison that has already started.
+  await changes.getByRole("button", { name: /Changed hero/ }).evaluate((button) => {
+    if (!(button instanceof HTMLButtonElement)) throw Error("Expected a change button");
+    button.click();
+    document.querySelector<HTMLButtonElement>(".fluid-undo")?.focus();
+  });
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
+  await expect(undo).toBeFocused();
   await page.keyboard.down("Space");
   await expect(before.locator("[data-id=hero]")).not.toContainText("The first day");
   await expect(before).toBeVisible();
@@ -1047,4 +1057,265 @@ test("change chips jump to a section and holding Undo compares without losing fo
   await expect(section(page, "hero")).not.toContainText("The first day");
   await expect(msg).toHaveValue("An unfinished note");
   expect(seen).toEqual([]);
+});
+
+test("section moves retain the same toolbar, pointer position and keyboard focus across saves", async ({
+  page,
+}) => {
+  const d = start("Radio days", "orbital");
+  for (const kind of ["hero", "gallery", "playlist", "form", "guestbook", "faq", "footer"] as const)
+    insert(d, kind);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await preview(page, d);
+  await button(page, "Pick a section").click();
+  await page.getByLabel("Choose a section").selectOption("hero");
+  const down = button(page, "Move section down");
+  await expect(down).toBeEnabled();
+  const original = await down.elementHandle();
+  const position = () =>
+    page
+      .locator(".fd-content > [data-id]")
+      .evaluateAll((nodes) => nodes.findIndex((n) => n.getAttribute("data-id") === "hero"));
+  const box = await down.boundingBox();
+  if (!box || !original) throw new Error("Missing movement button");
+  for (let n = 1; n <= 3; n++) {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect.poll(position).toBe(n);
+    expect(await original.evaluate((el) => el.isConnected)).toBe(true);
+  }
+  await down.focus();
+  for (let n = 4; n <= 6; n++) {
+    await page.keyboard.press("Enter");
+    await expect.poll(position).toBe(n);
+    await expect(down).toBeFocused();
+  }
+  await expect(down).toBeDisabled();
+  await page.keyboard.press("Enter");
+  expect(await position()).toBe(6);
+  await button(page, "Undo").click();
+  await expect.poll(position).toBe(5);
+});
+
+test("releasing outside Undo, cancelling a hold and reading a focused change never undo or hide the change", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/fluid");
+  await send(page, "Add a hero; then add a guestbook");
+  await send(page, "Change the headline to Summer sound");
+  const summary = page
+    .getByRole("group", { name: "Latest changes" })
+    .getByRole("button", { name: /Changed hero/ });
+  await summary.focus();
+  await page.clock.fastForward(7200);
+  await expect(summary).toBeFocused();
+  const undo = button(page, "Undo");
+  const redo = button(page, "Redo");
+  const overlay = page.locator(".fluid-compare");
+  const title = section(page, "hero").getByRole("heading");
+  const enter = async () => {
+    const box = await undo.boundingBox();
+    if (!box) throw Error("Missing Undo");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+  };
+  await enter();
+  await page.mouse.move(30, 30);
+  await page.mouse.up();
+  await expect(redo).toBeDisabled();
+  await expect(title).toHaveText("Summer sound");
+  await undo.focus();
+  await page.keyboard.down("Space");
+  await page.clock.fastForward(450);
+  await expect(overlay).toBeVisible();
+  await page.keyboard.up("Space");
+  await expect(overlay).toHaveCount(0);
+  await enter();
+  await page.clock.fastForward(450);
+  await expect(overlay).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(overlay).toHaveCount(0);
+  await page.mouse.up();
+  await expect(redo).toBeDisabled();
+  await expect(title).toHaveText("Summer sound");
+  await undo.click();
+  await expect(title).not.toHaveText("Summer sound");
+  await expect(redo).toBeEnabled();
+  await redo.click();
+  await expect(title).toHaveText("Summer sound");
+});
+
+test("rapid slash searches keep every character, find mixed results and never send a prompt", async ({
+  page,
+}) => {
+  const seen = requests(page);
+  await page.goto("/fluid");
+  const box = field(page);
+  await expect(box).toBeEditable();
+  await box.click();
+  await page.keyboard.type("/piano");
+  const dialog = page.getByRole("dialog", { name: "Explore Fluid" });
+  const search = dialog.getByRole("searchbox");
+  await expect(search).toHaveValue("piano");
+  await expect(search).toBeFocused();
+  await expect(button(page, "Four on the floor")).toBeVisible();
+  await expect(button(page, "Vaporwave")).toBeVisible();
+  await search.press("ArrowDown");
+  await expect(button(page, "Piano")).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(search).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue("");
+  await box.fill("/piano");
+  await expect(search).toHaveValue("piano");
+  await search.press("Enter");
+  await expect(box).toHaveValue("Add a piano");
+  await expect(box).toBeFocused();
+  expect(seen).toHaveLength(0);
+});
+
+test("dragging across a picked title selects text without opening the copy editor", async ({ page }) => {
+  await page.goto("/fluid");
+  await send(page, "Add a hero; then change the headline to Opening evening");
+  const title = section(page, "hero").getByRole("heading");
+  await expect(title).toHaveText("Opening evening");
+  await button(page, "Pick a section").click();
+  await page.getByLabel("Choose a section").selectOption("hero");
+  await expect(section(page, "hero")).toHaveAttribute("data-picked", "true");
+  await title.scrollIntoViewIfNeeded();
+  const bounds = await title.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const { x, y, width, height } = range.getClientRects()[0];
+    return { x, y, width, height };
+  });
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(bounds.x + 3, y);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width - 4, y, { steps: 6 });
+  await page.mouse.up();
+  await expect
+    .poll(() => page.evaluate(() => window.getSelection()?.toString().trim().length ?? 0))
+    .toBeGreaterThan(2);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await button(page, "Edit text").click();
+  await expect(page.getByRole("dialog", { name: "Edit section text" })).toBeVisible();
+});
+
+test("Undo restores a removed contact form in memory without saving entries or filling a new form", async ({
+  page,
+}) => {
+  const bodies: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/fluid/")) bodies.push(request.postData() ?? "");
+  });
+  await page.goto("/fluid");
+  await send(page, "Add a hero; then add a contact form");
+  const form = section(page, "form");
+  const message = form.getByLabel("Message", { exact: true });
+  const email = form.getByLabel("Email", { exact: true });
+  await message.fill("private-letter-817");
+  await email.fill("draft-817@");
+  await button(page, "Pick a section").click();
+  await page.getByLabel("Choose a section").selectOption("form");
+  await button(page, "Remove section").focus();
+  await page.keyboard.press("Enter");
+  await expect(form).toHaveCount(0);
+  await expect(button(page, "Undo")).toBeFocused();
+  await send(page, "Add a contact form");
+  await expect(message).toHaveValue("");
+  await expect(email).toHaveValue("");
+  await button(page, "Undo").click();
+  await expect(form).toHaveCount(0);
+  await button(page, "Undo").click();
+  await expect(message).toHaveValue("private-letter-817");
+  await expect(email).toHaveValue("draft-817@");
+  await button(page, "Redo").click();
+  await expect(form).toHaveCount(0);
+  await button(page, "Undo").click();
+  await expect(message).toHaveValue("private-letter-817");
+  const drafts = await page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const open = indexedDB.open("fluid");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const req = db.transaction("drafts").objectStore("drafts").getAll();
+          req.onsuccess = () => resolve(JSON.stringify(req.result));
+          req.onerror = () => reject(req.error);
+          db.close();
+        };
+      }),
+  );
+  expect(drafts).toContain("Add a contact form");
+  expect([drafts, ...bodies].join("")).not.toMatch(/draft-817@|private-letter-817/);
+  await form.getByLabel("Your name").fill("Test");
+  await email.fill("test@example.org");
+  await form.getByRole("button", { name: "Preview message" }).click();
+  await expect(message).toHaveValue("");
+  await expect(email).toHaveValue("");
+});
+
+test("Explore stays inside a panned visual viewport when a soft keyboard covers the layout", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/fluid");
+  const box = field(page);
+  await expect(box).toBeEditable();
+  await box.fill("/piano");
+  const dialog = page.getByRole("dialog", { name: "Explore Fluid" });
+  const search = dialog.getByRole("searchbox");
+  await expect(search).toBeFocused();
+  for (const [height, offsetTop] of [
+    [354, 61],
+    [258, 135],
+    [844, 0],
+  ]) {
+    await page.evaluate(
+      ({ height, offsetTop }) => {
+        const viewport = window.visualViewport!;
+        Object.defineProperties(viewport, {
+          height: { configurable: true, value: height },
+          offsetTop: { configurable: true, value: offsetTop },
+        });
+        viewport.dispatchEvent(new Event("resize"));
+      },
+      { height, offsetTop },
+    );
+    const within = async (node: typeof search) => {
+      const rect = await node.boundingBox();
+      return !!rect && rect.y >= offsetTop && rect.y + rect.height <= height + offsetTop + 1;
+    };
+    await expect.poll(() => within(dialog)).toBe(true);
+    await expect.poll(() => within(search)).toBe(true);
+    await expect(search).toHaveValue("piano");
+    await expect(search).toBeFocused();
+    expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await search.press("Enter");
+  await expect(box).toHaveValue("Add a piano");
+});
+
+test("both changes remain reachable after jumping to the first updated section", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/fluid");
+  await send(page, "Add a hero");
+  await send(page, "Add a product grid, then add a coupon");
+  const changes = page.getByRole("group", { name: "Latest changes" });
+  const products = changes.getByRole("button", { name: /Added product grid/ });
+  const coupon = changes.getByRole("button", { name: /Added coupon/ });
+  await products.click();
+  await expect(section(page, "products")).toHaveAttribute("data-picked", "true");
+  await expect(coupon).toBeInViewport();
+  await coupon.focus();
+  await page.keyboard.press("Enter");
+  await expect(section(page, "coupon")).toHaveAttribute("data-picked", "true");
+  await expect(products).toBeInViewport();
+  await expect(coupon).toBeInViewport();
+  await field(page).fill("Make the text bigger");
+  await expect(changes).toHaveCount(0);
 });

@@ -1,3 +1,18 @@
+// Some offers contain a checkout instruction instead of just the code.
+// Leave ambiguous prose available to copy, without turning it into a discount.
+export function couponCode(text = "") {
+  const explicit = /\bcode(?: is)?[:\s]+["“']?([a-z0-9_-]{2,32})(?![\w-])/i.exec(text)?.[1];
+  const instruction =
+    /\b(?:enter|apply|use)\s+["“']?([a-z0-9_-]{2,32})["”']?\s+(?:at|during|for|to|in)\b/i.exec(text)?.[1];
+  const code = explicit ?? instruction;
+  return code &&
+    !/^(?:is|this|the|here|your|our|code|for|at|it|above|below|coupon|promo|discount|to|in|and|or|with|shown|from|will|on|block|field|box|sample|snippet|button|when)$/i.test(
+      code,
+    )
+    ? code
+    : text.trim();
+}
+
 // Keep currencies attached to their values. This demo never converts rates
 // or fabricates a price for a missing field.
 type Price = { amount: number; prefix: string; suffix: string; decimals: number };

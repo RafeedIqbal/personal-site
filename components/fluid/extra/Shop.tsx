@@ -1,6 +1,6 @@
-import { cartTotals, formatPrice, parsePrice } from "@/lib/fluid/price";
+import { cartTotals, couponCode, formatPrice, parsePrice } from "@/lib/fluid/price";
 import { useLayoutEffect, useRef, useState } from "react";
-import { couponCode, useInteractions } from "../Interactions";
+import { useInteractions } from "../Interactions";
 import { Check, ChevronRight, MapPin, ShoppingBag, Tickets } from "lucide-react";
 import { Picture, Choices } from "../Collections";
 import { type Props, useSet, Bar, Stepper, CopyText, numeric, money, Finder } from "./common";

@@ -47,6 +47,8 @@ export function costBound(provider: Provider, request: Prepared) {
 }
 
 export class TemporaryFailure extends Error {}
+// Distinct from refusals, empty plans and failed changes to existing pages.
+export class InvalidPagePlan extends FluidError {}
 export class Refusal extends FluidError {
   constructor() {
     super("The model declined that request. Try describing a different change.");
@@ -172,5 +174,19 @@ export async function requestModel(
     if (reason) throw new FluidError(reason);
     throw new Refusal();
   }
-  return { provider, edit: applyOperations(input.design, decoded, choices) };
+  try {
+    return { provider, edit: applyOperations(input.design, decoded, choices) };
+  } catch (error) {
+    if (
+      error instanceof FluidError &&
+      !input.design &&
+      Array.isArray(decoded?.ops) &&
+      decoded.ops.length > 0 &&
+      decoded.ops.some(
+        (op: unknown) => op !== null && typeof op === "object" && "op" in op && op.op === "add",
+      )
+    )
+      throw new InvalidPagePlan(error.message);
+    throw error;
+  }
 }

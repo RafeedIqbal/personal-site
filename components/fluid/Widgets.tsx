@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, Check, Pause, Play, Plus, X } from "lucide-react";
 import type { Part } from "@/lib/fluid/design";
 import { parsePrice, formatPrice } from "@/lib/fluid/price";
 import { Choices, Picture } from "./Collections";
+import { useInteractions } from "./Interactions";
 
 type Props = { part: Part };
 
@@ -10,7 +11,27 @@ export function LocalForm({ part }: Props) {
   const wall = part.kind === "guestbook";
   const booking = part.settings.variant === "booking";
   const compact = part.settings.variant === "subscribe";
-  const [entries, setEntries] = useState<{ name: string; message: string }[]>([]);
+  const { forms } = useInteractions();
+  const form = useRef<HTMLFormElement>(null);
+  const [restored] = useState(() => forms?.get(part));
+  const [entries, setEntries] = useState(restored?.entries ?? []);
+  useLayoutEffect(() => {
+    // Mount only. Leave the defaults blank so submitting still resets the form.
+    restored?.fields.forEach((value, key) => {
+      const field = form.current?.elements.namedItem(key);
+      if (
+        typeof value === "string" &&
+        (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
+      )
+        field.value = value;
+    });
+  }, [restored]);
+  useLayoutEffect(() => {
+    const element = form.current;
+    return () => {
+      if (element && forms) forms.set(part, { fields: new FormData(element), entries });
+    };
+  }, [entries, forms, part]);
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -22,7 +43,7 @@ export function LocalForm({ part }: Props) {
   }
   return (
     <div className="fd-local">
-      <form onSubmit={submit} autoComplete="off">
+      <form ref={form} onSubmit={submit} autoComplete="off">
         <p className="fd-muted">
           {wall ? "Notes stay in this tab until you leave." : "Local demo only. Nothing is sent or saved."}
         </p>

@@ -88,7 +88,7 @@ export const elements = {
     "shop",
     "product grid",
     "products grid|shop grid|storefront|shopping cart|product catalog|shopping bag",
-    "Product cards with local cart and filter by tag. Use distinct tags, prices with requested currency in meta and pictures.",
+    "Product grid includes a cart and tag filters. Use filter=true for categories, distinct tags, requested prices with currency in meta and pictures.",
   ),
   menu: element(
     "shop",
@@ -137,7 +137,7 @@ export const elements = {
     "shop",
     "coupon",
     "discount code|promo code|voucher",
-    "Reveal a promotional code. Put offer in title and code in text.",
+    "Offer in title, bare coupon code alone in text. No other fields for code or amount.",
     false,
   ),
   fundraiser: element(

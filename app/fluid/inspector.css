@@ -91,7 +91,8 @@
   color: #bcf7d0;
   background: #4164537a;
 }
-.fluid-inspector button:disabled {
+.fluid-inspector button:disabled,
+.fluid-inspector button[aria-disabled="true"] {
   opacity: 0.45;
 }
 .fluid-inspector button:focus-visible {
@@ -136,7 +137,7 @@
     0 0 0 3px #dbffe6;
 }
 @media (hover: hover) {
-  .fluid-inspector button:hover:not(:disabled) {
+  .fluid-inspector button:hover:not(:disabled, [aria-disabled="true"]) {
     background: #ffffff26;
   }
   .fluid-looks button:not(:disabled):hover span {

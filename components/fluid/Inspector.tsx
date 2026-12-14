@@ -116,11 +116,11 @@ export default function Inspector({
                     aria-pressed={active}
                     data-name={label}
                     title={label + " · Apply look"}
-                    disabled={busy}
+                    aria-disabled={busy}
                     onPointerEnter={() => void warmTheme(theme)}
                     onFocus={() => void warmTheme(theme)}
                     onClick={() => {
-                      if (!active) choose(theme);
+                      if (!active && !busy) choose(theme);
                     }}
                   >
                     <span
@@ -154,8 +154,11 @@ export default function Inspector({
             />
             <button
               type="button"
-              onClick={() => travel(true)}
-              disabled={busy || !timeline.future.length}
+              onClick={() => {
+                if (!busy && timeline.future.length) travel(true);
+              }}
+              aria-disabled={busy || !timeline.future.length}
+              tabIndex={timeline.future.length ? undefined : -1}
               aria-label="Redo"
               title={timeline.future.length ? "Redo · " + timeline.future.at(-1)?.description : "Redo"}
             >

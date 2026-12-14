@@ -616,6 +616,10 @@
   .fd-page .fd-inner :is(.fx-actions, .fd-choices) {
     gap: 7px;
   }
+  .fd-page [data-part="converter"] .fd-inner .fd-choices button {
+    flex: 1 0 auto;
+    padding-inline: clamp(5px, 2cqi, 10px);
+  }
   .fd-page .fd-inner .fx-inline > :is(button, input) {
     flex: 1 1 100%;
   }

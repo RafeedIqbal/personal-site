@@ -255,6 +255,7 @@ const explicit: [RegExp, Style][] = [
   [/art deco|gatsby/, "gold"],
   [/constructiv/, "construct"],
   [/film noir|cinematic monochrome/, "noir"],
+  [/art nouveau/, "petal"],
   [/jazz/, "jazz"],
   [/streetwear|sneaker/, "sneakers"],
   [/moto|racing/, "race"],
@@ -276,15 +277,18 @@ const explicit: [RegExp, Style][] = [
   [/handwrit.*recipe|recipe.*handwrit/, "kitchen"],
 ];
 const strongStyles =
-  /\b(?:swiss|art deco|phosphor|pixel arcade|wireframe|y2k|vaporwave|synthwave|brutalist|bauhaus|memphis|pop art|blueprint|art nouveau|cyberpunk|geocities|web 1\.0|photocopied|constructivist|streetwear|film noir)\b/;
+  /\b(?:swiss|art deco|phosphor|pixel arcade|wireframe|y2k|vaporwave|synthwave|brutalist|bauhaus|memphis|pop art|blueprint|art nouveau|cyberpunk|geocities|web 1\.0|photocopied|constructivist|film noir)\b/;
 export function namedDirection(request: string) {
   const text = normalize(request);
   const name = (Object.keys(styleNames) as Style[]).find((k) =>
-    text.includes(styleNames[k].toLowerCase() + " theme"),
+    [" theme", " style", " aesthetic"].some((suffix) =>
+      (" " + text).includes(" " + styleNames[k].toLowerCase() + suffix),
+    ),
   );
-  return (
-    name ?? (strongStyles.test(text) ? explicit.find(([pattern]) => pattern.test(text))?.[1] : undefined)
-  );
+  // A subject can occur earlier than the style in the lookup table.
+  // “A Bauhaus sneaker shop” should follow the requested art direction.
+  const style = strongStyles.exec(text)?.[0];
+  return name ?? (style ? explicit.find(([pattern]) => pattern.test(style))?.[1] : undefined);
 }
 const fallback: Style[] = [
   "swiss",
@@ -351,12 +355,44 @@ function rotate<T>(items: readonly T[], offset: number) {
   const index = offset % items.length;
   return [...items.slice(index), ...items.slice(0, index)];
 }
+// Keep a promotional code from introducing a programming theme or code
+// snippet. Preserve actual code-block requests, and offsets used by mentions.
+export function componentBrief(request: string) {
+  return /\b(?:coupon|discount|promo|voucher)\b/i.test(request)
+    ? request
+        .replace(/\b(?:promo|discount) code\b/gi, (match) => "coupon".padEnd(match.length))
+        .replace(/\bcode\b(?![ -]+(?:block|snippet|sample|editor|example|listing|section)\b)/gi, "deal")
+    : request;
+}
+
 const normalize = (s: string) =>
-  s
+  componentBrief(s)
     .toLowerCase()
     .replace(/[’‘]/g, "'")
     .replace(/guest ?book/g, "guestwall")
     .trim();
+// Several subjects also have a theme named after them. They are a useful
+// starting point, but only an explicit aesthetic should lock a new design.
+const related: Partial<Record<Style, Style[]>> = {
+  sneakers: ["sneakers", "brutal", "swiss", "race", "xerox", "gallery"],
+  diner: ["diner", "bistro", "market", "disco", "pop"],
+  jazz: ["jazz", "noir", "basement", "gold", "xerox"],
+  matcha: ["matcha", "moss", "ink", "spa", "cafe"],
+  patisserie: ["patisserie", "petal", "kitchen", "bubble", "bistro"],
+  court: ["court", "varsity", "swiss", "resort", "gallery"],
+  race: ["race", "slate", "construct", "terminal", "sneakers"],
+};
+
+// When a category shares a name with one of its styles, supplying all
+// labels at once can make the model choose the same literal match every time.
+export function assignedDirection(request: string, prior: Design | null, variation: string) {
+  const named = namedDirection(request);
+  if (named || prior || !variation) return named;
+  const prompt = normalize(request);
+  const preferred = explicit.find(([pattern]) => pattern.test(prompt))?.[1];
+  return preferred && related[preferred] ? themeCandidates(request, null, variation)[0] : undefined;
+}
+
 export function themeCandidates(request: string, prior?: Design | null, variation = ""): Style[] {
   const prompt = normalize(request);
   // New drafts may start in different, subject-specific directions. An edit
@@ -364,15 +400,18 @@ export function themeCandidates(request: string, prior?: Design | null, variatio
   const seed = seedFor(prompt + (prior ? "" : variation));
   const matched = subjects.filter(([pattern]) => pattern.test(prompt));
   const named = namedDirection(prompt);
-  const exact = named ?? explicit.find(([pattern]) => pattern.test(prompt))?.[1];
+  const suggested = explicit.find(([pattern]) => pattern.test(prompt))?.[1];
+  const rangeForSubject = !prior && variation && suggested && !named ? related[suggested] : undefined;
+  const exact = named ?? (rangeForSubject ? undefined : suggested);
   const styles = new Set<Style>();
   if (exact) styles.add(exact);
   const detected = detectStyle(prompt);
-  const group = matched[0]?.[1] ?? fallback;
+  const group = rangeForSubject ?? matched[0]?.[1] ?? fallback;
   const range = rotate(group, seed);
-  if (!matched.length && detected) styles.add(detected);
+  if (!matched.length && !rangeForSubject && detected) styles.add(detected);
   styles.add(range[0]);
   if (detected) styles.add(detected);
+  if (rangeForSubject && suggested) styles.add(suggested);
   for (const [, options] of matched.slice(1, 4)) styles.add(options[seed % options.length]);
   for (const key of [...range, ...rotate(fallback, seed)]) styles.add(key);
   return [...styles].filter((style) => style !== prior?.theme.style || style === exact).slice(0, 6);
@@ -381,7 +420,9 @@ function requestedKinds(request: string) {
   const editorial =
     /\b(?:newspaper|reportage|journalism|reported stories|print magazine|literary)\b/i.test(request) &&
     !/story viewer|photo stor|story slide|carousel|slideshow/i.test(request);
-  return mentions(request).map((m) => (editorial && m.kind === "stories" ? ("article" as const) : m.kind));
+  return mentions(componentBrief(request)).map((m) =>
+    editorial && m.kind === "stories" ? ("article" as const) : m.kind,
+  );
 }
 const core: Kind[] = ["navbar", "hero", "article", "gallery", "cards", "form", "footer"];
 export function shortlist(request: string, design: Design | null): Kind[] {
@@ -448,4 +489,41 @@ export function artDirection(request: string, existing: Design | null) {
       "Prefer requested controls where relevant: " + [...new Set(explicitParts)].join(", ") + ".",
     );
   return leads.join("\n");
+}
+
+// Change the shape of the opening as well as its palette. A request for a
+// specific section, sequence or alignment always takes precedence.
+export function openingIdea(request: string, variation: string) {
+  if (!variation || namedDirection(request)) return "";
+  const text = normalize(request);
+  if (
+    !/\b(?:website|site|store|storefront|shop|portfolio|homepage|home page|landing page|cafe|café|bakery|restaurant|festival|club|brand)\b/.test(
+      text,
+    ) ||
+    /\b(?:without|no|omit|only|first|top|above|below|before|after|cover|hero|masthead|banner|center|left|right|align|layout|single|just)\b|don't|do not/.test(
+      text,
+    )
+  )
+    return "";
+  const ideas = [
+    "Open with a compact navbar and the main interactive section, skipping a generic cover.",
+    "Open with an image-led hero, with its short title beside the image. Then go straight to the main interaction.",
+    "Open with a short, oversized typographic hero without an image. Put pictures in the content below it.",
+    "Lead with the main collection or activity. Give it a distinctive brand title. Follow it with supporting content.",
+    "Start with a cinematic full-width photo hero (variant=cover) and a concise title over it.",
+  ];
+  const idea = ideas[seedFor("structure/" + text + variation) % ideas.length];
+  const swatch =
+    colorWords.test(text) &&
+    !/\b(?:background|ink|text|foreground|accent|on|dark|light|white|black|monochrome|pastel|contrast)\b/.test(
+      text,
+    );
+  if (!swatch) return idea;
+  const role = [
+    "a large area of the background",
+    "the accent on a near-black page",
+    "bold type on a light page",
+    "the accent on a warm paper background",
+  ];
+  return idea + " Feature the requested color in " + role[seedFor("hue/" + variation) % role.length] + ".";
 }

@@ -294,6 +294,10 @@ html:has(.fluid-shell dialog:modal) {
   background: #101b1759;
   backdrop-filter: blur(4px);
 }
+.fluid-editor[data-keyboard] .fluid-dialog.fluid-modal {
+  inset-block: var(--fluid-top) var(--fluid-keyboard);
+  max-height: calc(var(--fluid-visible) - 16px);
+}
 .fd-dialog-inner {
   position: relative;
 }

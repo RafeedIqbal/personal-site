@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { Undo2 } from "lucide-react";
 import type { Design } from "@/lib/fluid/design";
 import Canvas from "./Canvas";
@@ -18,18 +18,21 @@ export function Undo({
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef(false);
-  const down = useRef(false);
-  useEffect(() => {
-    const reset = () => {
+  const pressing = useRef<"keyboard" | number | null>(null);
+  const end = useCallback(
+    (cancel = false) => {
+      if (pressing.current === null) return;
       if (timer.current) clearTimeout(timer.current);
-      down.current = false;
-      peek(false);
-    };
+      pressing.current = null;
+      if (cancel) held.current = true;
+      if (held.current) peek(false);
+    },
+    [peek],
+  );
+  useEffect(() => {
+    const reset = () => end(true);
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && down.current) {
-        held.current = true;
-        reset();
-      }
+      if (event.key === "Escape") reset();
     };
     window.addEventListener("blur", reset);
     window.addEventListener("keydown", escape);
@@ -40,48 +43,58 @@ export function Undo({
       document.removeEventListener("visibilitychange", reset);
       reset();
     };
-  }, [peek]);
-  function begin() {
-    if (down.current || disabled) return;
-    down.current = true;
+  }, [end]);
+  function begin(input: "keyboard" | number) {
+    if (pressing.current !== null || disabled) return;
+    pressing.current = input;
     held.current = false;
     timer.current = setTimeout(() => {
       held.current = true;
       peek(true);
     }, 320);
   }
-  function end() {
-    if (timer.current) clearTimeout(timer.current);
-    down.current = false;
-    if (held.current) peek(false);
-  }
   return (
     <button
       type="button"
       className="fluid-undo"
-      disabled={disabled}
+      aria-disabled={disabled}
+      tabIndex={disabled ? -1 : undefined}
       aria-label="Undo"
       aria-describedby="fluid-compare-hint"
       title={description ? "Undo · " + description + " · Hold to compare" : "Undo"}
       onPointerDown={(e) => {
         if (e.button === 0 && e.isPrimary) {
           e.currentTarget.setPointerCapture(e.pointerId);
-          begin();
+          begin(e.pointerId);
         }
       }}
-      onPointerUp={end}
-      onLostPointerCapture={end}
-      onPointerCancel={end}
-      onBlur={end}
+      onPointerUp={(e) => {
+        if (pressing.current !== e.pointerId) return;
+        // Pointer capture also delivers releases outside the button. Treat
+        // a slide off as cancellation, just like an ordinary button.
+        const box = e.currentTarget.getBoundingClientRect();
+        end(e.clientX < box.left || e.clientX >= box.right || e.clientY < box.top || e.clientY >= box.bottom);
+      }}
+      onLostPointerCapture={(e) => {
+        if (pressing.current === e.pointerId) end(true);
+      }}
+      onPointerCancel={(e) => {
+        if (pressing.current === e.pointerId) end(true);
+      }}
+      onBlur={() => {
+        // WebKit may blur the focused button on a new pointer down.
+        if (pressing.current === "keyboard") end(true);
+      }}
       onKeyDown={(e) => {
-        if (e.key === " " && !e.repeat) begin();
+        if (e.key === " " && !e.repeat) begin("keyboard");
+        if (e.key === "Enter" && pressing.current === null) held.current = false;
       }}
       onKeyUp={(e) => {
-        if (e.key === " ") end();
+        if (e.key === " " && pressing.current === "keyboard") end();
       }}
       onContextMenu={(e) => e.preventDefault()}
       onClick={() => {
-        if (!held.current) undo();
+        if (!disabled && !held.current && pressing.current === null) undo();
         held.current = false;
       }}
     >

@@ -4,7 +4,7 @@ The installed Claude Code CLI ran Fable 5.2 at maximum effort with the signed-in
 
 ## Scope
 
-The tested build was `27caca6`. Further edits already in the working tree were outside that build. Claude used Chromium, Firefox and WebKit locally and on the preview, including an emulated phone locally. It tested all 108 components, the original 12 prompt ideas, 320–1440 px reflow, keyboard navigation, local sharing and deletion, recovery and the offline request allowance. The baseline suites passed 42 unit tests, 9 dependency checks and 44 browser tests.
+The first tested build was `27caca6`. Further edits already in the working tree were outside that build. Claude used Chromium, Firefox and WebKit locally and on the preview, including an emulated phone locally. It tested all 108 components, the original 12 prompt ideas, 320–1440 px reflow, keyboard navigation, local sharing and deletion, recovery and the offline request allowance. The baseline suites passed 42 unit tests, 9 dependency checks and 44 browser tests.
 
 Its hosted session exercised 48 direct commands plus a single AI generation for a repair night market. The generation used GPT-6 Luna, 2,173 input tokens and 990 output tokens, with a reported estimate of $0.00076655. This is Fluid's generation receipt. Claude Code's own session usage is separate. The review did not cover real phones, physical keyboards on mobile, assistive technology users or every remote provider failure.
 
@@ -32,3 +32,17 @@ Its hosted session exercised 48 direct commands plus a single AI generation for 
 | It was hard to see exactly what changed | Jump from a change summary to the affected section. Hold Undo for a temporary comparison. | Compare by pointer and keyboard, then confirm the current design and unfinished form input survive. |
 
 The last three rows implement the three feature proposals. The [editor guide](fluid.md) describes the commands, retention and preview deployment. The [earlier review](fluid-audit.md) records the initial checklist and its follow-up corrections.
+
+## Follow-up review
+
+Claude Code returned to the checkout with the same model and effort. It tested the running build of `f794cf5`, while the fixes below were in development. It used fresh local browser profiles in Chromium, Firefox and WebKit. It used Chromium on the authenticated preview, plus WebKit for search timing. The hosted flow included a guard against any AI calls or mutations. All full flows used zero Fluid API requests. Separate offline tests covered lost replies, a visitor remix, version labels and deletion. One local test snapshot outlived its disposable browser. Its exact contents and creation time matched the test, and cleanup verified a transition from HTTP 200 to 404.
+
+| Finding | Change | How to check |
+| --- | --- | --- |
+| Repeat moves lost clicks and keyboard focus during saves | Keep the section toolbar mounted with stable controls and skip the page transition for section actions. Move focus to Undo after removal. | Move a section three times at the same pointer position. Repeat from the keyboard without refocusing. |
+| Inspecting one change hid the others | Keep sibling changes after a jump. Pause expiry during hover or focus. | Add a product grid and coupon together, inspect both changes and hold focus for longer than 6.5 seconds. |
+| Opening Explore consumed only part of a quickly typed search | Mount search synchronously and send the full initial query to Explore. Rank exact matches ahead of related ideas, images and themes. | Type `/piano` on a fresh page, use the arrow keys, then press Escape. Repeat and press Enter to complete the component prompt. |
+| Undo could fire after a cancelled hold or a slide off the button | Track which pointer or key started the press. Cancel on an outside release, Escape or loss of capture. Keep an active pointer through WebKit focus changes. | Compare with Space, hold with the pointer after keyboard focus, then slide away or press Escape. The revision should stay unchanged. |
+| A converter choice wrapped at 320 px | Reduce horizontal padding inside narrow converter sections while retaining touch height. | Check the distance, mass and temperature controls at 320 px and inside a sidebar layout. |
+
+Additional checks cover selecting text by dragging on a picked section, keeping unfinished contact and guestbook inputs in the mounted canvas during undo, and moving search above a simulated on-screen keyboard. A new form with a reused section ID starts empty. The app keeps these inputs separate from persistent drafts, model requests and seeds. The browsers emulate small screens and touch. Real phones and screen readers were outside these checks.

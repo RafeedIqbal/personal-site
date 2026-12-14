@@ -1,4 +1,12 @@
-import { FluidError, single, validateEdit, type Design, type Edit, type Part } from "./design.ts";
+import {
+  FluidError,
+  MAX_SECTIONS,
+  single,
+  validateEdit,
+  type Design,
+  type Edit,
+  type Part,
+} from "./design.ts";
 
 export type Arrangement = "up" | "down" | "top" | "bottom" | "duplicate" | "remove";
 export type SectionEdit = Arrangement | { patch: Pick<Part, "title" | "items" | "text" | "label"> };
@@ -12,7 +20,7 @@ export function sectionLimits(design: Design, part: Part) {
   return {
     up: position <= 0,
     down: position < 0 || position === body.length - 1,
-    duplicate: single.has(part.kind) || design.parts.length >= 32,
+    duplicate: single.has(part.kind) || design.parts.length >= MAX_SECTIONS,
     remove: design.parts.length === 1 || !!linked,
     linked,
   };
@@ -40,7 +48,7 @@ export function editSection(prior: Design, id: string, change: SectionEdit): Edi
       throw new FluidError(
         single.has(part.kind)
           ? "This section can appear only once on a page."
-          : "The page already has 32 sections.",
+          : `The page already has ${MAX_SECTIONS} sections.`,
       );
     const copy = structuredClone(part);
     const ids = new Set(design.parts.map((p) => p.id));

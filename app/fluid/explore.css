@@ -189,7 +189,7 @@
   color: #56655e;
   line-height: 1.38;
 }
-.fluid-browser[data-category="Ideas"] .fluid-sample-caption small {
+.fluid-browser:is([data-category="Ideas"], [data-category="All"]) .fluid-sample-caption small {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -228,6 +228,39 @@
   grid-column: 1/-1;
   padding: 24px;
   text-align: center;
+}
+/* Mixed search should leave room for several different matches beside a
+   phone keyboard, including the label that distinguishes a photo from a tool. */
+@media (max-width: 36rem), (max-height: 31.25rem) {
+  .fluid-browser[data-category="All"] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 8px;
+  }
+  .fluid-browser[data-category="All"] > button {
+    grid-template-columns: clamp(76px, 25vw, 120px) minmax(0, 1fr);
+    align-items: center;
+    align-content: center;
+    padding: 8px;
+    border-radius: 13px;
+  }
+  .fluid-browser[data-category="All"] .fluid-sample {
+    aspect-ratio: 16 / 9;
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .fluid-browser[data-category="All"] .fluid-sample img {
+    height: 100%;
+  }
+  .fluid-browser[data-category="All"] .fluid-sample-caption {
+    padding: 0 17px 0 10px;
+  }
+  .fluid-browser[data-category="All"] .fluid-sample-caption small {
+    -webkit-line-clamp: 2;
+  }
+  .fluid-browser[data-category="All"] > button > svg {
+    right: 7px;
+    top: 10px;
+  }
 }
 @media (max-width: 480px) {
   .fluid-explore-tabs {
@@ -283,15 +316,6 @@
     display: none;
   }
 }
-@media (max-height: 500px) {
-  .fluid-explore .fluid-browser {
-    max-height: none;
-    overflow: visible;
-  }
-  .fluid-explore.fluid-modal p {
-    margin-bottom: 9px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .fluid-browser .fluid-sample img,
   .fluid-browser > button {
@@ -328,6 +352,21 @@
   aspect-ratio: 1.4;
 }
 .fluid-browser[data-category="Images"] .fluid-sample-caption small {
+  display: none;
+}
+.fluid-editor:is([data-keyboard], [data-short]) .fluid-explore .fluid-browser {
+  max-height: none;
+  overflow: visible;
+}
+.fluid-editor[data-short] .fluid-explore.fluid-modal {
+  --explore-pad: 16px;
+  max-height: calc(var(--fluid-visible, 100dvh) - 16px);
+}
+.fluid-editor[data-short] .fluid-explore h2 {
+  font-size: 21px;
+  margin: 0 48px 12px 0;
+}
+.fluid-editor[data-short] .fluid-explore p {
   display: none;
 }
 @media (max-width: 480px) {

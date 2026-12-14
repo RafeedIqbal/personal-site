@@ -17,7 +17,15 @@ import { assetFor, detectStyle, hex, mentions } from "../edits.ts";
 import { parsePrice } from "../price.ts";
 import { assetIds, images, type ImageId } from "../images.ts";
 
-import { artDirection, colorIdea, namedDirection, shortlist, themeCandidates } from "./brief.ts";
+import {
+  artDirection,
+  colorIdea,
+  componentBrief,
+  assignedDirection,
+  openingIdea,
+  shortlist,
+  themeCandidates,
+} from "./brief.ts";
 import { elements, isExtra, metadata, type FieldType } from "../elements.ts";
 import { direction } from "../directions.ts";
 export { shortlist } from "./brief.ts";
@@ -272,7 +280,7 @@ function describe(k: Kind) {
 
 export function prepare(prompt: string, design: Design | null, focus: string, variation = "") {
   const choices = shortlist(prompt, design);
-  const specific = new Set(mentions(prompt).map((m) => m.kind));
+  const specific = new Set(mentions(componentBrief(prompt)).map((m) => m.kind));
   const current = design && {
     name: design.name,
     theme: design.theme,
@@ -299,7 +307,7 @@ export function prepare(prompt: string, design: Design | null, focus: string, va
       };
     }),
   };
-  const exact = namedDirection(prompt);
+  const exact = assignedDirection(prompt, design, variation);
   // Only a swatch travels to the model. The request ID stays private.
   const color = !design ? colorIdea(prompt, variation) : undefined;
   const styles = exact ? [exact] : themeCandidates(prompt, design, variation);
@@ -351,11 +359,12 @@ Patch rules
 ${design ? "Change ONLY what was requested. Keep existing IDs, copy, style, sections and interactions otherwise. Resolve pronouns using focus. For a transformation add the new subject's actual content." : 'Start with edit target "page", set=["name=Your short original name","style=chosenKey"], rows=[]. For a site compose 3–6 purposeful sections. A single-component request gets just that component. Start with the signature interaction, a masthead or a striking cover. A hero and navbar are optional.'}
 ${
   composition
-    ? `Choose a listed style, starting with ${styles[0]}. ${exact ? "Use style=" + exact + " for this specific aesthetic." : ""} Give this brief a bespoke palette: include background, high-contrast ink and accent, each #rrggbb. Respect requested colors. ${color ? "For this version build from " + color.colors.join(", ") + " in that order. Adapt for legibility and subject." : ""} Let the chosen style supply fonts and cover layout unless the brief asks otherwise. Balance sections with auto alignment. Use different imagery and structure for each subject.
+    ? `Choose a listed style, starting with ${styles[0]}. ${exact ? "Set style=" + exact + " on the page. This art direction has already been selected." : ""} Give this brief a bespoke palette: include background, high-contrast ink and accent, each #rrggbb. Respect requested colors. ${color ? "For this version build from " + color.colors.join(", ") + " in that order. Adapt for legibility and subject." : ""} Let the chosen style supply fonts and cover layout unless the brief asks otherwise. Balance sections with auto alignment. Use different imagery and structure for each subject.
 ${menu}`
     : "Do not change the overall design unless requested."
 }
 ${artDirection(prompt, design)}
+${design ? "" : openingIdea(prompt, variation)}
 Components
 ${choices.map(describe).join("\n")}
 ${imagesAllowed ? "- Only these local image IDs: " + pictureOptions(prompt, design) + ". Match the subject, use distinct artwork, prefer abstractions or typography if needed." : ""}`;
@@ -408,6 +417,9 @@ const limits: Record<string, [number, number]> = {
 };
 function value(key: string, raw: string, page = false) {
   if (!raw) return undefined;
+  // Only the page has an explicit "auto" setting. In a section or a
+  // mobile override, returning control to the renderer means clearing it.
+  if (raw === "auto" && (key === "mobilealign" || (key === "align" && !page))) return undefined;
   if (key === "crop" && raw === "landscape") return "wide";
   if (numbers.has(key)) {
     if (!/^\d+(?:\.\d+)?(?:px)?$/i.test(raw)) invalid();

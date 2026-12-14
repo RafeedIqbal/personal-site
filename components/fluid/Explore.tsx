@@ -149,10 +149,19 @@ function library(
   }
 }
 
-type Props = { design: Design | null; target: string; close: () => void; choose: (prompt: string) => void };
-export default function Explore({ design, target, close, choose }: Props) {
-  const [section, setSection] = useState<Category>(design ? "Elements" : "Ideas");
-  const [query, setQuery] = useState("");
+type Props = {
+  design: Design | null;
+  target: string;
+  initialQuery: string;
+  close: () => void;
+  choose: (prompt: string) => void;
+};
+export default function Explore({ design, target, initialQuery, close, choose }: Props) {
+  // Search all available categories until the visitor selects a particular one.
+  const [category, setCategory] = useState<Category | null>(null);
+  const section = category ?? (design ? "Elements" : "Ideas");
+  const [query, setQuery] = useState(initialQuery);
+  const search = useRef<HTMLInputElement>(null);
   const [group, setGroup] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const tabs: Category[] = design ? ["Elements", "Themes", "Colors"] : ["Ideas", "Elements", "Themes"];
@@ -164,14 +173,32 @@ export default function Explore({ design, target, close, choose }: Props) {
   const entries = library(section, design, place).filter(
     (entry) => section !== "Elements" || !group || entry.detail === group,
   );
-  const found = entries.filter((entry) => {
-    const text = [entry.name, entry.prompt, entry.search, entry.detail].join(" ").toLowerCase();
-    return query
-      .toLowerCase()
-      .trim()
-      .split(/\s+/)
-      .every((word) => text.includes(word));
-  });
+  const term = query.toLowerCase().trim();
+  const across = !category && !!term;
+  const pool = across
+    ? tabs.flatMap((tab) =>
+        (tab === section ? entries : library(tab, design, place)).map((item) => ({
+          ...item,
+          name: tab === "Images" ? item.name + " image" : item.name,
+          detail: tab + (item.detail ? " · " + item.detail : ""),
+        })),
+      )
+    : entries;
+  const words = term.split(/\s+/);
+  function rank(entry: Entry) {
+    const name = entry.name.toLowerCase();
+    return name === term ? 0 : name.startsWith(term) ? 1 : name.includes(term) ? 2 : 3;
+  }
+  const found = term
+    ? pool
+        .filter((entry) => {
+          const text = [entry.name, entry.prompt, entry.search, entry.detail].join(" ").toLowerCase();
+          return words.every((word) => text.includes(word));
+        })
+        .sort((a, b) => rank(a) - rank(b))
+    : entries;
+  const uniqueMatch =
+    found.length === 1 || (found.length > 1 && rank(found[0]) === 0 && rank(found[1]) !== 0);
   const id = "fluid-explore-results";
   return (
     <Dialog className="fluid-explore fluid-modal" name="Explore Fluid" onClose={close}>
@@ -186,10 +213,10 @@ export default function Explore({ design, target, close, choose }: Props) {
           <button
             type="button"
             key={tab}
-            aria-pressed={section === tab}
+            aria-pressed={!across && section === tab}
             aria-controls={id}
             onClick={() => {
-              setSection(tab);
+              setCategory(tab);
               setGroup("");
               setQuery("");
               list.current?.scrollTo(0, 0);
@@ -217,11 +244,14 @@ export default function Explore({ design, target, close, choose }: Props) {
           <input
             type="search"
             data-initial-focus
-            aria-label={"Search " + section.toLowerCase()}
+            ref={search}
+            aria-label={!category ? "Search all categories" : "Search " + section.toLowerCase()}
             placeholder={
-              section === "Elements"
-                ? `Search ${entries.length}`
-                : `Search ${entries.length} ${section.toLowerCase()}`
+              !category
+                ? "Search all categories"
+                : section === "Elements"
+                  ? `Search ${entries.length}`
+                  : `Search ${entries.length} ${section.toLowerCase()}`
             }
             value={query}
             onChange={(e) => {
@@ -230,7 +260,13 @@ export default function Explore({ design, target, close, choose }: Props) {
             }}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return;
-              if (e.key === "Enter" && found.length === 1) {
+              if (e.key === "Escape") {
+                // Native search fields otherwise consume Escape in some browsers.
+                e.preventDefault();
+                close();
+                return;
+              }
+              if (e.key === "Enter" && uniqueMatch) {
                 e.preventDefault();
                 choose(found[0].prompt);
               }
@@ -241,20 +277,27 @@ export default function Explore({ design, target, close, choose }: Props) {
             }}
           />
           {query && (
-            <button aria-label="Clear search" onClick={() => setQuery("")}>
+            <button
+              aria-label="Clear search"
+              onClick={() => {
+                setQuery("");
+                search.current?.focus();
+              }}
+            >
               <X size={16} />
             </button>
           )}
           <span aria-live="polite" className="sr-only">
-            {found.length} {section.toLowerCase()}
+            {found.length} {across ? "results" : section.toLowerCase()}
           </span>
         </div>
-        {section === "Elements" && (
+        {section === "Elements" && !across && (
           <select
             aria-label="Filter elements by group"
             aria-controls={id}
             value={group}
             onChange={(e) => {
+              setCategory("Elements");
               setGroup(e.target.value);
               list.current?.scrollTo(0, 0);
             }}
@@ -268,11 +311,28 @@ export default function Explore({ design, target, close, choose }: Props) {
           </select>
         )}
       </div>
-      <div id={id} className="fluid-browser" data-category={section} ref={list}>
+      <div
+        id={id}
+        className="fluid-browser"
+        data-category={across ? "All" : section}
+        ref={list}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+          const button = (e.target as Element).closest("button");
+          if (!button) return;
+          e.preventDefault();
+          if (e.key === "ArrowUp") {
+            if (button.previousElementSibling instanceof HTMLButtonElement)
+              button.previousElementSibling.focus();
+            else search.current?.focus();
+          } else if (button.nextElementSibling instanceof HTMLButtonElement)
+            button.nextElementSibling.focus();
+        }}
+      >
         {found.map(({ name, prompt, preview, detail }, index) => (
           <button
             type="button"
-            key={name}
+            key={prompt}
             onClick={() => choose(prompt)}
             aria-label={name}
             aria-describedby={detail ? `fluid-description-${index}` : undefined}
@@ -291,7 +351,7 @@ export default function Explore({ design, target, close, choose }: Props) {
         {!found.length && (
           <div className="fluid-no-matches">
             <GalleryHorizontal size={32} aria-hidden />
-            <b>No matching {section.toLowerCase()}</b>
+            <b>No matching {across ? "results" : section.toLowerCase()}</b>
             <button
               className="fluid-action"
               onClick={() => {

@@ -236,12 +236,13 @@ export const partSchema = z
     if (kind === "image" && !part.image) invalid("Missing picture.");
   });
 
+export const MAX_SECTIONS = 32;
 export const designSchema = z
   .strictObject({
     version: z.literal(1),
     name: word,
     theme: themeSchema,
-    parts: z.array(partSchema).min(1).max(32),
+    parts: z.array(partSchema).min(1).max(MAX_SECTIONS),
   })
   .superRefine(({ parts }, ctx) => {
     const ids = new Set<string>();
