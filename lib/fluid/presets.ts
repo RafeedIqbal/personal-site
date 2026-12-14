@@ -1,4 +1,4 @@
-import type { ExtraKind } from "./elements.ts";
+import { transactionNotice as local, type ExtraKind } from "./elements.ts";
 import type { Part, Item } from "./design.ts";
 import type { ImageId } from "./images.ts";
 
@@ -45,7 +45,6 @@ const sample = [
   row("A walk in June", "Sketches of a changing neighborhood.", "18", "Design"),
 ];
 const data = { January: 42, February: 32, March: 65, April: 57, May: 78, June: 98, July: 82 };
-const local = "A local demo. No payment or booking is made.";
 const make = (title: string, items: Item[] = [], text?: string, image?: ImageId) => ({
   title,
   items,

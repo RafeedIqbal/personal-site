@@ -1,10 +1,35 @@
 import { cartTotals, formatPrice, parsePrice } from "@/lib/fluid/price";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { couponCode, useInteractions } from "../Interactions";
 import { Check, ChevronRight, MapPin, ShoppingBag, Tickets } from "lucide-react";
 import { Picture, Choices } from "../Collections";
 import { type Props, useSet, Bar, Stepper, CopyText, numeric, money, Finder } from "./common";
 
+function Quantity({ name, value, set }: { name: string; value: number; set: (n: number) => void }) {
+  const root = useRef<HTMLDivElement>(null);
+  const restore = useRef(false);
+  function change(next: number) {
+    // Adding the first item and removing the last replace the focused button.
+    restore.current = (!next || !value) && !!root.current?.contains(document.activeElement);
+    set(next);
+  }
+  useLayoutEffect(() => {
+    if (!restore.current) return;
+    restore.current = false;
+    root.current?.querySelector<HTMLButtonElement>("button:last-child")?.focus({ preventScroll: true });
+  }, [value]);
+  return (
+    <div className="fx-quantity" ref={root}>
+      {value ? (
+        <Stepper name={name + " quantity"} value={value} onValue={change} />
+      ) : (
+        <button className="fd-button" onClick={() => change(1)} aria-label={"Add " + name + " to bag"}>
+          <ShoppingBag size={17} /> Add to bag
+        </button>
+      )}
+    </div>
+  );
+}
 function Cart({ part: { kind, items, settings, title } }: Props) {
   const [qty, update] = useState<Record<number, number>>({});
   const [expanded, set] = useState(false);
@@ -28,6 +53,7 @@ function Cart({ part: { kind, items, settings, title } }: Props) {
     );
   const active = showFilter && options.includes(filter) ? filter : "All";
   const custom = kind === "customizer";
+  const cards = product && settings.variant !== "list";
   function change(i: number, v: number) {
     update((q) => ({ ...q, [i]: v }));
   }
@@ -56,20 +82,30 @@ function Cart({ part: { kind, items, settings, title } }: Props) {
             className={
               settings.variant === "list"
                 ? "fx-product-row fx-row fx-ruled"
-                : product || custom
-                  ? "fx-stack"
-                  : "fx-row fx-ruled"
+                : cards
+                  ? "fx-stack fx-product-card"
+                  : custom
+                    ? "fx-stack"
+                    : "fx-row fx-ruled"
             }
             key={i}
           >
             {r.image && <Picture image={r.image} />}
-            <div className="fx-stack">
-              <div className="fx-row">
+            {cards ? (
+              <>
                 <h3>{r.title}</h3>
-                <span>{formatPrice(prices[i], 1, true)}</span>
+                <span className="fx-price">{formatPrice(prices[i], 1, true)}</span>
+                {r.text && <p>{r.text}</p>}
+              </>
+            ) : (
+              <div className="fx-stack">
+                <div className="fx-row">
+                  <h3>{r.title}</h3>
+                  <span>{formatPrice(prices[i], 1, true)}</span>
+                </div>
+                {r.text && <p>{r.text}</p>}
               </div>
-              {r.text && <p>{r.text}</p>}
-            </div>
+            )}
             {custom ? (
               <button
                 className={qty[i] ? "fd-button" : "fd-secondary"}
@@ -85,14 +121,8 @@ function Cart({ part: { kind, items, settings, title } }: Props) {
                   "Include"
                 )}
               </button>
-            ) : product && !qty[i] ? (
-              <button
-                className="fd-secondary"
-                onClick={() => change(i, 1)}
-                aria-label={"Add " + r.title + " to bag"}
-              >
-                <ShoppingBag size={17} /> Add to bag
-              </button>
+            ) : product ? (
+              <Quantity name={r.title} value={qty[i] || 0} set={(v) => change(i, v)} />
             ) : (
               <Stepper name={r.title + " quantity"} value={qty[i] || 0} onValue={(v) => change(i, v)} />
             )}
@@ -147,9 +177,11 @@ function Cart({ part: { kind, items, settings, title } }: Props) {
                 <b>{cartTotals(prices, qty)}</b>
               </div>
             )}
-            <small>Local preview only. No transactions.</small>
           </div>
         )}
+        <small>
+          {product ? "Preview only. No orders or payments." : "Local preview only. No transactions."}
+        </small>
       </div>
     </div>
   );
@@ -234,7 +266,7 @@ function Booking({ part: { items, settings } }: Props) {
         <output>
           {confirm && items[slot]
             ? date + " · " + items[slot].title + " · No reservation sent."
-            : "Select a date and time."}
+            : "Select a date and time. No reservation will be sent."}
         </output>
       </div>
     </div>
@@ -264,6 +296,7 @@ function Seats() {
         })}
       </div>
       <output>{seats.values.length > 0 ? "Selected · " + seats.values.join(", ") : "Pick a seat"}</output>
+      <small>Preview only. No seats are booked.</small>
     </div>
   );
 }

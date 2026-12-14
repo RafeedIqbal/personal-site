@@ -1587,6 +1587,77 @@
   margin-bottom: 0;
   font-size: clamp(18px, 4cqw, 48px);
 }
+/* A product's name, price, and actions line up with its neighbors. Missing
+   images and descriptions take no space in a single-column layout. */
+.fx-product-card {
+  gap: 0;
+  text-align: var(--place);
+}
+.fx-product-card > .fd-picture {
+  grid-row: 1;
+  margin-bottom: clamp(14px, 1.8cqw, 24px);
+}
+.fx-product-card > h3 {
+  grid-row: 2;
+  align-self: flex-start;
+}
+.fx-product-card > .fx-price {
+  grid-row: 3;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+}
+.fx-product-card > p {
+  grid-row: 4;
+  margin-top: 10px;
+}
+.fx-product-card > .fx-quantity {
+  grid-row: 5;
+  margin-top: auto;
+  padding-top: 18px;
+  margin-inline: var(--start) var(--end);
+}
+.fx-quantity {
+  width: min(100%, 12rem);
+  max-width: 100%;
+}
+.fx-quantity > .fd-button {
+  width: 100%;
+}
+.fd-page .fd-inner .fx-quantity .fx-counter {
+  display: grid;
+  grid-template-columns: minmax(32px, 44px) minmax(2ch, 1fr) minmax(32px, 44px);
+  gap: 2px;
+  min-height: 46px;
+  border: 1px solid var(--field);
+  border-radius: min(var(--radius), 40px);
+}
+.fd-page .fd-inner .fx-quantity .fx-counter > button {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.fx-quantity .fx-counter output {
+  min-width: 0;
+}
+.fd-page [data-part="products"] .fd-choices button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+.fd-page[data-style="sneakers"] [data-part="products"] .fd-intro {
+  color: var(--strong);
+}
+@supports (grid-template-rows: subgrid) {
+  .fx-grid > .fx-product-card {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    align-items: start;
+  }
+}
 .fx-product-row .fd-picture {
   width: clamp(62px, 14cqw, 168px);
   aspect-ratio: 1;

@@ -356,6 +356,65 @@ test("currency-sensitive carts and monthly prices work without fabricating a mis
   await expect(section(page, "pricing")).toContainText("144 kr / year");
   await expect(section(page, "pricing")).toContainText("৳3,000 / year");
 });
+test("product rows keep their accent, aligned prices, inline controls and focus across cart updates", async ({
+  page,
+}) => {
+  const d = start("Street kit", "sneakers");
+  d.theme.accent = "#0847cc";
+  insert(d, "products", {
+    title: "Street kit",
+    settings: { align: "center", columns: 4, filter: true },
+    items: [
+      {
+        title: "Track runner",
+        meta: "118",
+        text: "A light pair for city streets.",
+        image: "trainers",
+        tag: "Shoes",
+      },
+      {
+        title: "Limited edition denim jacket",
+        meta: "240",
+        text: "Cut from deadstock and lined in cotton.",
+        image: "denim",
+        tag: "Outerwear",
+      },
+      { title: "Tee", meta: "64", image: "clothes", tag: "Tops" },
+      { title: "Day bag", meta: "95", image: "bag", tag: "Bags" },
+    ],
+  });
+  await preview(page, d);
+  const products = section(page, "products");
+  const add = button(page, "Add Track runner to bag");
+  await expect(add).toHaveCSS("background-color", "rgb(8, 71, 204)");
+  await expect(products.locator(".fd-choices button[aria-pressed=true]")).toHaveCSS(
+    "background-color",
+    "rgb(8, 71, 204)",
+  );
+  await expect(products).toContainText("No orders or payments");
+  await page.evaluate(() => document.fonts.ready);
+  const rows = async (selector: string) =>
+    products
+      .locator(selector)
+      .evaluateAll((nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().top)));
+  for (const selector of [".fx-price", ".fx-quantity"]) {
+    const tops = await rows(selector);
+    expect(tops).toHaveLength(4);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+  }
+  await add.press("Enter");
+  const inc = button(page, "Increase Track runner quantity");
+  await expect(inc).toBeFocused();
+  for (const width of [1440, 885, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [left, right] = await rows(".fx-quantity .fx-counter button");
+    expect(left).toBe(right);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await button(page, "Decrease Track runner quantity").press("Enter");
+  await expect(add).toBeFocused();
+  await accessible(page);
+});
 test("mixed crops, focus rings and divider semantics survive theme changes", async ({ page }) => {
   const d = start("Focus", "wire");
   insert(d, "hero", { title: "Book a place", image: "cup" });

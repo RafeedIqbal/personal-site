@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import { alignment } from "@/lib/fluid/alignment";
 import { direction } from "@/lib/fluid/directions";
-import { isExtra } from "@/lib/fluid/elements";
+import { isExtra, transactionNotice } from "@/lib/fluid/elements";
 import Extra from "./extra/Extra";
 import Interactions from "./Interactions";
 import { kinds, type Design, type Part } from "@/lib/fluid/design";
@@ -420,6 +420,9 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
       (p) => !["navbar", "sidebar", "ticker", "divider", "quote", "image", "button"].includes(p.kind),
     ) === part;
   const Heading = isFirst ? "h1" : "h2";
+  const hasNotice =
+    ["products", "seating", "reservation", "fundraiser"].includes(part.kind) &&
+    part.text === transactionNotice;
   return (
     <Tag
       style={tokens(design.theme, part)}
@@ -456,6 +459,7 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
               {part.title}
             </Heading>
             {!["article", "dashboard", "code", "coupon", "specimen", "scratch"].includes(part.kind) &&
+              !hasNotice &&
               part.text && <p>{part.text}</p>}
           </div>
         )}
