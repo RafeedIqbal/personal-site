@@ -4,7 +4,7 @@ import { bindings, defineConfig } from "cf/config";
 // Existing resources are bound explicitly. Deploy with --no-provision.
 export default defineConfig({
   worker: {
-    name: "fluid-preview",
+    name: process.env.FLUID_PREVIEW_VERSION === "expanded" ? "fluid-expanded-preview" : "fluid-preview",
     compatibilityDate: "2026-12-01",
     entrypoint: "./index.ts",
     workersDev: true,

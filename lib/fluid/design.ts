@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { readableTheme, visible } from "./colors.ts";
+import { elements, extraKinds, isExtra, metadata, validField } from "./elements.ts";
+import { heroLayouts, newStyles, patterns } from "./directions.ts";
+export { patterns } from "./directions.ts";
 import { assetIds } from "./images.ts";
 
 // Avoid runtime code generation in both CSP-protected browsers and Workers.
@@ -17,6 +21,7 @@ export const styles = [
   "night",
   "garden",
   "candy",
+  ...newStyles,
 ] as const;
 export const fonts = [
   "sans",
@@ -28,8 +33,20 @@ export const fonts = [
   "heavy",
   "classic",
   "system",
+  "tall",
+  "condensed",
+  "wide",
+  "rounded",
+  "outfit",
+  "editorial",
+  "fine",
+  "book",
+  "plex",
+  "bitmap",
+  "block",
+  "script",
 ] as const;
-export const patterns = ["plain", "stars", "grid", "dots", "sunset", "stripes", "paper"] as const;
+
 export const kinds = [
   "navbar",
   "sidebar",
@@ -58,6 +75,7 @@ export const kinds = [
   "links",
   "poll",
   "button",
+  ...extraKinds,
 ] as const;
 export type Kind = (typeof kinds)[number];
 export type Style = (typeof styles)[number];
@@ -70,7 +88,10 @@ const image = z.enum(assetIds);
 const font = z.enum(fonts);
 const number = (min: number, max: number) => z.number().int().min(min).max(max);
 const colors = { background: color.optional(), ink: color.optional(), accent: color.optional() };
+const alignment = z.enum(["left", "center", "right"]);
 const themeSchema = z.strictObject({
+  align: z.enum(["left", "center", "right", "auto", "alternate"]).optional(),
+  mobilealign: alignment.optional(),
   style: z.enum(styles),
   ...colors,
   pattern: z.enum(patterns).optional(),
@@ -93,11 +114,16 @@ export const itemSchema = z.strictObject({
 
 export const variants = {
   button: ["dialog", "reveal", "jump"],
-  navbar: ["bar", "pill", "numbered", "toolbar"],
+  navbar: ["bar", "pill", "numbered", "toolbar", "line", "flag", "tabs", "stitch"],
   sidebar: ["plain", "numbered", "boxed"],
-  hero: ["split", "stack", "cover", "center", "poster", "banner"],
+  hero: [...heroLayouts],
   gallery: ["grid", "masonry", "slider", "list"],
   cards: ["grid", "list", "stack"],
+  products: ["grid", "list"],
+  reservation: ["slots", "list"],
+  menu: ["columns", "list"],
+  masthead: ["classic", "editorial", "banner"],
+  team: ["grid", "list"],
   article: ["plain", "columns", "dropcap"],
   faq: ["plain", "bands"],
   form: ["contact", "subscribe", "booking"],
@@ -118,7 +144,8 @@ export const settingsSchema = z.strictObject({
   radius: number(0, 64).optional(),
   columns: number(1, 6).optional(),
   mobile: number(1, 2).optional(),
-  align: z.enum(["left", "center", "right"]).optional(),
+  align: alignment.optional(),
+  mobilealign: alignment.optional(),
   destination: z.string().min(1).max(22).optional(),
   sticky: z.boolean().optional(),
   side: z.enum(["left", "right"]).optional(),
@@ -144,6 +171,7 @@ const requiredItems = new Set<Kind>([
   "timeline",
   "poll",
   "dashboard",
+  ...extraKinds.filter((k) => elements[k].rows),
 ]);
 export const single = new Set<Kind>(["navbar", "sidebar", "footer", "hero"]);
 export const partSchema = z
@@ -172,16 +200,38 @@ export const partSchema = z
       invalid("This button needs a message.");
     if (settings.side && kind !== "sidebar") invalid("Only a sidebar can change sides.");
     if (settings.date && kind !== "countdown") invalid("Unknown date target.");
-    if (settings.crop && !["hero", "article", "image", "gallery", "cards"].includes(kind))
+    if (settings.crop && !["hero", "article", "image", "gallery", "cards", "products"].includes(kind))
       invalid("This layout has no crop.");
     if (
       (settings.search !== undefined || settings.filter !== undefined) &&
-      !["gallery", "cards", "table"].includes(kind)
+      !["gallery", "cards", "table", "products"].includes(kind)
     )
       invalid("This part has no filters.");
     if (kind === "countdown" && !settings.date) invalid("Missing countdown date.");
     if (kind === "tabs" && new Set(part.items.map((i) => i.title)).size !== part.items.length)
       invalid("Each tab needs a distinct title.");
+    if (isExtra(kind)) {
+      const type = metadata[kind];
+      if (type && part.items.some((row) => !validField(type, row.meta)))
+        invalid("Invalid " + type + " for " + kind + ".");
+      if (kind === "scatter" && part.items.some((row) => !validField("number", row.tag)))
+        invalid("Each point needs two values.");
+      if (!elements[kind].rows && part.items.length) invalid("Unexpected items.");
+      if (["compare", "scoreboard", "fundraiser", "wheel"].includes(kind) && part.items.length < 2)
+        invalid("Add at least two items.");
+      if (kind === "radar" && part.items.length < 3) invalid("A radar chart needs three values.");
+      if (
+        kind === "quiz" &&
+        part.items.some(
+          (r) => !r.text || (!r.tag && !r.meta) || ![r.tag, r.meta].some((v) => v && v !== r.text),
+        )
+      )
+        invalid("A quiz needs an answer and a different option.");
+      if (kind === "flashcards" && part.items.some((r) => !r.text))
+        invalid("Each flashcard needs a reverse.");
+      if (kind === "calendar" && part.items.some((r) => !z.iso.date().safeParse(r.meta).success))
+        invalid("Use ISO dates in calendar rows.");
+    }
     if (requiredItems.has(kind) && !part.items.length) invalid("This section needs content.");
     if (kind === "image" && !part.image) invalid("Missing picture.");
   });
@@ -234,10 +284,19 @@ export class FluidError extends Error {
     this.status = status;
   }
 }
-export function validateEdit(design: Design, focus: string, note?: string): Edit {
+export function validateEdit(design: Design, focus: string, note?: string, prior?: Design | null): Edit {
   const result = readDesign(design);
   if (!result || (focus !== "page" && !result.parts.some((part) => part.id === focus))) {
     throw new FluidError("That change didn’t fit the page. Try a smaller edit.");
+  }
+  // Preserve an explicit foreground-only edit by adjusting the paper. For
+  // changes to the background, keep the paper and correct the foreground.
+  const color = readableTheme(result.theme);
+  if (color.ink !== color.requested) {
+    if (prior && prior.theme.background === result.theme.background && prior.theme.ink !== result.theme.ink) {
+      result.theme.background = visible(color.requested, color.background);
+    } else result.theme.ink = color.ink;
+    note = [note, "I adjusted the contrast to keep text readable."].filter(Boolean).join(" ");
   }
   return { design: result, focus, note };
 }

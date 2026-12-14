@@ -6,7 +6,7 @@ type Environment = Keys & { DB: Database; FLUID_WORKER_KEY: string };
 
 // Only the site's same-origin server route can call this service. No cross-origin browser API.
 const worker = {
-  async fetch(request: Request, env: Environment) {
+  async fetch(request: Request, env: Environment, ctx?: { waitUntil: (work: Promise<unknown>) => void }) {
     const proof = request.headers.get("authorization");
     if (
       !env.FLUID_WORKER_KEY ||
@@ -16,7 +16,10 @@ const worker = {
       return reply({ error: "Unauthorized." }, 403);
     }
     if (request.method === "POST" && Math.random() < 0.01) await new Store(env.DB).cleanup().catch(() => {});
-    return serve(request, request.headers.get("x-fluid-visitor") ?? "", env.DB, env);
+    // Keep the request's finally blocks alive through a disconnected client.
+    const response = serve(request, request.headers.get("x-fluid-visitor") ?? "", env.DB, env);
+    ctx?.waitUntil(response.then(() => {}));
+    return response;
   },
 };
 

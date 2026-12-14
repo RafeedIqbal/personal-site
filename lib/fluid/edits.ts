@@ -2,6 +2,7 @@ import { insert, music, start, target } from "./catalog.ts";
 import {
   FluidError,
   kinds,
+  styles,
   validateEdit,
   type Design,
   type Edit,
@@ -10,7 +11,12 @@ import {
   type Part,
   type Style,
 } from "./design.ts";
-import { assetIds, type ImageId } from "./images.ts";
+import { starterStyle } from "./alignment.ts";
+import { direction, styleNames, heroLayouts, patterns } from "./directions.ts";
+import { applyPalette, palettes, nextPalette } from "./palettes.ts";
+import { elements, extraKinds } from "./elements.ts";
+import { imagePlaces, imageLabel } from "./pictures.ts";
+import { assetIds, images, type ImageId } from "./images.ts";
 
 export const colorNames: Record<string, string> = {
   white: "#ffffff",
@@ -48,6 +54,31 @@ export const colorNames: Record<string, string> = {
   turquoise: "#40e0d0",
   magenta: "#ff00ff",
   silver: "#c0c0c0",
+  cobalt: "#0847cc",
+  forest: "#144837",
+  sage: "#aebba1",
+  emerald: "#05864b",
+  peach: "#ffbe9d",
+  plum: "#582955",
+  ivory: "#fffff0",
+  rust: "#a53c21",
+  crimson: "#c61742",
+  raspberry: "#b4164b",
+  amber: "#ffbb24",
+  aqua: "#3ce5d0",
+  chocolate: "#573723",
+  periwinkle: "#c2c8ff",
+  blush: "#ffdce5",
+  sand: "#eaddc3",
+  ice: "#ddf4ff",
+  mustard: "#e1ad01",
+  lemon: "#fff06c",
+  tan: "#d2b48c",
+  linen: "#faf0e6",
+  sky: "#87ceeb",
+  scarlet: "#e53623",
+  midnight: "#0d1532",
+  indianred: "#cd5c5c",
 };
 const aliases = new Map<string, Kind>(
   Object.entries<Kind>({
@@ -113,6 +144,11 @@ const aliases = new Map<string, Kind>(
     sections: "links",
   }),
 );
+for (const key of extraKinds) {
+  const { label, aliases: names } = elements[key];
+  for (const name of [label, ...names]) aliases.set(name.toLowerCase(), key);
+}
+aliases.set("section links", "links");
 for (const kind of kinds) aliases.set(kind, kind);
 
 const expression = new RegExp(
@@ -145,6 +181,29 @@ function fromWords(s: string) {
 }
 
 export function detectStyle(input: string): Style | undefined {
+  const label = styles.find((s) =>
+    new RegExp("\\b" + styleNames[s] + " (?:theme|style|aesthetic)\\b", "i").test(input),
+  );
+  if (label) return label;
+  if (/\by2k\b/i.test(input)) return "y2k";
+  if (/\b(?:vaporwave|synthwave)\b/i.test(input)) return "vapor";
+  if (/\b(?:cyberpunk|brutalist|memphis|bauhaus|art deco|diner|arcade|blueprint)\b/i.test(input)) {
+    return /cyberpunk/i.test(input)
+      ? "cyber"
+      : /brutal/i.test(input)
+        ? "brutal"
+        : /art deco/i.test(input)
+          ? "gold"
+          : /diner/i.test(input)
+            ? "diner"
+            : /memphis/i.test(input)
+              ? "memphis"
+              : /bauhaus/i.test(input)
+                ? "bauhaus"
+                : /arcade/i.test(input)
+                  ? "arcade"
+                  : "blueprint";
+  }
   if (/(\b(19)?90'?s\b|nineties|y2k|retro|geocities|web 1\.0)/i.test(input)) return "orbital";
   if (/zine|photocop|punk|grung/i.test(input)) return "xerox";
   if (/festival|poster|brutalist/i.test(input)) return "poster";
@@ -160,6 +219,21 @@ export function detectStyle(input: string): Style | undefined {
 }
 
 export function detectFont(s: string): Font | undefined {
+  for (const [match, key] of [
+    [/bebas|tall/, "tall"],
+    [/unbounded|wide/, "wide"],
+    [/condensed|barlow/, "condensed"],
+    [/righteous/, "rounded"],
+    [/outfit/, "outfit"],
+    [/dm serif/, "editorial"],
+    [/cormorant|garamond/, "fine"],
+    [/lora/, "book"],
+    [/plex/, "plex"],
+    [/silkscreen/, "bitmap"],
+    [/bungee/, "block"],
+    [/pacifico/, "script"],
+  ] as const)
+    if (match.test(s)) return key;
   if (/sans|arial|helvetica|inter\b/.test(s)) return "sans";
   if (/grotesk|geometric/.test(s)) return "grotesk";
   if (/georgia|times new roman|classic/.test(s)) return "classic";
@@ -201,7 +275,7 @@ export function configure(part: Part, s: string) {
       : /\b(star|disc|flower|waves|bolt|heart|camera|compass|none)\b/.exec(s)?.[1];
     if (icon) part.settings.icon = icon as Part["settings"]["icon"];
   }
-  if (part.kind === "gallery" || part.kind === "cards") {
+  if (part.kind === "gallery" || part.kind === "cards" || part.kind === "products") {
     const crop = /\b(wide|square|portrait|original)\b/.exec(s)?.[1];
     if (crop && !/\d/.test(s)) part.settings.crop = crop as Part["settings"]["crop"];
     if (/\bsearch(able)?\b/.test(s)) part.settings.search = true;
@@ -214,7 +288,10 @@ export function configure(part: Part, s: string) {
     }
     if (part.kind === "gallery" && /carousel|slider|slideshow/.test(s)) part.settings.variant = "slider";
     if (/grid/.test(s)) part.settings.variant = "grid";
-    if (part.kind === "gallery" && /masonry/.test(s)) part.settings.variant = "masonry";
+    if (part.kind === "gallery" && /masonry/.test(s)) {
+      part.settings.variant = "masonry";
+      if (!crop) delete part.settings.crop;
+    }
     if (/list (view|layout)/.test(s)) part.settings.variant = "list";
   }
   if (["navbar", "sidebar"].includes(part.kind) && /\b(sticky|pinned|fixed|pin|unpin)\b/.test(s)) {
@@ -245,6 +322,30 @@ export function configure(part: Part, s: string) {
 // Only parse edits whose meaning we can establish. Leave creative copy, combined
 // briefs and new subjects to the structured model, including initial site creation.
 export function directEdit(input: string, prior: Design | null, focus = ""): Edit | null {
+  // A sequence is atomic. If any step needs the planner send it the whole brief,
+  // without a partial local edit. Leave quoted copy and names intact.
+  if (!/["“”]|\b(?:rename|name|title|call)\b/i.test(input)) {
+    const clauses = input.split(/\s*(?:[,;]?\s*\b(?:and )?then\b|;|\r?\n)\s*/i).filter(Boolean);
+    if (clauses.length > 1) {
+      if (clauses.length > 12) return null;
+      const notes = new Set<string>();
+      let result: Edit | null = null;
+      for (const clause of clauses) {
+        result = directStep(clause, result?.design ?? prior, result?.focus ?? focus);
+        if (!result) return null;
+        if (result.note) notes.add(result.note);
+      }
+      // Show the beginning of a new page. Later edits can still focus the
+      // last changed section, and each clause uses its predecessor's target.
+      if (!prior && result && result.design.parts.length > 1) result.focus = "page";
+      if (result && notes.size) result.note = [...notes].join(" ").slice(0, 240);
+      return result;
+    }
+  }
+  return directStep(input, prior, focus);
+}
+
+function directStep(input: string, prior: Design | null, focus: string): Edit | null {
   const raw = input
     .trim()
     .replace(/[.?!]+$/, "")
@@ -257,7 +358,10 @@ export function directEdit(input: string, prior: Design | null, focus = ""): Edi
       .replace(/navy blue/, "navyblue"),
   );
   const design = prior ? structuredClone(prior) : start();
-  const matches = mentions(s);
+  // "text" is also an alias for an article. Treat it as a style property
+  // when changing text color so the intended section remains the target.
+  const colorEdit = s.match(namedColor);
+  const matches = mentions(s).filter((m) => !(colorEdit && m.name === "text" && prior));
   const kindsHere = [...new Set(matches.map((m) => m.kind))];
   const done = (id: string, note?: string) => {
     if (JSON.stringify(prior) === JSON.stringify(design))
@@ -266,9 +370,144 @@ export function directEdit(input: string, prior: Design | null, focus = ""): Edi
       const first = design.parts[0];
       design.name = first.kind === "navbar" ? "Navigation" : first.title;
     }
-    return validateEdit(design, id, note);
+    return validateEdit(design, id, note, prior);
   };
   if (!s) throw new FluidError("Describe a website or an edit first.");
+  const imagePart = placeImage(design, s);
+  if (imagePart) return done(imagePart.id);
+  if (prior) {
+    const position = s.replaceAll("centre", "center").replace(/-/g, " ");
+    if (
+      /^(?:(?:use|set|switch to|make|apply|restore) (?:the )?)?(?:auto(?:matic)?|balanced|responsive|dynamic|alternat(?:e|ing))(?: the)?(?: (?:section|page|site|layout|text))* (?:alignment|alignments|layout|sections)$/.test(
+        position,
+      )
+    ) {
+      design.theme.align = position.includes("alternat") ? "alternate" : "auto";
+      delete design.theme.mobilealign;
+      for (const part of design.parts) {
+        delete part.settings.align;
+        delete part.settings.mobilealign;
+      }
+      return done("page");
+    }
+    // Accept a second mobile clause while leaving compound creative edits to
+    // the planner. Moving the sidebar itself is a separate operation.
+    if (
+      !/\bhero layout\b/.test(position) &&
+      /\b(?:align|aligned|alignment|center|centered)\b/.test(position)
+    ) {
+      const stripped = position
+        .replace(expression, " ")
+        .replace(
+          /\b(?:align|aligned|alignment|center|centered|right|left|the|on|for|to|at|and|but|it|them|that|this|put|make|use|move|place|set|keep|only|just|my|all|page|whole|site|website|everywhere|everything|entire|layout|content|headings?|sections?|text|phones?|mobile|desktop|wide|narrow|screens?|small|large|devices?)\b/g,
+          "",
+        )
+        .replace(/[ ,]/g, "");
+      const kinds = kindsHere.filter(
+        (k) =>
+          !(k === "links" && position.includes("sections")) &&
+          !(k === "article" && position.includes("text")),
+      );
+      if (!stripped && kinds.length <= 1) {
+        const part = kinds.length
+          ? pick(design, kinds[0], focus)
+          : /\b(?:it|that|this)\b/.test(position) && !/\b(page|site|everything|website)\b/.test(position)
+            ? target(design, focus)
+            : undefined;
+        if (kinds.length && !part) throw new FluidError("Add the " + kinds[0] + " first.");
+        const dest = part?.settings ?? design.theme;
+        let changed = false;
+        const clauses = position.split(/(?:,|\band\b|\bbut\b)\s*/).filter(Boolean);
+        for (const clause of clauses) {
+          const edge = /\b(left|right|center)(?:ed)?\b/.exec(clause)?.[1] as Part["settings"]["align"];
+          if (!edge) continue;
+          const small = /\b(phones?|mobile|small|narrow)\b/.test(clause);
+          const key = small ? "mobilealign" : "align";
+          dest[key] = edge;
+          if (!part) for (const p of design.parts) delete p.settings[key];
+          if (!small && clauses.length === 1 && !/desktop|wide|large/.test(position)) {
+            delete dest.mobilealign;
+            if (!part) for (const p of design.parts) delete p.settings.mobilealign;
+          }
+          changed = true;
+        }
+        if (changed) return done(part?.id ?? "page");
+      }
+    }
+    const named =
+      /^(?:use|apply|try|switch to|change to|make it|set|give me) (?:the |a |an )?(.+?) (theme|style|look|aesthetic|palette|colors)$/.exec(
+        s,
+      );
+    const another =
+      /^(?:try|use|give me|choose|show me|pick|switch to) (?:a different|a new|another) (palette|color scheme|theme|style|hero layout)$/.exec(
+        s,
+      )?.[1];
+    if (another === "hero layout") {
+      const hero = pick(design, "hero");
+      if (!hero) throw new FluidError("Add a hero first.");
+      const current = hero.settings.variant ?? direction(design.theme.style)?.hero ?? "split";
+      const layouts: readonly string[] = hero.image
+        ? heroLayouts
+        : ["center", "editorial", "monument", "frame", "spine", "splitband", "window", "console"];
+      hero.settings.variant = layouts[(layouts.indexOf(current) + 1) % layouts.length];
+      return done(hero.id);
+    }
+    if (
+      another === "palette" ||
+      another === "color scheme" ||
+      /^(?:shuffle|refresh) (?:the )?(?:colors|palette)$/.test(s)
+    ) {
+      applyPalette(design.theme, nextPalette(design.theme, design.name));
+      return done("page");
+    }
+    if (named && (named[2] === "palette" || named[2] === "colors")) {
+      const choice = palettes.find((p) => p.label.toLowerCase() === named[1]);
+      if (choice) {
+        applyPalette(design.theme, choice);
+        return done("page");
+      }
+    } else if (named || another === "theme" || another === "style") {
+      const style = another
+        ? styles[(styles.indexOf(design.theme.style) + 17) % styles.length]
+        : styles.find((k) => styleNames[k].toLowerCase() === named?.[1] || k === named?.[1]);
+      if (style) {
+        const motion = design.theme.motion;
+        const before = direction(design.theme.style);
+        for (const part of design.parts) {
+          if (
+            (part.kind === "hero" && (another || part.settings.variant === before?.hero)) ||
+            (part.kind === "navbar" && (another || part.settings.variant === before?.nav))
+          )
+            delete part.settings.variant;
+        }
+        design.theme = {
+          style,
+          align: design.theme.align ?? "auto",
+          mobilealign: design.theme.mobilealign,
+          ...(motion === undefined ? {} : { motion }),
+        };
+        return done("page");
+      }
+    }
+    const chosenPattern = patterns.find((p) => new RegExp("\\b" + p + " (?:pattern|background)$").test(s));
+    if (chosenPattern && /^use (?:the |a |an )?\w+ (?:pattern|background)$/.test(s)) {
+      design.theme.pattern = chosenPattern;
+      return done("page");
+    }
+    if (/^(?:(?:make|switch|set|change|use) (?:the )?)?hero layout (?:to )?\w+$/.test(s)) {
+      const requested = s
+        .replace("panoramic", "panorama")
+        .replace("arched", "arch")
+        .replace("circular", "circle")
+        .replace("reversed", "reverse");
+      const layout = heroLayouts.find((key) => new RegExp("\\b" + key + "\\b").test(requested));
+      const hero = pick(design, "hero");
+      if (layout && hero) {
+        hero.settings.variant = layout;
+        return done(hero.id);
+      }
+    }
+  }
   if (/\bpages\b/.test(s) && /gallery/.test(s) && /guest ?book/.test(s)) {
     for (const kind of ["navbar", "hero", "gallery", "guestbook"] as const) {
       if (!design.parts.some((p) => p.kind === kind)) insert(design, kind);
@@ -293,12 +532,22 @@ export function directEdit(input: string, prior: Design | null, focus = ""): Edi
     if (part.label && part.kind !== "guestbook") delete part.label;
     return done(part.id);
   }
+  const remove = /^(?:remove|delete|hide|take out|get rid of) (?:the |my |this |a |an )?(.+)$/.exec(s);
   if (
-    /^(remove|delete|hide|take out|get rid of)\b/.test(s) &&
-    kindsHere.length === 1 &&
-    !/sticky|pinned|fixed|icon|filter|image from|search|links? (?:to|from)|background|animation|text from/.test(
-      s,
-    )
+    prior &&
+    remove &&
+    /^(?:(?:hero )?(?:photo|image|picture) from (?:the )?hero|hero (?:photo|image|picture))$/.test(remove[1])
+  ) {
+    const hero = pick(design, "hero");
+    if (!hero) return null;
+    delete hero.image;
+    delete hero.settings.crop;
+    return done(hero.id);
+  }
+  if (
+    remove &&
+    matches.length === 1 &&
+    (remove[1] === matches[0].name || remove[1] === matches[0].name + " section")
   ) {
     const part = pick(design, kindsHere[0], focus);
     if (!part) throw new FluidError("I couldn’t find that part on this page.");
@@ -442,6 +691,7 @@ export function directEdit(input: string, prior: Design | null, focus = ""): Edi
     !simple &&
     (/^(add|give|include|put in|insert|create)\b/.test(s) || !prior || matches[0]?.index === 0);
   if (adding && !/\b(web)?site|home ?page/.test(s)) {
+    if (!prior) design.theme.style = starterStyle(kindsHere[0]);
     let last!: Part;
     for (const kind of kindsHere) {
       const exists = design.parts.find((p) => p.kind === kind);
@@ -462,7 +712,11 @@ export function directEdit(input: string, prior: Design | null, focus = ""): Edi
   }
   if (!prior) return null;
 
-  if (/(?:dark|light) (?:mode|theme)/.test(s)) {
+  if (
+    /^(?:(?:switch|change|turn|go|make|use|enable|set)(?: it)?(?: to| on)? (?:a |the )?)?(?:dark|light) (?:mode|theme)(?: but keep the (?:header|navbar) (?:as )?white)?$/.test(
+      s,
+    )
+  ) {
     design.theme = { ...design.theme, style: s.includes("dark") ? "night" : "studio" };
     delete design.theme.background;
     delete design.theme.ink;
@@ -491,19 +745,34 @@ export function directEdit(input: string, prior: Design | null, focus = ""): Edi
     throw new FluidError("Which part should I resize? Try its title or section name.");
   }
 
+  // Only use a fast style edit if all modifiers are understood. In particular,
+  // "make it navy and change the headline" must never silently drop the copy.
+  const remainder = s
+    .replace(expression, " ")
+    .replace(namedColor, " ")
+    .replace(
+      /\b(?:make|change|set|put|turn|move|use|give|me|show|add|edit|adjust|keep|apply|switch|the|this|that|its|it|a|an|my|your|just|only|to|as|with|at|and|on|of|by|for|but|in|page|site|theme|section|website|sticky|pinned|fixed|pin|unpin|floating|pill|shaped|numbered|toolbar|top|bottom|left|right|center|side|a bit|bigger|larger|smaller|wider|narrower|taller|height|width|tall|wide|high|px|pixels?|\d+(?:px)?|columns?|phones?|mobile|desktop|spacing|padding|radius|round|rounded|corners?|size|foreground|background|ink|accent|colou?rs?|heading|headline|title|label|text|type|font|typeface|serif|sans|cursive|mono|classic|handwriting|pixel|pattern|searchable|search|filters?|filterable|filtered|genre|list|layout|view|crop|square|portrait|original|slideshow|masonry|star|disc|flower|waves|bolt|heart|camera|compass|none|icon|enable|disable|remove|hide|not|stop|no|without)\b/g,
+      " ",
+    )
+    .replace(/[\s,+&.-]/g, "");
+  const textColor = /\b(?:heading|headline|title|label|text|font|type|ink|foreground)\b/.test(s);
   const selected =
     kindsHere.length === 1
       ? pick(design, kindsHere[0], focus)
       : !kindsHere.length && /\b(it|that|this|its)\b/.test(s)
         ? target(design, focus)
         : undefined;
-  if (selected) {
+  if (
+    selected &&
+    !remainder &&
+    !/\b(?:change|set) (?:the )?(?:headline|heading|title|label) to (?!#|[a-z]+$)/.test(s)
+  ) {
     const st = selected.settings;
     const before = JSON.stringify(selected);
     const number = s.match(/(\d+)\s*(?:px|pixels?)\b/);
     const colors = s.match(namedColor);
     if (colors?.length === 1 && !/also|except|gradient|border|shadow|link|logo/.test(s)) {
-      st[/text colou?r|font colou?r|type colou?r|foreground/.test(s) ? "ink" : "background"] = hex(colors[0]);
+      st[textColor ? "ink" : /\baccent\b/.test(s) ? "accent" : "background"] = hex(colors[0]);
     }
     if (number) {
       const key = /spacing|padding/.test(s)
@@ -541,17 +810,21 @@ export function directEdit(input: string, prior: Design | null, focus = ""): Edi
   if (
     !kindsHere.length &&
     colors?.length === 1 &&
-    /theme|background|page|site|accent/.test(s) &&
+    !remainder &&
+    /theme|background|page|site|accent|text|foreground|ink/.test(s) &&
     !/gradient|border|shadow/.test(s)
   ) {
-    design.theme[s.includes("accent") ? "accent" : "background"] = hex(colors[0]);
+    design.theme[s.includes("accent") ? "accent" : textColor ? "ink" : "background"] = hex(colors[0]);
     return done("page");
   }
   if (/^(?:use|switch to|set|change) (?:the )?(?:font|typeface) (?:to )?/.test(s)) {
     design.theme.heading = design.theme.body = font ?? "grotesk";
     return done(
       "page",
-      font && /space grotesk|dm sans|serif|space mono|caveat|fraunces|vt323|archivo black/.test(s)
+      font &&
+        /space grotesk|dm sans|serif|space mono|caveat|fraunces|vt323|archivo black|bebas|barlow|righteous|unbounded|outfit|cormorant|lora|plex|silkscreen|bungee|pacifico/.test(
+          s,
+        )
         ? undefined
         : "I used the closest built-in typeface. Custom font files aren’t available.",
     );
@@ -571,6 +844,16 @@ export function assetFor(subject: string): ImageId | undefined {
   const exact = assetIds.find((key) => words.has(key) && !["form", "stack"].includes(key));
   if (exact) return exact;
   const hints: [RegExp, ImageId][] = [
+    [/\bpupp(y|ies)\b|corgi/, "puppy"],
+    [/pastr|bread|baker/, "bakery"],
+    [/jazz|brass/, "trumpet"],
+    [/sneaker|running shoe|shoes/, "trainers"],
+    [/shirt|hangers|fashion/, "clothes"],
+    [/leather|purse/, "bag"],
+    [/restaurant|diner/, "bistro"],
+    [/waterfall|jungle/, "falls"],
+    [/desert|sand/, "dunes"],
+    [/computer|monitor/, "workstation"],
     [/coast|beach|ocean|seascape|\bsea\b/, "cove"],
     [/forest|woodland|trees?/, "mist"],
     [/mountain|alps|peak/, "alpine"],
@@ -585,4 +868,22 @@ export function assetFor(subject: string): ImageId | undefined {
     [/abstract/, "strata"],
   ];
   return hints.find(([test]) => test.test(query))?.[1];
+}
+
+// Exact allowlisted captions only. No supplied string is ever used as a URL.
+function placeImage(design: Design, s: string): Part | undefined {
+  const match = /^(?:add|use) the ([a-z0-9-]+) image(?: (?:for|to) .+)?$/.exec(s);
+  if (!match) return;
+  const image = assetIds.find((id) => id === match[1]);
+  if (!image) return;
+  const place = imagePlaces(design).find((entry) => entry.prompt(image).toLowerCase() === s);
+  if (!place) return;
+  const { part } = place;
+  if (!part) return insert(design, "image", { title: imageLabel(image), image });
+  if (place.group) {
+    part.items.push({ title: images[image].alt, image });
+  } else {
+    part.image = image;
+  }
+  return part;
 }

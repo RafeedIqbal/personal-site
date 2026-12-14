@@ -1,8 +1,10 @@
 import { FluidError, type Edit } from "../design.ts";
+import type { MeasuredCall } from "../usage.ts";
 import { directEdit } from "../edits.ts";
 import { prepare } from "./compose.ts";
 import {
   canChooseStyle,
+  modelIds,
   costBound,
   price,
   Refusal,
@@ -41,10 +43,11 @@ export async function generate(
   request = requestModel,
 ) {
   const { prompt, design, focus } = input;
-  const direct = directEdit(prompt, design, focus);
-  if (direct) return { edit: direct, provider: "direct" } as const;
+  const calls: MeasuredCall[] = input.attempts ?? [];
+  const direct = input.planned ? null : directEdit(prompt, design, focus);
+  if (direct) return { edit: direct, provider: "direct", calls } as const;
   const task = taskFor(prompt, design);
-  const prepared = prepare(prompt, design, focus);
+  const prepared = prepare(prompt, design, focus, input.variation);
   const providers = (["openai", "claude"] as const).filter((p) =>
     p === "openai" ? keys.CHATGPT_API_KEY : keys.CLAUDE_API_KEY,
   );
@@ -72,21 +75,32 @@ export async function generate(
     attempts++;
     const started = Date.now();
     let charge: number | null = null;
+    let tokens: Usage | null = null;
     let ok = false;
     try {
       const timed = AbortSignal.any([signal, AbortSignal.timeout(22000)]);
-      const result = await request(provider, keys, input, prepared, timed, (usage: Usage) => {
-        charge = price(provider, usage);
+      const result = await request(provider, keys, input, prepared, timed, (usage: Usage | null) => {
+        tokens = usage;
+        charge = usage ? price(provider, usage) : 0;
       });
       timed.throwIfAborted();
       ok = true;
-      return result;
+      return { ...result, calls };
     } catch (error) {
       signal.throwIfAborted();
       // A refusal, impossible request or invalid edit never triggers another inference.
       if (error instanceof Refusal || error instanceof FluidError) throw error;
     } finally {
-      await store.settle(id, charge, Date.now() - started, ok);
+      const call: MeasuredCall = {
+        provider,
+        model: modelIds[provider],
+        ok,
+        ms: Date.now() - started,
+        tokens,
+        nanoUSD: tokens ? charge : null,
+      };
+      calls.push(call);
+      await store.settle(id, charge, call.ms, ok, call);
     }
   }
   if (attempts)
@@ -101,4 +115,4 @@ export type Generator = (
   store: Store,
   keys: Keys,
   signal: AbortSignal,
-) => Promise<{ edit: Edit; provider: string }>;
+) => Promise<{ edit: Edit; provider: Provider | "direct" | "example"; calls?: MeasuredCall[] }>;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, Check, Pause, Play, Plus, X } from "lucide-react";
 import type { Part } from "@/lib/fluid/design";
+import { parsePrice, formatPrice } from "@/lib/fluid/price";
 import { Choices, Picture } from "./Collections";
 
 type Props = { part: Part };
@@ -175,16 +176,14 @@ export function Plans({ part }: Props) {
       />
       <div className="fd-plans">
         {part.items.map((row, i) => {
-          const amount = Number(row.meta?.replace(/[$,\s]/g, ""));
+          const price = parsePrice(row.meta);
           return (
             <div key={i}>
               <h3>{row.title}</h3>
               <strong>
-                {Number.isFinite(amount)
-                  ? "$" +
-                    (amount * (annual ? 12 : 1)).toLocaleString("en-US") +
-                    (annual ? " / year" : " / month")
-                  : row.meta}
+                {price
+                  ? formatPrice(price, annual ? 12 : 1) + (annual ? " / year" : " / month")
+                  : row.meta || "—"}
               </strong>
               <p>{row.text}</p>
               <button

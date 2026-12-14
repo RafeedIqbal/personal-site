@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { directEdit } from "../edits.ts";
+import type { MeasuredCall, Receipt } from "../usage.ts";
+import { alternateLooks } from "./looks.ts";
 import { FluidError, MAX_PROMPT, readDesign, seedPattern } from "../design.ts";
 import { generate, type Generator } from "./router.ts";
 import type { Keys } from "./providers.ts";
@@ -24,9 +27,9 @@ export function reply(body: unknown, status = 200) {
     },
   });
 }
-export function failure(error: unknown) {
-  if (error instanceof FluidError) return reply({ error: error.message }, error.status);
-  return reply({ error: "Fluid is temporarily unavailable. Please try again." }, 503);
+export function failure(error: unknown, usage?: Receipt) {
+  if (error instanceof FluidError) return reply({ error: error.message, usage }, error.status);
+  return reply({ error: "Fluid is temporarily unavailable. Please try again.", usage }, 503);
 }
 
 export async function bodyText(request: Request) {
@@ -85,17 +88,32 @@ export async function serve(
       const design = parsed.data.design === null ? null : readDesign(parsed.data.design);
       if (!design && parsed.data.design !== null) invalid();
       if (focus && focus !== "page" && !design?.parts.some((p) => p.id === focus)) invalid();
-      await store.reserve(visitor, id);
-      let response;
+      request.signal.throwIfAborted();
+      const direct = directEdit(prompt, design, focus);
+      await store.reserve(visitor, id, !!direct);
+      const attempts: MeasuredCall[] = [];
+      let accepted = false;
       try {
         request.signal.throwIfAborted();
-        const { edit, provider } = await build({ prompt, design, focus }, store, keys, request.signal);
+        const result = direct
+          ? { edit: direct, provider: "direct" as const, calls: attempts }
+          : await build(
+              { prompt, design, focus, variation: id, attempts, planned: true },
+              store,
+              keys,
+              request.signal,
+            );
         request.signal.throwIfAborted();
-        response = reply({ ...edit, provider });
+        const { edit, provider, calls = attempts } = result;
+        const looks = !design ? alternateLooks(edit.design, prompt, id) : undefined;
+        accepted = true;
+        return reply({ ...edit, provider, looks, usage: { route: provider, calls } });
+      } catch (error) {
+        const last = attempts.at(-1);
+        return failure(error, last ? { route: last.provider, calls: attempts } : undefined);
       } finally {
-        await store.finish(visitor, id, !!response);
+        await store.finish(visitor, id, accepted || attempts.some((call) => call.tokens !== null), !!direct);
       }
-      return response;
     }
     if (path === "/seeds" && method === "POST") {
       const parsed = publication.safeParse(body);

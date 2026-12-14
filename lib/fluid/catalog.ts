@@ -1,7 +1,11 @@
 import { single, type Design, type Part, type Item, type Kind, type Style } from "./design.ts";
+import { newDescriptions } from "./directions.ts";
+import { extraGuides, isExtra } from "./elements.ts";
+import { preset } from "./presets.ts";
 import { images, type ImageId } from "./images.ts";
 
 export const catalog = {
+  ...extraGuides,
   button:
     "Button title is its label. Use text for a dialog or inline reveal. A jump button needs destination=ID of a section (never a URL, button or navigation).",
   navbar: "Responsive navigation. Section links follow the page automatically.",
@@ -22,7 +26,7 @@ export const catalog = {
   tasks: "Interactive local checklist. Each item starts as an unchecked task.",
   calculator: "Working four-function calculator.",
   stats: "Numbers or facts in a row. Each value goes in meta.",
-  quote: "Feature a short quote with attribution in title.",
+  quote: "Place the quotation in text and only the short credit in title.",
   ticker: "One-line announcement with pause and resume.",
   footer: "Closing line and return to top.",
   countdown: "Countdown to a date (YYYY-MM-DD).",
@@ -121,6 +125,7 @@ const events = [
 ];
 
 function content(kind: Kind, style: Style): Partial<Part> {
+  if (isExtra(kind)) return preset(kind);
   switch (kind) {
     case "navbar":
       return { title: "Home" };
@@ -139,7 +144,11 @@ function content(kind: Kind, style: Style): Partial<Part> {
             : style === "garden"
               ? pictures(["bouquet", "rose", "petal", "lily", "blossom", "meadow"])
               : coast;
-      return { title: "Gallery", items, settings: { filter: record, crop: record ? "square" : "wide" } };
+      return {
+        title: "Gallery",
+        items,
+        settings: record ? { filter: true, crop: "square" } : { filter: false },
+      };
     }
     case "image":
       return { title: "Photo", image: "cove" };
@@ -265,7 +274,7 @@ function content(kind: Kind, style: Style): Partial<Part> {
 }
 
 export function start(name = "Untitled", style: Style = "studio"): Design {
-  return { version: 1, name, theme: { style }, parts: [] };
+  return { version: 1, name, theme: { style, align: "auto" }, parts: [] };
 }
 
 // Edits operate on a private candidate. Stable keys keep form state attached across moves.
@@ -304,6 +313,7 @@ export function target(design: Design, id: string) {
 }
 
 export const libraryStyles: Record<Style, string> = {
+  ...newDescriptions,
   studio: "clean modern sans, blue, split composition",
   orbital: "playful 1990s homepage, pixel stars, colorful planet, chunky controls",
   coast: "calm editorial photography, large landscape images, serif",

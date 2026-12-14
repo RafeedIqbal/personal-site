@@ -1,3 +1,4 @@
+import type { Receipt } from "@/lib/fluid/usage";
 import { readDesign, type Design } from "@/lib/fluid/design";
 
 export type Draft = {
@@ -6,6 +7,7 @@ export type Draft = {
   updated: number;
   design: Design;
   prompts: string[];
+  receipts?: (Receipt | null)[];
   focus: string;
 };
 export type SharedLink = {
@@ -105,12 +107,13 @@ function randomHex(bytes: number) {
     b.toString(16).padStart(2, "0"),
   ).join("");
 }
-export function prepareLink(draft: Draft) {
+export function prepareLink(draft: Draft, separate = false) {
   return transact<SharedLink>("links", "readwrite", (store, finish) => {
     const query = store.getAll();
     query.onsuccess = () => {
       const current = query.result.find(
-        (item: SharedLink) => item.draft === draft.id && item.revision === draft.revision && !item.ready,
+        (item: SharedLink) =>
+          item.draft === draft.id && item.revision === draft.revision && (!item.ready || !separate),
       );
       if (current) return finish(current);
       const link: SharedLink = {
@@ -149,9 +152,11 @@ export function linkURL(id: string) {
 
 export class ServiceError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  usage?: Receipt;
+  constructor(message: string, status: number, usage?: Receipt) {
     super(message);
     this.status = status;
+    this.usage = usage;
   }
 }
 async function call<T>(path: string, init: RequestInit): Promise<T> {
@@ -164,7 +169,7 @@ async function call<T>(path: string, init: RequestInit): Promise<T> {
   if (!response.headers.get("content-type")?.includes("application/json"))
     throw new Error("Unexpected response.");
   const body = await response.json();
-  if (!response.ok) throw new ServiceError(body?.error || "Please try again.", response.status);
+  if (!response.ok) throw new ServiceError(body?.error || "Please try again.", response.status, body?.usage);
   return body;
 }
 export function post<T>(path: string, body: unknown, signal?: AbortSignal) {
@@ -178,23 +183,34 @@ export function post<T>(path: string, body: unknown, signal?: AbortSignal) {
 export async function fetchSeed(id: string, signal: AbortSignal) {
   const data = await call<{ design: unknown }>("/seeds/" + id, { signal });
   const design = readDesign(data.design);
-  if (!design) throw new Error("Unsupported design version.");
+  if (!design) throw new ServiceError("Unsupported design version.", 422);
   return design;
 }
-export async function publish(draft: Draft) {
-  const link = await prepareLink(draft);
+export async function publishedLink(draft: Draft) {
+  const links = await list("links");
+  return links
+    .filter((l) => l.draft === draft.id && l.revision === draft.revision && l.ready)
+    .sort((a, b) => b.created - a.created)[0];
+}
+export async function publish(draft: Draft, separate = false) {
+  const link = await prepareLink(draft, separate);
+  if (link.ready) return link;
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(link.token));
   const proof = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
   const result = await post<{ id: string }>("/seeds", { id: link.id, proof, design: draft.design });
   if (result.id !== link.id) throw new Error("Unconfirmed publication.");
   await confirmLink(link.id);
-  return linkURL(link.id);
+  void navigator.storage?.persist?.().catch(() => false);
+  return { ...link, ready: true };
 }
-export async function unpublish(link: SharedLink) {
+export async function unpublish(link: Pick<SharedLink, "id" | "token">) {
   const result = await call<{ deleted: true }>("/seeds/" + link.id, {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token: link.token }),
+  }).catch((e) => {
+    if (e instanceof ServiceError && e.status === 404) return { deleted: true };
+    throw e;
   });
   if (result.deleted !== true) throw new Error("Unconfirmed deletion.");
   await forgetLink(link.id);

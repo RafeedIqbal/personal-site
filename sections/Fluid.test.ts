@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { insert, start } from "../lib/fluid/catalog";
 import { kinds } from "../lib/fluid/design";
+import { isExtra } from "../lib/fluid/elements";
 import nightDial from "../lib/fluid/fixtures/night-dial-v1.json";
 
 const prompt = (page: Page) => page.getByRole("textbox", { name: "Describe your website or edit" });
@@ -27,7 +28,7 @@ async function share(page: Page) {
 }
 async function resume(page: Page, name: string) {
   await button(page, "History").click();
-  await page.locator(".fluid-entry button").filter({ hasText: name }).click();
+  await page.locator(".fluid-entry .fluid-details").filter({ hasText: name }).click();
   await button(page, "Open design").click();
 }
 async function a11y(page: Page) {
@@ -46,7 +47,8 @@ test("blank composer, precise edits and a reachable drawer at all portfolio widt
   await page.goto("/fluid");
   await expect(prompt(page)).toBeVisible();
   await expect(page.locator(".fd-page,header,nav,.portfolio-fonts")).toHaveCount(0);
-  await expect(page.getByRole("button")).toHaveCount(2);
+  await expect(page.getByRole("button")).toHaveCount(3);
+  await expect(button(page, "Explore ideas and elements")).toBeVisible();
   await a11y(page);
   await submit(page, "Add a navbar");
   await expect(page.locator("[data-part]")).toHaveCount(1);
@@ -135,9 +137,11 @@ test("interactive radio, live form continuity, link focus, slider and local-only
   expect(requests.length).toBe(calls);
   await submit(page, "Turn the gallery into a 3D carousel.");
   await expect(page.getByText(/3D rotation/)).toBeVisible();
-  await expect(tiles).toHaveCount(1);
+  const visibleSlide = page.locator(".fd-slide:not([inert]) .fd-tile");
+  await expect(visibleSlide).toHaveCount(1);
+  await expect(page.locator(".fd-slide")).toHaveCount(6);
   await button(page, "Next item").click();
-  await expect(tiles.first()).toContainText("Peach Static");
+  await expect(visibleSlide).toContainText("Peach Static");
   expect(requests.join("")).not.toContain("UNSAVED VISITOR VALUE");
   await button(page, "Dismiss message").click();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -168,7 +172,7 @@ test("history reopens the latest design, restores its target and detects a stale
   await expect(page.locator(".fd-page")).toHaveCount(0);
   await button(page, "History").click();
   await expect(page.locator(".fluid-entry")).toHaveCount(2);
-  await page.locator(".fluid-entry button").filter({ hasText: "Navigation" }).click();
+  await page.locator(".fluid-entry .fluid-details").filter({ hasText: "Navigation" }).click();
   await expect(page.locator(".fluid-prompts li")).toHaveText(["Add a navbar", "Make the navbar 76px tall"]);
   await page.locator(".fluid-prompts li").first().click();
   await button(page, "Open design").click();
@@ -177,7 +181,7 @@ test("history reopens the latest design, restores its target and detects a stale
   await resume(other, "Navigation");
   await submit(page, "Make it navy");
   await submit(other, "Make it red", false);
-  await expect(other.getByRole("status")).toContainText("another tab");
+  await expect(other.locator(".fluid-dock").getByRole("alert")).toContainText("another tab");
   await expect(prompt(other)).toHaveValue("Make it red");
   await resume(other, "Navigation");
   await expect(prompt(other)).toHaveValue("Make it red");
@@ -208,8 +212,9 @@ test("immutable links fork once and can be revoked separately after the owner re
   await friend.reload();
   await expect(part(friend, "guestbook")).toBeVisible();
   await friend.getByRole("textbox", { name: "Message" }).fill("A temporary visitor");
+  await button(friend, "Remix").click();
   await submit(friend, "Remove the sidebar", false);
-  await expect(friend.getByRole("status")).toContainText("couldn’t find");
+  await expect(friend.locator(".fluid-dock").getByRole("alert")).toContainText("couldn’t find");
   await button(friend, "History").click();
   await expect(friend.locator(".fluid-entry")).toHaveCount(0);
   await button(friend, "Shared links").click();
@@ -220,7 +225,7 @@ test("immutable links fork once and can be revoked separately after the owner re
   await expect(part(friend, "schedule")).toBeVisible();
   await expect(friend.getByRole("textbox", { name: "Message" })).toHaveValue("A temporary visitor");
   await button(friend, "History").click();
-  await friend.locator(".fluid-entry button").click();
+  await friend.locator(".fluid-entry .fluid-details").click();
   await expect(friend.locator(".fluid-prompts li")).toHaveText(["Add an events section"]);
   const visitor = await profile.newPage();
   await visitor.goto(first);
@@ -232,7 +237,7 @@ test("immutable links fork once and can be revoked separately after the owner re
   expect(Object.keys(await doc.json())).toEqual(["design"]);
   expect(await doc.text()).not.toMatch(/token|proof|Private wall entry|Give me a 90s/);
   await button(page, "History").click();
-  await page.locator(".fluid-entry button").click();
+  await page.locator(".fluid-entry .fluid-details").click();
   await button(page, "Remove local draft").click();
   await button(page, "Remove local draft").click();
   await expect(page.locator(".fd-page")).toHaveCount(0);
@@ -337,7 +342,7 @@ test("invalid, aborted and late responses preserve the last accepted design", as
     { times: 1 },
   );
   await submit(page, "Change page", false);
-  await expect(page.getByRole("status")).toContainText("couldn’t be verified");
+  await expect(page.locator(".fluid-dock").getByRole("alert")).toContainText("couldn’t be verified");
   await expect(prompt(page)).toHaveValue("Change page");
   await expect(part(page, "guestbook")).toBeVisible();
   let release!: () => void;
@@ -365,7 +370,7 @@ test("invalid, aborted and late responses preserve the last accepted design", as
   await submit(page, "Add a navbar");
   release();
   await button(page, "History").click();
-  await page.locator(".fluid-entry button").click();
+  await page.locator(".fluid-entry .fluid-details").click();
   await expect(page.locator(".fluid-prompts li")).toHaveText(["Add a guestbook", "Add a navbar"]);
   await button(page, "Close").click();
   await expect(part(page, "hero")).toHaveCount(0);
@@ -375,12 +380,13 @@ test("every catalog family renders inert text, functional widgets and accessible
   page,
 }) => {
   const design = start("Synthetic interactive test");
-  for (const kind of kinds) insert(design, kind);
+  const original = kinds.filter((k) => !isExtra(k));
+  for (const kind of original) insert(design, kind);
   design.parts.find((p) => p.kind === "hero")!.title = "<script>unsafe</script>";
   await page.route("**/api/fluid/edit", (route) => route.fulfill({ json: { design, focus: "page" } }));
   await page.goto("/fluid");
   await submit(page, "All widgets");
-  await expect(page.locator("[data-part]")).toHaveCount(kinds.length);
+  await expect(page.locator("[data-part]")).toHaveCount(original.length);
   await expect(page.locator(".fd-page script,.fd-page iframe,.fd-page [onclick]")).toHaveCount(0);
   await expect(page.locator(".fd-hero h1")).toHaveText("<script>unsafe</script>");
   const summary = page.locator(".fd-faq summary");
@@ -471,6 +477,7 @@ test("the first preview still opens with its artwork, filters and local interact
   await page.locator(".fd-tile").click();
   await expect(page.getByRole("dialog", { name: "Needle Dropout" })).toBeVisible();
   await page.keyboard.press("Escape");
+  await button(page, "Remix").click();
   await submit(page, "Use a ceramic image for the hero");
   await expect(hero).toHaveAttribute("src", "/fluid/v1/vessels.svg");
   await expect(page.locator(".fd-tile")).toHaveCount(1);
@@ -562,7 +569,7 @@ test("an interrupted draft write keeps the last committed design and allows retr
   await expect(part(page, "sidebar")).toBeVisible();
   await expect(page.getByRole("status")).toContainText("hasn’t been saved");
   await button(page, "History").click();
-  await page.locator(".fluid-entry button").click();
+  await page.locator(".fluid-entry .fluid-details").click();
   await expect(page.locator(".fluid-prompts li")).toHaveText(["Add a navbar"]);
   await button(page, "Close").click();
   await button(page, "Retry save").click();

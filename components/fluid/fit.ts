@@ -1,0 +1,79 @@
+import { useLayoutEffect, useRef, type FocusEvent } from "react";
+import type { Part, Theme } from "@/lib/fluid/design";
+
+// Container units handle the normal case. On narrow columns, measure the
+// actual display face so a wide word can wrap intact, down to the CSS floor.
+// Recheck after a web font loads. A pasted URL can still break safely.
+export function useTitleFit(part: Part, theme: Theme) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const h = heading.current;
+    if (!h) return;
+    const words = part.title.split(/\s+/);
+    if (words.every((w) => w.length < 6)) return;
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) return;
+    let width = 0;
+    let advance = 0;
+    function adjust() {
+      if (!h || !advance || !width) return;
+      const limit = Math.floor(width / advance) + "px";
+      if (h.style.getPropertyValue("--word-limit") !== limit) h.style.setProperty("--word-limit", limit);
+    }
+    function measure() {
+      if (!h || !ctx) return;
+      const css = getComputedStyle(h);
+      ctx.font = css.fontStyle + " " + css.fontWeight + " 100px " + css.fontFamily;
+      const tracking = (parseFloat(css.letterSpacing) || 0) / parseFloat(css.fontSize);
+      advance =
+        Math.max(
+          ...words.map((word) => {
+            const content = css.textTransform === "uppercase" ? word.toUpperCase() : word;
+            return ctx.measureText(content).width / 100 + content.length * tracking;
+          }),
+        ) + 0.08;
+      adjust();
+    }
+    width = h.clientWidth;
+    measure();
+    const observer = new ResizeObserver(([entry]) => {
+      const next = entry.contentRect.width;
+      if (width !== next) {
+        width = next;
+        adjust();
+      }
+    });
+    observer.observe(h);
+    document.fonts.addEventListener("loadingdone", measure);
+    return () => {
+      document.fonts.removeEventListener("loadingdone", measure);
+      observer.disconnect();
+      h.style.removeProperty("--word-limit");
+    };
+  }, [part, theme]);
+  return heading;
+}
+
+// Native focus scrolling handles most cases. When a visible, keyboard-focused
+// control is behind the floating composer or pinned bar, clear just that overlap.
+export function revealControl(event: FocusEvent<HTMLDivElement>) {
+  const control = event.target;
+  const page = event.currentTarget;
+  if (control.tabIndex < 0 || control.closest("dialog,.fd-navbar,.fd-sidebar")) return;
+  requestAnimationFrame(() => {
+    if (control !== document.activeElement || !control.matches(":focus-visible")) return;
+    const viewport = window.visualViewport;
+    if (viewport && viewport.scale !== 1) return;
+    const box = control.getBoundingClientRect();
+    const menu = page.querySelector<HTMLElement>(".fd-navbar[data-sticky=true]");
+    const dock = page.closest(".fluid-editor")?.querySelector(".fluid-dock")?.getBoundingClientRect();
+    const pinned = menu && getComputedStyle(menu).position === "sticky";
+    const top = (pinned ? menu.getBoundingClientRect().bottom : (viewport?.offsetTop ?? 0)) + 10;
+    const covers = dock && box.right > dock.left && box.left < dock.right;
+    const bottom = (covers ? dock.top : viewport ? viewport.offsetTop + viewport.height : innerHeight) - 10;
+    if (bottom <= top) return;
+    const shift =
+      box.top < top || box.height >= bottom - top ? box.top - top : Math.max(0, box.bottom - bottom);
+    if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: "instant" });
+  });
+}

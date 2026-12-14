@@ -1,4 +1,5 @@
 import { FluidError, readDesign, type Design } from "../design.ts";
+import type { MeasuredCall } from "../usage.ts";
 import { type Provider, type Task } from "./providers.ts";
 
 // A small common SQL surface keeps the D1 and local SQLite paths identical.
@@ -38,7 +39,15 @@ export const initSQL = [
     ms INTEGER,
     ok INTEGER
   )`,
+  "CREATE INDEX IF NOT EXISTS open_attempts ON attempts(at) WHERE ok IS NULL",
   "CREATE INDEX IF NOT EXISTS ledger ON attempts(provider, cycle, task)",
+  // Separate from budget holds so an unknown bill is never reported as a measured cost.
+  `CREATE TABLE IF NOT EXISTS usage_samples (
+    attempt TEXT PRIMARY KEY, model TEXT NOT NULL,
+    input_tokens INTEGER, output_tokens INTEGER, read_tokens INTEGER,
+    write_tokens INTEGER, long_write_tokens INTEGER, reasoning_tokens INTEGER,
+    nano_usd INTEGER
+  ) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS publications (
     visitor TEXT NOT NULL, day TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(visitor,day,id)
   ) WITHOUT ROWID`,
@@ -73,21 +82,22 @@ export class Store {
     this.day = new Date(now).toISOString().slice(0, 10);
   }
 
-  async reserve(visitor: string, request: string) {
+  async reserve(visitor: string, request: string, direct = false) {
+    const day = this.day + (direct ? "/direct" : "");
     // One conditional write. Concurrent requests cannot both claim the final spot.
     const row = await this.db
       .prepare(
         `INSERT OR IGNORE INTO requests(visitor, day, request, at)
-      SELECT ?1, ?2, ?3, ?4 WHERE (
+      SELECT ?1, ?2, ?3, ?4 WHERE ?6=1 OR (
         SELECT count(*) FROM requests WHERE visitor=?1 AND day=?2 AND (accepted=1 OR at>?5)
       ) < 25 RETURNING request`,
       )
-      .bind(visitor, this.day, request, this.now, this.now - 120000)
+      .bind(visitor, day, request, this.now, this.now - 120000, Number(direct))
       .first();
     if (row) return;
     const duplicate = await this.db
       .prepare("SELECT 1 FROM requests WHERE visitor=? AND day=? AND request=?")
-      .bind(visitor, this.day, request)
+      .bind(visitor, day, request)
       .first();
     if (duplicate)
       throw new FluidError(
@@ -95,15 +105,15 @@ export class Store {
         409,
       );
     throw new FluidError(
-      "You’ve used today’s 25 prompts. Try again after midnight UTC. History and sharing are still available.",
+      "You’ve used today’s 25 AI prompts. Try again after midnight UTC. Direct edits, history and sharing are still available.",
       429,
     );
   }
-  async finish(visitor: string, request: string, ok: boolean) {
+  async finish(visitor: string, request: string, ok: boolean, direct = false) {
     const sql = ok ? "UPDATE requests SET accepted=1" : "DELETE FROM requests";
     await this.db
       .prepare(sql + " WHERE visitor=? AND day=? AND request=? AND accepted=0")
-      .bind(visitor, this.day, request)
+      .bind(visitor, this.day + (direct ? "/direct" : ""), request)
       .run();
   }
   async metrics(provider: Provider, task: Task) {
@@ -135,12 +145,33 @@ export class Store {
       .first();
     return row ? id : null;
   }
-  async settle(id: string, charge: number | null, ms: number, ok: boolean) {
+  async settle(id: string, charge: number | null, ms: number, ok: boolean, sample?: MeasuredCall) {
     // Missing usage (e.g. a timed-out call) retains the full reservation.
     await this.db
       .prepare("UPDATE attempts SET charge=coalesce(?,charge),ms=?,ok=? WHERE id=? AND ok IS NULL")
       .bind(charge, ms, Number(ok), id)
       .run();
+    if (sample) {
+      const u = sample.tokens;
+      await this.db
+        .prepare(
+          `INSERT OR IGNORE INTO usage_samples
+        (attempt,model,input_tokens,output_tokens,read_tokens,write_tokens,long_write_tokens,reasoning_tokens,nano_usd)
+        VALUES (?,?,?,?,?,?,?,?,?)`,
+        )
+        .bind(
+          id,
+          sample.model,
+          u?.input ?? null,
+          u?.output ?? null,
+          u ? (u.cached ?? 0) : null,
+          u ? (u.write ?? 0) : null,
+          u ? (u.longWrite ?? 0) : null,
+          u?.reasoning ?? null,
+          sample.nanoUSD,
+        )
+        .run();
+    }
   }
   async publish(visitor: string, id: string, proof: string, design: Design) {
     const allow = await this.db
@@ -178,7 +209,7 @@ export class Store {
       .first<{ snapshot: string }>();
     if (!row) throw new FluidError("This shared design is no longer available.", 404);
     const design = readDesign(JSON.parse(row.snapshot));
-    if (!design) throw new FluidError("This version can’t be opened right now. Please try again.", 503);
+    if (!design) throw new FluidError("This snapshot needs another version of Fluid.", 422);
     return design;
   }
   async remove(id: string, credential: string) {
@@ -190,9 +221,14 @@ export class Store {
       )
       .bind(this.now, id, proof)
       .first();
-    if (!row) throw new FluidError("Only the browser that created this link can delete it.", 403);
+    if (!row) throw new FluidError("The delete key for this link is missing or incorrect.", 403);
   }
   async cleanup() {
+    // Preserve the cost reservation when a terminated request has no receipt.
+    await this.db
+      .prepare("UPDATE attempts SET ok=0 WHERE ok IS NULL AND at<?")
+      .bind(this.now - 300000)
+      .run();
     for (const table of ["requests", "publications"]) {
       await this.db
         .prepare("DELETE FROM " + table + " WHERE day<?")

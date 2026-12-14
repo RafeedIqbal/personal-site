@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Expand, Search, X } from "lucide-react";
 import type { Part } from "@/lib/fluid/design";
 import { images, type ImageId } from "@/lib/fluid/images";
 import Dialog from "./Dialog";
+import Swipe from "./Swipe";
 
 export function Picture({
   image,
@@ -19,6 +20,20 @@ export function Picture({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={photo.src}
+      srcSet={
+        photo.src.endsWith(".jpg")
+          ? photo.src.replace("/v1/", "/v1/small/") + " 500w, " + photo.src + " 1280w"
+          : undefined
+      }
+      sizes={
+        photo.src.endsWith(".jpg")
+          ? priority
+            ? "100vw"
+            : "auto, (max-width: 680px) 100vw, (max-width: 1150px) 50vw, 33vw"
+          : undefined
+      }
+      decoding="async"
+      style={{ "--image-ratio": photo.width + " / " + photo.height } as CSSProperties}
       width={photo.width}
       height={photo.height}
       alt={photo.alt}
@@ -38,7 +53,7 @@ function SearchBox({ query, set, label }: { query: string; set: (q: string) => v
         value={query}
         onChange={(e) => set(e.target.value)}
         aria-label={"Search " + label}
-        placeholder={"Search " + label.toLowerCase()}
+        placeholder="Search"
       />
       {query && (
         <button type="button" aria-label="Clear search" onClick={() => set("")}>
@@ -105,7 +120,32 @@ export function Collection({ part }: { part: Part }) {
   const slide = s.variant === "slider";
   const active = Math.min(index, visible.length - 1);
   const current = zoom !== null ? visible[zoom] : null;
-  const cards = slide && visible.length ? [visible[active]] : visible;
+  const cards = visible.map((item, i) => (
+    <button
+      key={item.title + ":" + i}
+      className="fd-tile"
+      type="button"
+      aria-label={(item.image ? "View " : "Read ") + item.title}
+      onClick={() => setZoom(i)}
+    >
+      {item.image && (
+        <span className="fd-art">
+          <Picture image={item.image} />
+          <Expand size={17} />
+        </span>
+      )}
+      <span className="fd-tile-info">
+        {(item.tag || item.meta) && (
+          <span className="fd-meta">
+            <span>{item.tag}</span>
+            <span>{item.meta}</span>
+          </span>
+        )}
+        <strong>{item.title}</strong>
+        {(kind === "cards" || slide) && item.text && <span className="fd-description">{item.text}</span>}
+      </span>
+    </button>
+  ));
   const step = (n: number) => setZoom((v) => (v === null ? null : (v + n + visible.length) % visible.length));
   const reset = () => {
     setQuery("");
@@ -148,34 +188,13 @@ export function Collection({ part }: { part: Part }) {
         </div>
       )}
       <div className="fd-collection" data-layout={s.variant ?? "grid"}>
-        {cards.map((item, i) => (
-          <button
-            key={item.title + ":" + i}
-            className="fd-tile"
-            type="button"
-            aria-label={(item.image ? "View " : "Read ") + item.title}
-            onClick={() => setZoom(slide ? active : i)}
-          >
-            {item.image && (
-              <span className="fd-art">
-                <Picture image={item.image} />
-                <Expand size={17} />
-              </span>
-            )}
-            <span className="fd-tile-info">
-              {(item.tag || item.meta) && (
-                <span className="fd-meta">
-                  <span>{item.tag}</span>
-                  <span>{item.meta}</span>
-                </span>
-              )}
-              <strong>{item.title}</strong>
-              {(kind === "cards" || slide) && item.text && (
-                <span className="fd-description">{item.text}</span>
-              )}
-            </span>
-          </button>
-        ))}
+        {slide ? (
+          <Swipe label={part.title} active={active} select={setIndex}>
+            {cards}
+          </Swipe>
+        ) : (
+          cards
+        )}
       </div>
       {slide && (
         <Steps

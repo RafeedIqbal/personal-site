@@ -1,0 +1,296 @@
+import { assetIds, images, type ImageId } from "./images.ts";
+import { imagePlaces } from "./pictures.ts";
+import { direction, originalPalettes, styleNames } from "./directions.ts";
+import { kinds, single, styles, type Design, type Kind } from "./design.ts";
+import { families } from "./palettes.ts";
+import { elements, isExtra } from "./elements.ts";
+
+const partNames: Partial<Record<Kind, string>> = {
+  hero: "hero section",
+  form: "contact form",
+  image: "photo",
+  faq: "FAQ section",
+  button: "button",
+  stats: "statistics",
+  tasks: "task list",
+  links: "section links",
+  cards: "project cards",
+  quote: "quote",
+  pricing: "pricing table",
+  schedule: "event schedule",
+  ticker: "announcement bar",
+  countdown: "countdown timer",
+};
+export const labelFor = (key: Kind) => (isExtra(key) ? elements[key].label : (partNames[key] ?? key));
+export const addCommand = (key: Kind) => {
+  const label = labelFor(key);
+  const article =
+    /s$/.test(label) && !/(?:ss|us|as)$/.test(label) ? "" : /^(?:[aeio]|FAQ)/.test(label) ? "an " : "a ";
+  return "Add " + article + label;
+};
+const ideas = [
+  "Build a 90s college radio site with a guestbook and a playlist",
+  "Make a minimalist coffee shop with a menu and a reservation picker",
+  "Make a dark portfolio with a right-aligned hero and a slideshow",
+  "Create a bakery with a pastry menu and opening hours",
+  "Build a retro music player with a library of records",
+  "Give me a newspaper with a masthead, stories and a pull quote",
+  "Build a dashboard with a compact sidebar and interactive charts",
+  "Build a shop with a product grid, cart and category filters",
+  "Design a tennis club with a scoreboard and match calendar",
+  "Create a pet adoption site with profiles and a searchable directory",
+  "Make a poster with alternating section alignment",
+  "Give me a centered single-page website for my design studio",
+  "Design a travel page with a right-aligned hero, centered on mobile",
+  "Make a coastal photography portfolio with a filmstrip",
+  "Design a neon jazz club with a show schedule and event tickets",
+  "Create a cozy cafe with a book club and a reading shelf",
+  "Give me a 90s-esque website",
+  "Build an interactive dashboard with a donut chart and a heatmap",
+  "Design an art deco wedding invitation with an envelope",
+  "Make a pixel arcade with a memory game and a scoreboard",
+  "Create a fashion lookbook with a product grid",
+  "Build a recipe book with search and adjustable portions",
+  "Create a Swiss architecture site with numbered projects",
+  "Make a travel journal with a route map and photo collage",
+  "Design a brutalist portfolio with a bento grid",
+  "Build a tiny music studio with a piano and a drum machine",
+  "Make a Y2K fan site with a sticker-like photo wall",
+  "Create a project dashboard with a kanban board and a focus timer",
+  "Design a botanical field guide with an illustrated glossary",
+  "Build a cyberpunk developer portfolio with a terminal",
+  "Make an art gallery with a before and after slider",
+  "Create a colorful summer festival poster with a timetable",
+  "Make a stationery shop with a product configurator",
+  "Design a quiet literary journal with a bookshelf",
+  "Give me a vaporwave radio page",
+  "Create a print studio with a type specimen and color palette",
+];
+export type Suggestion = {
+  text: string;
+  type: "element" | "theme" | "idea" | "edit" | "image";
+  image?: ImageId;
+  colors?: readonly string[];
+  style?: Design["theme"]["style"];
+};
+const allElements = kinds.map((k) => ({
+  key: k,
+  text: addCommand(k),
+  type: "element" as const,
+  terms: [labelFor(k), k, ...(isExtra(k) ? elements[k].aliases : [])],
+}));
+const themes = styles.map((k) => ({
+  key: k,
+  style: k,
+  text: "Use the " + styleNames[k] + " theme",
+  type: "theme" as const,
+  colors: (direction(k)?.palette ?? originalPalettes[k as keyof typeof originalPalettes]).slice(
+    0,
+    3,
+  ) as string[],
+}));
+const normalize = (s: string) => s.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ");
+const base = (s: string) =>
+  s
+    .replace(/^(?:i (?:want|would like) (?:to )?)?/, "")
+    .replace(
+      /^(?:please )?(?:add|insert|include|create|give me|make|build|design|use|switch to|try|remove|delete) (?:an? |the |my )?/,
+      "",
+    )
+    .replace(/^(?:an?|the|my) /, "");
+
+const familyHints: Record<keyof typeof families, string[]> = {
+  quiet: ["minimal", "neutral", "gray", "grey", "white", "light", "calm"],
+  green: ["botanical", "nature", "forest", "teal", "olive"],
+  warm: ["gold", "autumn", "red", "yellow", "orange", "rust", "brown"],
+  soft: ["pastel", "lavender", "pink", "light", "peach"],
+  vivid: ["bright", "saturated", "bold", "colorful"],
+  neon: ["electric", "purple", "contrast"],
+  dark: ["black", "night", "moody", "midnight"],
+  sea: ["blue", "coastal", "turquoise", "ocean", "cool"],
+};
+// Interleave families when browsing without a color cue.
+const swatches = families.quiet.flatMap((_, index) =>
+  (Object.keys(families) as (keyof typeof families)[]).map((family) => ({
+    ...families[family][index],
+    terms: [family, ...familyHints[family]],
+  })),
+);
+const startsWord = (sentence: string, prefix: string) =>
+  !!prefix && (" " + normalize(sentence)).includes(" " + prefix);
+
+export function suggestions(value: string, design: Design | null, focus = ""): Suggestion[] {
+  if (/[\r\n]/.test(value) || value.length > 155) return [];
+  const prefix = value.match(/^.*(?:,\s*|;\s*| and | then )(?=(?:add|make|use|remove) )/i)?.[0] ?? "";
+  const needle = normalize(value.slice(prefix.length));
+  if (needle.length < 2) return [];
+  const word = base(needle + " ").trim();
+  const found: { result: Suggestion; score: number; bucket: string }[] = [];
+  const add = (candidate: Suggestion, score = 0) => {
+    const full = normalize(candidate.text);
+    if (found.some((f) => normalize(f.result.text) === normalize(prefix + candidate.text))) return;
+    if (full === needle) return;
+    const weight = full.startsWith(needle) ? 100 : score;
+    const text = prefix ? prefix + candidate.text[0].toLowerCase() + candidate.text.slice(1) : candidate.text;
+    const bucket = full.endsWith(" palette") ? "palette" : candidate.type;
+    if (weight > 0) found.push({ result: { ...candidate, text }, score: weight, bucket });
+  };
+  const remove = /^(delete|remove)\b/.test(needle);
+  if (design) {
+    const commands = [
+      "Try another palette",
+      "Try another theme",
+      "Center the page",
+      "Alternate section alignment",
+      "Use automatic alignment",
+      "Center the page on mobile",
+      "Align the page right",
+      "Switch to dark mode",
+      "Switch to light mode",
+      "Use a serif for headings",
+      "Use a grid background",
+      "Make the accent teal",
+      "Turn off motion",
+    ];
+    const ordered = [...design.parts].sort((a, b) => Number(b.id === focus) - Number(a.id === focus));
+    for (const { kind, settings } of ordered) {
+      const part = labelFor(kind);
+      if (
+        !["navbar", "sidebar", "hero"].includes(kind) &&
+        design.parts.filter((p) => p.kind === kind).length > 1
+      )
+        continue;
+      if (design.parts.length > 1)
+        commands.push((needle.startsWith("del") ? "Delete" : "Remove") + " the " + part);
+      if (kind === "navbar")
+        commands.push(
+          settings.sticky ? "Unpin the navbar" : "Make the navbar sticky",
+          "Make the navbar navy and 64px high",
+          "Make the navbar pill shaped",
+        );
+      if (kind === "sidebar")
+        commands.push(
+          "Make the sidebar wider",
+          "Put the sidebar on the " + (settings.side === "right" ? "left" : "right"),
+        );
+      if (kind === "hero")
+        commands.push(
+          "Try another hero layout",
+          "Make the hero layout panoramic",
+          "Use a wide coastal photo for the hero",
+          "Center the hero",
+          "Right-align the hero on desktop and center it on mobile",
+          "Center the hero on phones",
+        );
+      if (kind === "gallery")
+        commands.push(
+          "Make the gallery searchable",
+          "Use three gallery columns on desktop",
+          "Move the second image to the top of the gallery",
+        );
+      commands.push("Make the " + part + " navy", "Make the " + part + " larger");
+    }
+    for (const text of commands)
+      add(
+        { text, type: "edit" },
+        word.length >= 2 && !remove && !/^add\b/.test(needle) && startsWord(text, word) ? 86 : 0,
+      );
+    if (focus && focus !== "page")
+      for (const text of ["Make it navy", "Make it larger", "Make it 240px wide"])
+        add({ text, type: "edit" });
+    if (remove) return found.slice(0, 7).map((f) => f.result);
+  }
+  if (!design)
+    for (const text of ideas) {
+      const topic = base(normalize(text));
+      const subject = word.replace(/\s+((?:web)?site|page|homepage)$/, "");
+      const onTopic =
+        subject.length >= 2 &&
+        topic.split(" ").some((_w, i, parts) => parts.slice(i).join(" ").startsWith(subject));
+      add(
+        { text, type: "idea" },
+        onTopic && !needle.startsWith("add")
+          ? topic.startsWith(subject)
+            ? 88
+            : subject.length >= 3
+              ? 68
+              : 0
+          : 0,
+      );
+    }
+  if (!/^(?:use|set|switch|try|apply|change)\b|^make (?:the|my|it)\b/.test(needle)) {
+    for (const e of allElements) {
+      if (single.has(e.key) && design?.parts.some((p) => p.kind === e.key)) continue;
+      const terms = e.terms.filter((t) => normalize(t).startsWith(word));
+      const label =
+        terms.find((t) => t !== e.key || t === labelFor(e.key)) ??
+        (terms.includes(e.key) && normalize(labelFor(e.key)).includes(word) ? e.key : undefined);
+      // Display the matching alias so that every completion visibly follows
+      // the words being typed. Hide internal names outside the labels.
+      const score =
+        word && label && (word.length >= 2 || normalize(labelFor(e.key)).startsWith(word))
+          ? 85
+          : word.length > 2 && normalize(labelFor(e.key)).includes(" " + word)
+            ? 51
+            : 0;
+      const alternate =
+        word.length >= 2 &&
+        label &&
+        label !== labelFor(e.key) &&
+        label !== e.key &&
+        !normalize(e.text).startsWith(needle);
+      const text = alternate
+        ? "Add " + (/s$/.test(label) ? "" : /^[aeio]/i.test(label) ? "an " : "a ") + label
+        : e.text;
+      add({ text, type: e.type }, score);
+    }
+  }
+  if (design && !/^add\b/.test(needle))
+    for (const t of themes) {
+      if (design.theme.style === t.key) continue;
+      const phrase = word.replace(/^(?:theme|style) (?:to )?/, "");
+      add(t, startsWord(styleNames[t.key], phrase) ? 75 : 0);
+    }
+  if (design && !/^add\b/.test(needle))
+    for (const entry of swatches) {
+      if (design.theme.background === entry.colors[0]) continue;
+      const phrase = word.replace(/^(?:palette|colors) (?:to )?/, "").replace(/ (?:palette|colors?)$/, "");
+      const match =
+        phrase && (startsWord(entry.label, phrase) || entry.terms.some((key) => key.startsWith(phrase)));
+      add(
+        { text: "Use the " + entry.label + " palette", type: "theme", colors: entry.colors },
+        match || word === "palette" || word === "colors" ? 74 : 0,
+      );
+    }
+  const art =
+    /^(?:(?:add|use|insert) (?:an? |the )?)?(?:hero )?(?:photo|image|picture)(?: of|:| for)? (?:an? |the )?(.{2,})$/.exec(
+      needle,
+    );
+  const request =
+    art?.[1] ?? /^(?:use|add) (?:an? |the )?([a-z]{3,}) (?:photo|image|picture)$/.exec(needle)?.[1];
+  if (request) {
+    const places = imagePlaces(design);
+    const place = needle.includes("hero ")
+      ? places.find((p) => p.id === "hero")
+      : (places.find((p) => p.id === focus) ?? places[0]);
+    if (place) {
+      const matches = assetIds.filter(
+        (key) =>
+          key !== place.part?.image &&
+          (key.startsWith(request) || images[key].tags.split(",").some((t) => t.startsWith(request))),
+      );
+      for (const key of matches.sort((a, b) => Number(b === request) - Number(a === request)).slice(0, 7)) {
+        add({ text: place.prompt(key), type: "image", image: key }, key === request ? 96 : 76);
+      }
+    }
+  }
+  const groups = new Map<string, Suggestion[]>();
+  for (const { result, bucket } of found.sort((a, b) => b.score - a.score)) {
+    const group = groups.get(bucket) ?? [];
+    group.push(result);
+    groups.set(bucket, group);
+  }
+  const results: Suggestion[] = [];
+  for (let i = 0; i < 7; i++) for (const group of groups.values()) if (group[i]) results.push(group[i]);
+  return results.slice(0, 7);
+}

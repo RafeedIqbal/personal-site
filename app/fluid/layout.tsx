@@ -8,8 +8,26 @@ import "@fontsource/space-mono/latin-700.css";
 import "@fontsource/caveat/latin-700.css";
 import "@fontsource/archivo-black/latin-400.css";
 import "@fontsource/vt323/latin-400.css";
+import "@fontsource-variable/cormorant-garamond";
+import "@fontsource-variable/lora";
+import "@fontsource-variable/outfit";
+import "@fontsource-variable/unbounded";
+import "@fontsource/bebas-neue/latin-400.css";
+import "@fontsource/dm-serif-display/latin-400.css";
+import "@fontsource/bungee/latin-400.css";
+import "@fontsource/silkscreen/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/pacifico/latin-400.css";
+import "@fontsource/righteous/latin-400.css";
+import "@fontsource/barlow-condensed/latin-700.css";
 import "./editor.css";
+import "./explore.css";
 import "./canvas.css";
+import "./covers.css";
+import "./directions.css";
+import "./elements.css";
+import "./responsive.css";
+import "./inspector.css";
 
 export const viewport: Viewport = {
   themeColor: "#f8f9f8",

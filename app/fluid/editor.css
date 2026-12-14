@@ -528,15 +528,15 @@ html:has(.fluid-shell dialog:modal) {
 }
 @media (max-height: 480px) and (max-width: 640px) {
   .fluid-dock[data-floating="true"] .fluid-composer {
-    display: flex;
+    padding-block: 4px;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
   }
-  .fluid-dock[data-floating="true"] .fluid-tool {
-    width: 36px;
-    height: 36px;
+  .fluid-dock[data-floating="true"] :is(.fluid-tool, .fluid-send) {
+    width: 35px;
+    height: 35px;
+    padding: 0;
   }
-  .fluid-reset,
   .fluid-share span {
     display: none;
   }
@@ -569,4 +569,176 @@ html:has(.fluid-shell dialog:modal) {
   box-shadow:
     0 0 0 2px #81c49c3b,
     0 9px 34px #0002;
+}
+
+.fluid-usage {
+  background: #f1f5f2;
+  color: #20352d;
+  padding: 0 15px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  border-radius: 15px;
+  overflow-wrap: anywhere;
+}
+.fluid-usage summary {
+  padding: 13px 0;
+  cursor: pointer;
+  font-weight: 610;
+}
+.fluid-usage summary span {
+  float: right;
+  font-weight: 550;
+}
+.fluid-usage dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.fluid-usage :is(dt, small) {
+  display: block;
+  font-size: 12px;
+  color: #475c52;
+}
+.fluid-usage dd {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.fluid-usage-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  border-top: 1px solid #d4e0d9;
+  padding: 10px 0;
+}
+.fluid-usage > small {
+  margin: 0 0 14px;
+}
+.fluid-usage-row span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+}
+.fluid-usage-row b {
+  font-weight: 580;
+}
+.fluid-usage-row > div > div + div {
+  margin-top: 7px;
+}
+
+.fluid-completions {
+  position: absolute;
+  inset: calc(100% + 10px) 0 auto;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 7px;
+  max-height: max(80px, min(284px, (100dvh - var(--fluid-keyboard) - 100%)/2 - 18px));
+  background: #fff;
+  border-radius: 21px;
+  border: 1px solid #dce5de;
+  box-shadow:
+    0 9px 32px #0f322012,
+    0 2px 6px #091d1510;
+  --suggest-selected: #e6f5ea;
+  --suggest-hint: #50645b;
+}
+.fluid-dock[data-floating="true"] .fluid-completions {
+  inset: auto 0 calc(100% + 10px);
+  color: #fafcfa;
+  background: #191f1e;
+  border: 1px solid #ffffff4a;
+  --suggest-selected: #31473d;
+  --suggest-hint: #c4d5cb;
+  max-height: max(65px, min(288px, 100dvh - var(--fluid-keyboard) - 100% - 48px));
+}
+.fluid-suggest-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--suggest-hint);
+  padding: 6px 12px 7px;
+  font-size: 12px;
+  letter-spacing: 0.005em;
+}
+.fluid-completions [role="listbox"] {
+  grid-row: 2;
+  min-height: 0;
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.fluid-completions [role="option"] {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.32;
+  min-height: 46px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  font-size: 15px;
+}
+.fluid-completions [role="option"] > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.fluid-completions [role="option"] > svg {
+  color: var(--suggest-hint);
+}
+.fluid-completions [role="option"] > i {
+  display: flex;
+}
+.fluid-completions i i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  margin-left: -3px;
+  border: 1px solid #8080807a;
+}
+.fluid-completions [aria-selected="true"] {
+  background: var(--suggest-selected);
+}
+@media (hover: hover) {
+  .fluid-completions [role="option"]:hover {
+    background: var(--suggest-selected);
+  }
+}
+@media (pointer: coarse), (max-height: 460px), (max-width: 360px) {
+  .fluid-suggest-head span + span {
+    display: none;
+  }
+}
+@media (max-height: 460px) {
+  .fluid-suggest-head {
+    display: none;
+  }
+}
+
+/* When a keyboard or a large zoom makes the viewport short, reserve a
+   scrollable row below the prompt. Keep the first option completely visible. */
+.fluid-editor[data-blank="true"][data-short]:has(.fluid-completions) {
+  align-content: start;
+  padding-top: clamp(8px, 4dvh, 16px);
+}
+.fluid-editor[data-blank="true"][data-short] .fluid-completions {
+  max-height: max(62px, min(248px, 100dvh - var(--fluid-keyboard) - 100% - 34px));
+}
+.fluid-editor[data-short] .fluid-suggest-head {
+  display: none;
+}
+.fluid-editor[data-short] .fluid-composer {
+  padding-block: 9px;
+  gap: 5px;
+}
+
+.fluid-preview-thumb img {
+  width: 34px;
+  height: 30px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #231b41;
 }

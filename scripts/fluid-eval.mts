@@ -1,8 +1,8 @@
-// Explicit, opt-in live smoke test. Runs outside CI. Never print headers, errors from SDKs or environment.
+// Explicit live tests or local replays of synthetic briefs. Never print headers, SDK errors or environment.
 import { isDeepStrictEqual } from "node:util";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { insert, start } from "../lib/fluid/catalog.ts";
-import { prepare } from "../lib/fluid/server/compose.ts";
+import { applyOperations, prepare } from "../lib/fluid/server/compose.ts";
 import {
   price,
   requestModel,
@@ -11,9 +11,11 @@ import {
   type Provider,
   type Usage,
 } from "../lib/fluid/server/providers.ts";
-import { type Design, FluidError } from "../lib/fluid/design.ts";
+import { type Design, FluidError, readDesign } from "../lib/fluid/design.ts";
 
-if (!process.argv.includes("--live")) throw Error("Include --live to use real provider credits.");
+const replay = process.argv.includes("--replay");
+if (replay === process.argv.includes("--live"))
+  throw Error("Choose --replay for saved results or --live to use real provider credits.");
 const base = start("Independent Radio", "studio");
 insert(base, "navbar");
 insert(base, "hero", { title: "After dark", text: "College radio on 90.1 FM" });
@@ -56,13 +58,112 @@ const scenarios: [string, string, Design | null, string[]][] = [
     ["schedule"],
   ],
 ];
+scenarios.push(
+  [
+    "bakery",
+    "Create a cozy Parisian bakery with a pastry menu, opening hours and a table reservation picker.",
+    null,
+    ["menu", "hours", "reservation"],
+  ],
+  [
+    "shop",
+    "Create a streetwear storefront with an interactive product grid, cart and discount coupon.",
+    null,
+    ["products", "coupon"],
+  ],
+  [
+    "music",
+    "Build a tiny neon music studio with a piano, a drum sequencer and a playable playlist.",
+    null,
+    ["piano", "sequencer", "playlist"],
+  ],
+  [
+    "wedding",
+    "Design an art deco wedding invitation in an envelope with a countdown to June 20, 2028. Center everything.",
+    null,
+    ["envelope", "countdown"],
+  ],
+  [
+    "study",
+    "A space-themed study deck for children with a planet orbit diagram, flashcards and a multiple-choice quiz.",
+    null,
+    ["orbit", "flashcards", "quiz"],
+  ],
+  [
+    "travel",
+    "Plan a weekend by the sea with an interactive route map, itinerary and a flip postcard.",
+    null,
+    ["map", "itinerary", "postcard"],
+  ],
+  [
+    "developer",
+    "Give me a cyberpunk developer portfolio with a working simulated terminal and a changelog.",
+    null,
+    ["terminal", "changelog"],
+  ],
+  [
+    "metrics",
+    "Show our quarterly subscriptions in a donut chart, a trend line and a weekly activity heatmap.",
+    null,
+    ["donut", "trend", "heatmap"],
+  ],
+  ["90s", "Give me a 90s-esque website.", null, []],
+  [
+    "pets",
+    "A fun dog walking service with a right-aligned hero, centered on mobile, service pricing and reviews.",
+    null,
+    ["hero", "reviews"],
+  ],
+  [
+    "film",
+    "Design an indie movie theater with showtimes, a seat picker and a physical-looking ticket.",
+    null,
+    ["seating", "ticket"],
+  ],
+  [
+    "cafe",
+    "A minimalist espresso bar in Kyoto with a menu and reservation picker.",
+    null,
+    ["menu", "reservation"],
+  ],
+  [
+    "cafe2",
+    "A cheeky all-night coffee diner on Route 9 with milkshakes and neon signs, a menu and opening hours.",
+    null,
+    ["menu", "hours"],
+  ],
+  [
+    "cafe3",
+    "A quiet plant-filled neighborhood cafe that hosts a Sunday reading circle. Show a menu and a bookshelf.",
+    null,
+    ["menu", "bookshelf"],
+  ],
+  [
+    "photo2",
+    "A moody monochrome concert photographer portfolio with a filmstrip and contact form.",
+    null,
+    ["filmstrip", "form"],
+  ],
+  [
+    "photo3",
+    "A bright experimental photography portfolio about wildflowers with an asymmetrical photo collage.",
+    null,
+    ["collage"],
+  ],
+  [
+    "newspaper",
+    "A print newspaper about the environment with a masthead, two reported stories and a pull quote.",
+    null,
+    ["masthead", "article", "quote"],
+  ],
+);
 const keys = {
   CLAUDE_API_KEY: process.env.CLAUDE_API_KEY,
   CHATGPT_API_KEY: process.env.CHATGPT_API_KEY,
   JEV_API_KEY: process.env.JEV_API_KEY,
 };
-const dir = "output/fluid/eval";
-await mkdir(dir, { recursive: true });
+const dir = process.env.OUT || "output/fluid/eval";
+if (!replay) await mkdir(dir, { recursive: true });
 for (const provider of ["claude", "openai", "jev"] as Provider[]) {
   if (process.env.ONLY && process.env.ONLY !== provider) continue;
   for (const [id, prompt, design, kinds] of scenarios) {
@@ -71,7 +172,11 @@ for (const provider of ["claude", "openai", "jev"] as Provider[]) {
       (process.env.CASES && !process.env.CASES.split(",").includes(id))
     )
       continue;
-    const input = { prompt, design, focus: design ? "hero" : "" };
+    const path = dir + "/" + provider + "-" + id + ".json";
+    // Use a fresh seed per new creation, just like the editor. Preserve the
+    // synthetic seed locally so a planner input can be reconstructed.
+    const variation = design ? "" : crypto.randomUUID();
+    const input = { prompt, design, focus: design ? "hero" : "", variation };
     const startTime = Date.now();
     let usage: Usage | undefined;
     let raw: unknown;
@@ -93,27 +198,44 @@ for (const provider of ["claude", "openai", "jev"] as Provider[]) {
     };
     let result: Design | undefined, error: string | undefined;
     try {
-      const { edit } = await requestModel(
-        provider,
-        keys,
-        input,
-        prepare(prompt, design, input.focus),
-        AbortSignal.timeout(35000),
-        (u) => {
-          usage = u;
-        },
-        transport,
-      );
-      result = edit.design;
-      if (!kinds.every((k) => edit.design.parts.some((part) => part.kind === k))) error = "Missing component";
+      if (replay) {
+        const record = JSON.parse(await readFile(path, "utf8"));
+        if (record.prompt !== prompt || record.stats.id !== id || record.stats.provider !== provider)
+          throw new Error("Mismatched fixture");
+        // Jev's bounded selector has no patch payload. Revalidate its stored result.
+        const restored =
+          provider === "jev"
+            ? readDesign(record.result)
+            : applyOperations(
+                design,
+                JSON.parse(record.raw),
+                prepare(prompt, design, input.focus, record.variation).choices,
+              ).design;
+        if (!restored) throw new Error("Missing design");
+        result = restored;
+      } else {
+        const { edit } = await requestModel(
+          provider,
+          keys,
+          input,
+          prepare(prompt, design, input.focus, variation),
+          AbortSignal.timeout(35000),
+          (u) => {
+            usage = u ?? undefined;
+          },
+          transport,
+        );
+        result = edit.design;
+      }
+      const parts = result.parts;
+      if (!kinds.every((k) => parts.some((part) => part.kind === k))) error = "Missing component";
       if (
         id === "record" &&
         !(
           result.theme.style === "xerox" &&
           result.parts.some(
             (p) =>
-              ["gallery", "cards"].includes(p.kind) &&
-              p.settings.filter &&
+              (p.kind === "products" || (["gallery", "cards"].includes(p.kind) && p.settings.filter)) &&
               new Set(p.items.map((t) => t.tag)).size > 1 &&
               p.items.some((t) => t.image),
           )
@@ -128,14 +250,39 @@ for (const provider of ["claude", "openai", "jev"] as Provider[]) {
         error = "Unnumbered navigation";
       if (
         id === "festival" &&
-        (result.theme.style !== "poster" ||
+        (![
+          "poster",
+          "pop",
+          "memphis",
+          "disco",
+          "construct",
+          "basement",
+          "brutal",
+          "race",
+          "sunset",
+          "comic",
+        ].includes(result.theme.style) ||
           !result.parts.some((p) => p.kind === "schedule" && new Set(p.items.map((t) => t.tag)).size > 1))
       )
         error = "Missed poster style";
+      if (
+        id === "pets" &&
+        !result.parts.some(
+          (p) =>
+            p.kind === "hero" &&
+            (p.settings.align ?? result?.theme.align) === "right" &&
+            (p.settings.mobilealign ?? result?.theme.mobilealign) === "center",
+        )
+      )
+        error = "Wrong responsive alignment";
+      if (id === "wedding" && result.theme.style !== "gold") error = "Missed art deco";
+      if (id === "unfamiliar" && result.theme.style !== "bauhaus") error = "Missed Bauhaus";
       if (id === "kitchen" && !result.parts.some((p) => p.settings.search)) error = "Missing search";
       if (
         id === "journal" &&
-        (result.theme.style !== "journal" ||
+        (!["journal", "margins", "gazette", "library", "ink", "gallery", "noir", "luxe"].includes(
+          result.theme.style,
+        ) ||
           result.parts.filter((p) => p.kind === "article" && p.text).length < 2)
       )
         error = "Missed journal style";
@@ -151,7 +298,7 @@ for (const provider of ["claude", "openai", "jev"] as Provider[]) {
         error = "Target drift";
       if (
         id === "restyle" &&
-        (result.theme.style !== "orbital" ||
+        (!["orbital", "arcade", "vapor", "y2k", "xerox"].includes(result.theme.style) ||
           JSON.stringify(result.parts.map((p) => p.title)) !== JSON.stringify(base.parts.map((p) => p.title)))
       )
         error = "Restyle drift";
@@ -163,21 +310,25 @@ for (const provider of ["claude", "openai", "jev"] as Provider[]) {
             ? e.name
             : "Other error";
     }
+    if (replay) {
+      console.log(JSON.stringify({ id, provider, mode: "replay", pass: !error, error }));
+      if (error) process.exitCode = 1;
+      continue;
+    }
     const ms = Date.now() - startTime;
     const stats = {
       id,
+      provider,
       model: modelIds[provider],
       ms,
       usage,
+      nanoUSD: usage ? price(provider, usage) : null,
       dollars: usage ? price(provider, usage) / 1e9 : undefined,
       error,
     };
     console.log(
       JSON.stringify({ ...stats, style: result?.theme.style, kinds: result?.parts.map((p) => p.kind) }),
     );
-    await writeFile(
-      dir + "/" + provider + "-" + id + ".json",
-      JSON.stringify({ stats, prompt, raw, result }, null, 2),
-    );
+    await writeFile(path, JSON.stringify({ stats, prompt, variation, raw, result }, null, 2));
   }
 }

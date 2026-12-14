@@ -1,0 +1,421 @@
+import { cartTotals, formatPrice, parsePrice } from "@/lib/fluid/price";
+import { useState } from "react";
+import { couponCode, useInteractions } from "../Interactions";
+import { Check, ChevronRight, MapPin, ShoppingBag, Tickets } from "lucide-react";
+import { Picture, Choices } from "../Collections";
+import { type Props, useSet, Bar, Stepper, CopyText, numeric, money, Finder } from "./common";
+
+function Cart({ part: { kind, items, settings, title } }: Props) {
+  const [qty, update] = useState<Record<number, number>>({});
+  const [expanded, set] = useState(false);
+  const count = items.reduce((n, _, i) => n + (qty[i] || 0), 0);
+  const prices = items.map((r) => parsePrice(r.meta));
+  const product = kind === "products";
+  const { offer } = useInteractions();
+  const applied = product && offer?.active ? offer : undefined;
+  const total = cartTotals(prices, qty, applied?.percent);
+  const [filter, choose] = useState("All");
+  const [query, search] = useState("");
+  const options = [...new Set(items.map((r) => r.tag).filter((s): s is string => !!s && s !== "All"))];
+  const showFilter = product && settings.filter !== false && options.length > 1;
+  const matches = items
+    .map((r, i) => ({ r, i }))
+    .filter(
+      ({ r }) =>
+        (!showFilter || !options.includes(filter) || r.tag === filter) &&
+        (!settings.search ||
+          [r.title, r.text, r.tag].join(" ").toLowerCase().includes(query.toLowerCase().trim())),
+    );
+  const active = showFilter && options.includes(filter) ? filter : "All";
+  const custom = kind === "customizer";
+  function change(i: number, v: number) {
+    update((q) => ({ ...q, [i]: v }));
+  }
+  return (
+    <div className="fx-stack">
+      {settings.search && <Finder label={title} value={query} set={search} />}
+      {showFilter && (
+        <Choices active={active} select={choose} label="Product categories" labels={["All", ...options]} />
+      )}
+      {!matches.length && (
+        <div className="fx-actions">
+          No matching items.
+          <button
+            onClick={() => {
+              search("");
+              choose("All");
+            }}
+          >
+            Show all
+          </button>
+        </div>
+      )}
+      <div className={kind === "estimate" || settings.variant === "list" ? "fx-stack" : "fx-grid"}>
+        {matches.map(({ r, i }) => (
+          <div
+            className={
+              settings.variant === "list"
+                ? "fx-product-row fx-row fx-ruled"
+                : product || custom
+                  ? "fx-stack"
+                  : "fx-row fx-ruled"
+            }
+            key={i}
+          >
+            {r.image && <Picture image={r.image} />}
+            <div className="fx-stack">
+              <div className="fx-row">
+                <h3>{r.title}</h3>
+                <span>{formatPrice(prices[i], 1, true)}</span>
+              </div>
+              {r.text && <p>{r.text}</p>}
+            </div>
+            {custom ? (
+              <button
+                className={qty[i] ? "fd-button" : "fd-secondary"}
+                aria-label={"Select " + r.title}
+                aria-pressed={!!qty[i]}
+                onClick={() => change(i, qty[i] ? 0 : 1)}
+              >
+                {qty[i] ? (
+                  <>
+                    <Check size={17} /> Included
+                  </>
+                ) : (
+                  "Include"
+                )}
+              </button>
+            ) : product && !qty[i] ? (
+              <button
+                className="fd-secondary"
+                onClick={() => change(i, 1)}
+                aria-label={"Add " + r.title + " to bag"}
+              >
+                <ShoppingBag size={17} /> Add to bag
+              </button>
+            ) : (
+              <Stepper name={r.title + " quantity"} value={qty[i] || 0} onValue={(v) => change(i, v)} />
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="fx-panel fx-stack">
+        <div className="fx-row">
+          <span aria-live="polite">
+            {product ? "Shopping bag" : custom ? "Selected" : "Estimate"} · {count}{" "}
+            {count === 1 ? "item" : "items"}
+          </span>
+          <strong className="fx-number" aria-live="polite">
+            {total}
+          </strong>
+          <div className="fx-actions">
+            <button disabled={!count} onClick={() => update({})}>
+              Clear
+            </button>
+            <button aria-expanded={expanded} onClick={() => set(!expanded)}>
+              {expanded ? "Hide details" : "Review"}
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+        {applied && (
+          <div className="fx-row">
+            <span>
+              {applied.code} · {applied.percent}% off
+            </span>
+            <button className="fd-secondary" onClick={applied.toggle}>
+              Remove discount
+            </button>
+          </div>
+        )}
+        {expanded && (
+          <div>
+            {items.map(
+              (r, i) =>
+                qty[i] > 0 && (
+                  <div key={i} className="fx-row fx-ruled">
+                    <span>
+                      {qty[i]} × {r.title}
+                    </span>
+                    <b>{formatPrice(prices[i], qty[i], true)}</b>
+                  </div>
+                ),
+            )}
+            {applied && (
+              <div className="fx-row fx-ruled">
+                <span>Before discount</span>
+                <b>{cartTotals(prices, qty)}</b>
+              </div>
+            )}
+            <small>Local preview only. No transactions.</small>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+function Menu({ part: { items } }: Props) {
+  const [filter, set] = useState("All");
+  const cats = [...new Set(items.map((r) => r.tag).filter((s): s is string => !!s && s !== "All"))];
+  const active = cats.includes(filter) ? filter : "All";
+  return (
+    <div className="fx-stack">
+      {cats.length > 0 && (
+        <Choices labels={["All", ...cats]} active={active} select={set} label="Menu sections" />
+      )}
+      <div className="fx-menu">
+        {items.map(
+          (r, i) =>
+            (active === "All" || r.tag === active) && (
+              <div key={i}>
+                {r.image && <Picture image={r.image} />}
+                <div>
+                  <div className="fx-menu-head">
+                    <h3>{r.title}</h3>
+                    <span />
+                    <b>{r.meta}</b>
+                  </div>
+                  <p>{r.text}</p>
+                </div>
+              </div>
+            ),
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Booking({ part: { items, settings } }: Props) {
+  const [day, setDay] = useState(""),
+    [slot, set] = useState(-1),
+    [confirm, preview] = useState(false);
+  const today = new Date();
+  const dates = Array.from({ length: 7 }, (_, i) =>
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() + i).toLocaleDateString("en-US", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    }),
+  );
+  const date = day || dates[0];
+  return (
+    <div className="fx-panel fx-stack">
+      <Choices
+        active={date}
+        select={(d) => {
+          setDay(d);
+          preview(false);
+          set(-1);
+        }}
+        labels={dates}
+        label="Visit date"
+      />
+      <div className="fx-actions fx-times" data-list={settings.variant === "list"}>
+        {items.map((r, i) => (
+          <button
+            key={i}
+            aria-pressed={slot === i}
+            onClick={() => {
+              set(i);
+              preview(false);
+            }}
+          >
+            {r.title}
+            {settings.variant === "list" && (
+              <small>{[r.tag, r.meta, r.text].filter(Boolean).join(" · ")}</small>
+            )}
+          </button>
+        ))}
+      </div>
+      <div className="fx-row">
+        <button disabled={!items[slot]} className="fd-button" onClick={() => preview(true)}>
+          Preview reservation
+        </button>
+        <output>
+          {confirm && items[slot]
+            ? date + " · " + items[slot].title + " · No reservation sent."
+            : "Select a date and time."}
+        </output>
+      </div>
+    </div>
+  );
+}
+function Seats() {
+  const local = useSet<string>();
+  const seats = useInteractions().seats ?? local;
+  return (
+    <div className="fx-theater">
+      <div>Screen</div>
+      <div className="fx-seats">
+        {Array.from({ length: 36 }, (_, i) => {
+          const name = "ABCDEF"[Math.floor(i / 6)] + ((i % 6) + 1);
+          return (
+            <button
+              key={name}
+              className="fx-choice"
+              aria-pressed={seats.values.includes(name)}
+              aria-label={"Seat " + name}
+              disabled={[3, 8, 11, 18, 19].includes(i)}
+              onClick={() => seats.toggle(name)}
+            >
+              {name}
+            </button>
+          );
+        })}
+      </div>
+      <output>{seats.values.length > 0 ? "Selected · " + seats.values.join(", ") : "Pick a seat"}</output>
+    </div>
+  );
+}
+function Pledge({ part: { items } }: Props) {
+  const [gift, set] = useState(0);
+  const goal = Math.max(1, numeric(items[1].meta, 5000)),
+    current = Math.max(0, numeric(items[0].meta, 500)) + gift;
+  return (
+    <div className="fx-panel fx-stack">
+      <div className="fx-row">
+        <strong className="fx-number">{money(current)}</strong>
+        <span>of {money(goal)}</span>
+      </div>
+      <Bar percent={(current / goal) * 100} />
+      <div className="fx-actions">
+        {[10, 25, 50].map((n) => (
+          <button key={n} onClick={() => set((current) => current + n)}>
+            Pledge {"$" + n}
+          </button>
+        ))}
+        <button onClick={() => set(0)}>Reset</button>
+      </div>
+      <output>
+        {gift ? "You pledged " + money(gift) + " in this preview. " : ""}No payment will be taken.
+      </output>
+    </div>
+  );
+}
+function Locations({ part: { items, title } }: Props) {
+  const [q, set] = useState("");
+  const filtered = items.filter((r) =>
+    [r.title, r.text, r.tag].join(" ").toLowerCase().includes(q.trim().toLowerCase()),
+  );
+  return (
+    <div className="fx-stack">
+      <Finder value={q} set={set} label={title} />
+      {filtered.map((r, i) => (
+        <div className="fx-row fx-ruled" key={i}>
+          <div className="fx-actions">
+            <MapPin size={22} />
+            <div>
+              <b>{r.title}</b>
+              <p>{r.text}</p>
+            </div>
+          </div>
+          <span>{r.meta}</span>
+        </div>
+      ))}
+      {!filtered.length && (
+        <div className="fx-actions">
+          <span>No matches.</span>
+          <button onClick={() => set("")}>All locations</button>
+        </div>
+      )}
+    </div>
+  );
+}
+export default function Shop(props: Props) {
+  const [opened, set] = useState(false);
+  const { items, title, text, kind } = props.part;
+  const { offer, seats } = useInteractions();
+  switch (kind) {
+    case "products":
+    case "customizer":
+    case "estimate":
+      return <Cart {...props} />;
+    case "menu":
+      return <Menu {...props} />;
+    case "reservation":
+      return <Booking {...props} />;
+    case "ticket":
+      return (
+        <div className="fx-ticket">
+          <div>
+            <Tickets size={35} />
+            <h3>{title}</h3>
+            <p>{text}</p>
+            <dl className="fx-row">
+              {items
+                .filter((r) => !seats || !/^seats?$/i.test(r.title))
+                .map((r, i) => (
+                  <div key={i}>
+                    <dt>{r.title}</dt>
+                    <dd>{r.meta || r.text}</dd>
+                  </div>
+                ))}
+              {seats && (
+                <div>
+                  <dt>Seats</dt>
+                  <dd aria-live="polite">{seats.values.join(", ") || "Select seats"}</dd>
+                </div>
+              )}
+            </dl>
+          </div>
+          <div aria-hidden="true">
+            <i />
+          </div>
+        </div>
+      );
+    case "seating":
+      return <Seats />;
+    case "specs":
+      return (
+        <div className="fx-specs">
+          <div>
+            <b>Feature</b>
+            <b>Option A</b>
+            <b>Option B</b>
+          </div>
+          {items.map((r, i) => (
+            <div key={i}>
+              <strong>{r.title}</strong>
+              <span>{r.tag}</span>
+              <span>{r.meta || r.text}</span>
+            </div>
+          ))}
+        </div>
+      );
+    case "coupon":
+      return (
+        <div className="fx-coupon fx-row">
+          {opened ? (
+            <>
+              <strong>{couponCode(text)}</strong>
+              <CopyText value={couponCode(text)} />
+              {offer && (
+                <button className="fd-button" aria-pressed={offer.active} onClick={offer.toggle}>
+                  {offer.active ? "Applied to bag" : "Apply to bag"}
+                </button>
+              )}
+            </>
+          ) : (
+            <button onClick={() => set(true)} className="fd-button">
+              Reveal code
+            </button>
+          )}
+        </div>
+      );
+    case "fundraiser":
+      return <Pledge {...props} />;
+    case "hours":
+      return (
+        <dl className="fx-hours">
+          {items.map((r, i) => (
+            <div className="fx-row fx-ruled" key={i}>
+              <dt>{r.title}</dt>
+              <dd>{r.meta || r.text}</dd>
+            </div>
+          ))}
+        </dl>
+      );
+    case "locations":
+      return <Locations {...props} />;
+  }
+}

@@ -1,9 +1,14 @@
 import { TypeSafeClient, choice } from "@typesafe-ai/sdk";
 import { libraryStyles } from "../catalog.ts";
+import { themeCandidates } from "./brief.ts";
+import type { Style } from "../design.ts";
 import { byteLength, FluidError, validateEdit, type Design, type Edit } from "../design.ts";
 import { applyOperations, prepare, responseSchema } from "./compose.ts";
 
-export type Provider = "openai" | "claude" | "jev";
+import type { MeasuredCall, Provider, Usage } from "../usage.ts";
+import { price, reportedUsage, type ModelUsage } from "./meter.ts";
+export type { Provider, Usage } from "../usage.ts";
+export { price } from "./meter.ts";
 export type Keys = { CHATGPT_API_KEY?: string; CLAUDE_API_KEY?: string; JEV_API_KEY?: string };
 export const modelIds = { openai: "gpt-6-luna", claude: "claude-haiku-5-5", jev: "jev-latest" };
 export const tokensOut = 3000;
@@ -25,20 +30,20 @@ export function canChooseStyle(prompt: string, design: Design | null) {
     )
   );
 }
-export type Usage = { input: number; output: number };
-// Integer billionths of a dollar. Keep ceilings and per-provider settlement exact even for Jev.
-export function price(provider: Provider, usage: Usage) {
-  return provider === "jev" ? usage.input * 42 : usage.input * 100 + usage.output * 500;
-}
 
 export type Prepared = ReturnType<typeof prepare>;
-export type Input = { prompt: string; design: Design | null; focus: string };
+export type Input = {
+  prompt: string;
+  design: Design | null;
+  focus: string;
+  variation?: string;
+  attempts?: MeasuredCall[];
+  planned?: boolean;
+};
 export function costBound(provider: Provider, request: Prepared) {
   // Budget pessimistically for byte-level tokenization, formatting and hidden overhead.
-  return price(provider, {
-    input: byteLength(request) + byteLength(responseSchema) + 4096,
-    output: tokensOut,
-  });
+  const input = byteLength(request) + byteLength(responseSchema) + 4096;
+  return price(provider, { input, output: tokensOut, write: input });
 }
 
 export class TemporaryFailure extends Error {}
@@ -48,7 +53,8 @@ export class Refusal extends FluidError {
   }
 }
 export type Answer = { edit: Edit; provider: Provider };
-type Settle = (usage: Usage) => void;
+// A rejection releases the hold without inventing a zero-token receipt.
+type Settle = (usage: Usage | null) => void;
 
 async function chooseStyle(keys: Keys, { design, prompt }: Input, signal: AbortSignal, settle: Settle) {
   if (!design) throw new TemporaryFailure();
@@ -61,18 +67,32 @@ async function chooseStyle(keys: Keys, { design, prompt }: Input, signal: AbortS
     retry: { maxRetries: 0 },
     logLevel: "off",
   });
+  const styles = themeCandidates(prompt, design);
+  const options = Object.fromEntries(styles.map((k) => [k, libraryStyles[k]]));
   const res = await client.systemOne(
     {
       state: prompt,
-      questions: { style: choice("Which visual style best suits the requested website?", libraryStyles) },
+      questions: { style: choice("Which visual style best suits the requested website?", options) },
     },
     { signal },
   );
-  if (res.usage.input_tokens != null) settle({ input: res.usage.input_tokens, output: 0 });
-  const style = res.answers.style.choice;
-  if (!Object.hasOwn(libraryStyles, style) || style === design.theme.style)
+  if (res.usage.input_tokens != null)
+    settle({ input: res.usage.input_tokens, output: res.usage.output_tokens ?? null });
+  const style = res.answers.style.choice as Style;
+  if (!Object.hasOwn(options, style) || style === design.theme.style)
     throw new FluidError("That’s close to the current theme. Try naming a color or a different style.");
-  return validateEdit({ ...design, theme: { style } }, "page");
+  return validateEdit(
+    {
+      ...design,
+      theme: {
+        style,
+        align: design.theme.align ?? "auto",
+        mobilealign: design.theme.mobilealign,
+        motion: design.theme.motion,
+      },
+    },
+    "page",
+  );
 }
 
 type ModelOutput = { type?: string; text?: string; content?: ModelOutput[] };
@@ -81,12 +101,7 @@ type ModelReply = {
   stop_reason?: string;
   output?: ModelOutput[];
   content?: ModelOutput[];
-  usage?: {
-    input_tokens?: number;
-    output_tokens?: number;
-    cache_creation_input_tokens?: number;
-    cache_read_input_tokens?: number;
-  };
+  usage?: ModelUsage;
 };
 export async function requestModel(
   provider: Provider,
@@ -133,18 +148,14 @@ export async function requestModel(
     },
   );
   if (!response.ok) {
-    if ([400, 401, 402, 403, 404, 429].includes(response.status)) settle({ input: 0, output: 0 });
-    if (response.status === 403) throw new Refusal();
+    if ([400, 401, 402, 403, 404, 429].includes(response.status)) settle(null);
+    // Access or billing errors may affect just one provider. Only a model
+    // refusal in the response body should terminate generation.
     throw new TemporaryFailure("Provider returned " + response.status);
   }
   const data = (await response.json()) as ModelReply;
-  if (data.usage?.input_tokens != null && data.usage.output_tokens != null) {
-    const u = data.usage;
-    settle({
-      input: u.input_tokens! + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
-      output: u.output_tokens!,
-    });
-  }
+  const measured = reportedUsage(provider, data.usage);
+  if (measured) settle(measured);
   const items = openai ? data.output?.flatMap((o) => o.content ?? []) : data.content;
   if (data.stop_reason === "refusal" || items?.some((item) => item.type === "refusal")) throw new Refusal();
   const text = items?.find((item) => item.type === (openai ? "output_text" : "text"))?.text;
@@ -156,6 +167,10 @@ export async function requestModel(
   } catch {
     throw new TemporaryFailure("Unreadable response");
   }
-  if (Array.isArray(decoded?.ops) && decoded.ops.length === 0) throw new Refusal();
+  if (Array.isArray(decoded?.ops) && decoded.ops.length === 0) {
+    const reason = typeof decoded.note === "string" ? decoded.note.trim().slice(0, 230) : "";
+    if (reason) throw new FluidError(reason);
+    throw new Refusal();
+  }
   return { provider, edit: applyOperations(input.design, decoded, choices) };
 }

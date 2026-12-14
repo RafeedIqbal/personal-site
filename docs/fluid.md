@@ -1,7 +1,18 @@
 
 # Fluid
 
-Open [the local editor](http://localhost:3000/fluid) and enter “Give me a ’90s college radio fan site with show artwork and a guestbook.” Type an unfinished guestbook message. Try “Add a sidebar” and “Make only the navbar navy and 64px high.” The page keeps the same artwork and message. **Edit** reopens a minimized prompt. **History** reopens a local draft.
+Open [the local editor](http://localhost:3000/fluid). The canvas starts blank. Type an idea, press ↓ in the empty prompt, click **Fluid**, or type `/` to explore. The browser offers completions locally. ↑ and ↓ move through results, Tab accepts, Enter sends an unselected prompt, Shift + Enter inserts a line break and Escape closes the list. Choosing an item in Explore puts an editable prompt into the composer.
+
+## A quick tour
+
+1. Try “Give me a ’90s college radio fan site with show artwork and a guestbook.” Try the three swatches above the prompt. All three share the same content and cost one generation.
+2. Start writing in the guestbook. Use the phone and tablet buttons on desktop. The actual canvas changes width, so the unfinished message survives. Minimize the composer to interact with the page.
+3. Pick a section with the pointer or the keyboard selector. Type “Make it navy”. Try “Right-align the hero on desktop and center it on mobile” or “Use automatic alignment”.
+4. Explore **Images**. Set the placement, pick a photo and send the prompt. A second gallery has its own destination. The 120 photos and 12 illustrations ship with the site. There are no uploads or external image lookups.
+5. Try “Add a product grid, then add a coupon”. Put an item in the bag, reveal the code and apply it. A single coupon with a simple percentage offer can change one bag. On a cinema page a single seat selector updates its companion ticket. These are local previews.
+6. Use **Undo** or **Redo** to revisit up to 20 changes while editing. The keyboard shortcuts are Cmd/Ctrl + Z and Cmd/Ctrl + Shift + Z when the prompt is empty. Standard undo inside a generated form stays with that field.
+7. Try **Four on the floor** in Explore. Start a beat, tap a white or black piano key, then use the letter shortcuts while the piano has focus. Hold several keys together to play a chord.
+8. Select the usage message for the breakdown or reopen it from **History**. Share a snapshot, edit the draft and open the first link in a second browser to check its independence.
 
 ## Run locally
 
@@ -17,10 +28,11 @@ Localhost uses HTTP. Hosted requests require HTTPS and the configured relay. The
 
 ## What is saved
 
-- The editor stores one current design per creation, ordered prompts, revision and last target in IndexedDB. A conditional write catches competing tabs. A failed save leaves the design open, offers retry and disables publishing. Earlier prompts are readable. They are not restore points.
-- `/fluid` starts empty each time. `/fluid/s/<id>` opens a static viewer and reads the saved design without invoking a model. Interaction state and form values live in memory only. Forms, guestbooks, polls, plans and bookings demonstrate local behavior. They do not process payments, send mail or collect submissions.
-- **Share** stores a fresh random ID and a private removal credential on the creator’s device before sending the checked design and a hash. A lost reply can be retried with the same ID. An active seed has no application expiry. The first successful edit makes a separate local creation and starts its own prompt history.
-- **Remove local draft** leaves the links and their management entries intact. **Delete shared link** erases the snapshot and retains a deletion record to prevent accidental republication. Existing copies remain independent. Clearing browser data removes the creator’s controls. A different browser, preview hostname or production hostname has its own local history. The preview is subject to Vercel deployment access and retention.
+- IndexedDB stores the latest design per creation, ordered prompts and actions, receipts, revision and last target. Undo points stay in memory until a reload or design switch. A conditional write detects competing tabs. If saving fails, the current design stays open with a retry action and sharing is disabled.
+- `/fluid` starts empty each time. `/fluid/s/<id>` fetches a fixed design with **Remix** collapsed. The first successful edit starts a separate draft with its own history. Widget input stays in memory. Forms, guestbooks, polls, checkout and bookings make no external submissions.
+- **Share** reuses the link for the same saved revision. A separate link can be created explicitly. A pending publication persists the new ID and a private removal key locally before sending the design and a hash. A lost reply can be retried with that ID.
+- **Remove local draft** leaves published links and management entries intact. **Delete shared link** clears its stored design and keeps a deletion record. Existing remixes stay independent. Seeds have no application expiry. Vercel preview access, URL retention and availability still apply.
+- **Back up delete key** copies a private credential for one link. Anyone holding it can delete that snapshot. Keep it separate from the public URL. Use **History → Use a delete key** to review and revoke from another browser. Clearing storage discards local history and unbacked keys. Each host has its own local history.
 - The browser sends only the current request, target and design to the edit endpoint. Inference gets a relevant catalog subset and a compact view of the page. Previous prompts, deletion credentials and visitor-entered widget state stay out of generation. Visible site content is included in a shared design. Never enter private material that should not appear there.
 
 ## Implementation
@@ -29,18 +41,44 @@ Localhost uses HTTP. Hosted requests require HTTPS and the configured relay. The
 
 | Request under `/api/fluid` | Behavior |
 | --- | --- |
-| `POST /edit` | Reserve one edit, apply direct rules or ask a model, check the entire candidate and settle the request. |
+| `POST /edit` | Resolve direct commands or reserve a model request, validate the candidate and return the design, focus and receipt. |
 | `POST /seeds` | Save a validated fixed design. Identical retries are safe. A changed design requires a new ID. |
 | `GET /seeds/<id>` | Return only the design. Deleted or missing links return 404. A temporary problem leaves a retry action. |
 | `DELETE /seeds/<id>` | Require the private token in the body and clear the snapshot. Repeating the same authenticated removal is safe. |
 
 `lib/fluid/design.ts` owns the strict v1 format. `lib/fluid/catalog.ts` provides defaults. `components/fluid/Canvas.tsx` constructs the json-render tree from stable IDs and a closed registry. All markup, URLs, state changes and handlers come from reviewed code. Model output can select local assets, settings and actions. For example, a button can open a dialog, reveal plain text or jump to a validated section. Untrusted strings render as text. Unknown programs, settings, targets and invalid asset references cannot execute.
 
-To add a component, update the schema, catalog, model shortlist, renderer, styles and tests together. Keep old renderers and the [versioned asset manifest](fluid-assets.md) available if a change would alter existing seeds. The Night Dial fixture captures the original preview format for compatibility tests.
+### How the catalog works
+
+- `lib/fluid/elements.ts` and `presets.ts` extend 27 original component types with 81 more. The renderer loads seven widget groups on demand, with shared accessible controls in `components/fluid/extra`. Page data is limited to 32 sections and 72,000 serialized bytes. Additional restrictions for links, typed values and individual settings are in `design.ts`.
+- `directions.ts` defines 66 styles, 24 cover compositions, 19 patterns and 21 type choices. `palettes.ts` provides 48 color combinations in eight families. The model can supply custom colors, type, sizes and geometry. `colors.ts` resolves readable foreground, button, muted and focus colors. The v1 regression test locks the existing default values, so new art directions should receive fresh IDs.
+- `server/brief.ts` and `server/compose.ts` use the subject and named controls to select a compact list of components, art and styles. A per-creation variation changes the starting order and palette where the brief allows it. The identifier stays out of provider prompts. `server/looks.ts` returns two more theme objects with each new page. A new look never duplicates the site's content in the provider request.
+- `alignment.ts` resolves desktop and narrow positions for each part. Explicit section and page choices override automatic placement. CSS uses the available width of the canvas, main column and inner section. Long display words are measured again when fonts load. The actual DOM stays mounted when switching among full width, 768 px and 390 px previews. Native [view transitions](https://developer.mozilla.org/en-US/docs/Web/API/Document/startViewTransition) only run when supported and motion is allowed.
+- Start from the [container query guide](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_queries) and test [reflow at 320 CSS pixels](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html), [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and [minimum target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). Check a narrow section inside a wide canvas as well as an actual small viewport.
+
+To add a component, update the schema, catalog, direct commands, completions, shortlist, renderer, styles and tests together. Preserve v1 defaults, the [versioned asset manifest](fluid-assets.md) and compatible renderers for shared snapshots. The Night Dial fixture captures the original preview format. A snapshot fixes design data. It does not archive the JavaScript bundle, so compatible rendering fixes can change details of older pages.
 
 Precise edits bypass inference. Claude and OpenAI use the same structured operations. Routing starts with measured timings and costs, then factors in successful edits, latency, spend and remaining allocation for the task. Jev can pick a style on an existing page. A transient failure can try one alternative. A refusal stops. A missing capability can resolve to an available one with an explanation, such as a slider for 3D rotation.
 
-The store counts 25 accepted prompts per anonymous browser session per UTC day. Restores, shares and widget clicks do not count. This is an approximate visitor allowance. The monthly provider reservations live in `lib/fluid/server/storage.ts`. Keep the grant dates and price constants in `providers.ts` aligned with the accounts. Timed-out requests retain their reservation if usage is unknown. These counters cover this service only, excluding separate evaluation scripts, other apps and provider-side billing changes.
+## Metering
+
+Each edit returns a receipt. Direct edits and examples are free. For an AI request each reported attempt includes the model, success, elapsed milliseconds, input, output, cache details and estimated USD stored in integer nanodollars. Cache counts are subsets of input. Reasoning tokens belong to output. Earlier attempts and measured failures remain visible, including a failed generation followed by a successful edit. A disconnect can leave costs visible only in the server report.
+
+| Provider | Input | Output | Cache read | Standard write | Extended write |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) | $0.10 | $0.50 | $0.01 | $0.125 | $0.25 |
+| [Claude Haiku 5.5](https://platform.claude.com/docs/en/about-claude/pricing) | $0.10 | $0.50 | $0.01 | $0.125 | $0.20 |
+| [Jev](https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost) | $0.042 | Free | — | — | — |
+
+These are standard USD prices per million tokens checked December 14, 2026. See [OpenAI cache accounting](https://developers.openai.com/api/docs/guides/prompt-caching). Keep the model IDs in `providers.ts`, standard and long-context prices in `meter.ts` and grant dates in `storage.ts` aligned with the provider accounts. Account invoices, discounts, other workloads, evaluation scripts and the separate code review are outside this estimate.
+
+The visitor allowance is 25 AI prompts per UTC day per anonymous browser session. A measured failure consumes a slot. Local commands, restores, sharing and widget interactions do not. The cookie is an approximate visitor identifier. Monthly reservations remain shared across visitors. Unknown usage stays unknown and a timeout can retain its reservation. [Worker background execution](https://developers.cloudflare.com/workers/runtime-apis/context/#waituntil) gives settlement time after disconnects but cannot guarantee completion.
+
+Use the aggregate report for calls, open reservations, unmeasured attempts, tokens and cost grouped by model, task and credit cycle. It reads counts only. Older calls have no usage samples. Queries and receipts omit visitor prompts and removal keys.
+
+```bash
+worker/node_modules/.bin/cf --profile fluid-preview d1 query "$FLUID_D1_ID" --sql "$(cat scripts/fluid-usage.sql)"
+```
 
 ## Checks
 
@@ -52,17 +90,18 @@ For an explicit provider comparison using real credits, run the following with t
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/fluid-eval.mts --live
 ```
 
-Optional `ONLY=claude`, `ONLY=openai`, `ONLY=jev` and comma-separated `CASES=radio,coast,data` narrow the comparison. The harness writes synthetic briefs, provider responses, validated designs and timings to ignored `output/fluid/eval` files. Jev has only the restyle task. Compare the results visually and test their controls. A valid schema alone cannot establish that a page matches a brief.
+Optional `ONLY=claude`, `ONLY=openai`, `ONLY=jev` and comma-separated `CASES=radio,coast,data` narrow the comparison. The harness writes synthetic briefs, provider responses, validated designs and timings to ignored `output/fluid/eval` files. Use `OUT` to select a different directory. Repeat the same selection with `--replay` in place of `--live` to revalidate the stored responses locally. Only the live mode calls providers. Jev has only the restyle task. Its saved result is checked directly. Compare the results visually and test their controls. A valid schema alone cannot establish that a page matches a brief.
 
 ## Preview deployment
 
-The existing portfolio uses Vercel. This feature uses a separate Cloudflare Worker and D1 database named `fluid-preview`. The checked-in Worker configuration targets only that preview. No bucket, Supabase project, custom DNS route or upload service is required.
+The existing portfolio uses Vercel. Set `FLUID_PREVIEW_VERSION=expanded` for the `fluid-expanded-preview` Worker. The default Worker name remains `fluid-preview` for the earlier build. Each has its own relay key. They share the existing preview-only D1 database `fluid-preview` and its usage history. No bucket, Supabase project, custom DNS route or upload service is required.
 
 1. Install the root dependencies and run `npm ci --prefix worker --ignore-scripts`. The service pins the `cf` CLI locally. Confirm the target account with `worker/node_modules/.bin/cf --profile fluid-preview auth whoami`. Set `CLOUDFLARE_ACCOUNT_ID` for that account and `FLUID_D1_ID` to the ID of the existing preview database.
-2. For a new database, the canonical schema is `initSQL` in `lib/fluid/server/storage.ts`. Initialize each statement once with the CLI. The statements are idempotent. Keep deletion records across deploys.
+2. For a new or existing preview database, the canonical schema is `initSQL` in `lib/fluid/server/storage.ts`. Initialize each statement once with the CLI. The statements are idempotent. Keep deletion records across deploys. The expanded preview adds `usage_samples` and `open_attempts` before new traffic.
 3. Make a short-lived, owner-only JSON secrets file outside the checkout containing just the four Worker secret names from the table above and their values. Use a random 32-byte relay key encoded as hex. Set `FLUID_SECRETS_FILE` to the absolute file path. Confirm the preview binding during the dry run.
 
 ```bash
+export FLUID_PREVIEW_VERSION=expanded
 npm run build --prefix worker
 npm audit --prefix worker --audit-level=moderate
 (

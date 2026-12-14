@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, Link2, Plus, Trash2 } from "lucide-react";
 import Dialog from "./Dialog";
+import Usage from "./Usage";
+import { RestoreKey, RemovalKey } from "./RemovalKey";
+import { palette, readableTheme } from "@/lib/fluid/colors";
 import {
   Conflict,
   deleteDraft,
@@ -8,6 +11,7 @@ import {
   list,
   loadDraft,
   publish,
+  publishedLink,
   ServiceError,
   unpublish,
   type Draft,
@@ -62,7 +66,28 @@ export function Share({
   seed: string | null;
   close: () => void;
 }) {
-  const [url, setUrl] = useState(seed ? linkURL(seed) : "");
+  const [link, setLink] = useState<SharedLink>();
+  const url = link ? linkURL(link.id) : seed ? linkURL(seed) : "";
+  const [loading, setLoading] = useState(!!draft);
+  const [native, setNative] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) setNative(typeof navigator.share === "function");
+    });
+    if (draft)
+      void publishedLink(draft)
+        .then((l) => {
+          if (active) setLink(l);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    return () => {
+      active = false;
+    };
+  }, [draft]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function share() {
@@ -70,7 +95,7 @@ export function Share({
     setBusy(true);
     setError("");
     try {
-      setUrl(await publish(draft));
+      setLink(await publish(draft, !!link));
     } catch (e) {
       setError(
         e instanceof ServiceError
@@ -99,13 +124,40 @@ export function Share({
       </p>
       {!seed && (
         <p>
-          Manage the link in History on this browser. Clearing site data removes your ability to delete it.
-          The link stays active until you delete it.
+          Your snapshot stays available until you delete it in History. Save the private delete key before
+          clearing browser data.
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      {url ? (
-        <CopyLink url={url} />
+      {loading ? (
+        <p role="status">Checking saved links…</p>
+      ) : url ? (
+        <>
+          <CopyLink url={url} key={url} />
+          <div className="fluid-row fluid-share-options">
+            {native && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.share({ url });
+                  } catch (e) {
+                    if (!(e instanceof Error && e.name === "AbortError"))
+                      setError("Couldn’t share from this device. Copy the link instead.");
+                  }
+                }}
+              >
+                Share via device
+              </button>
+            )}
+            {draft && (
+              <button type="button" onClick={share} disabled={busy}>
+                {busy ? "Creating link…" : "Create a separate link"}
+              </button>
+            )}
+          </div>
+          {link && <RemovalKey key={link.id} link={link} />}
+        </>
       ) : (
         <button className="fluid-action" disabled={busy || !draft} onClick={share}>
           {busy ? "Creating link…" : error ? "Try again" : "Create link"}
@@ -115,17 +167,18 @@ export function Share({
   );
 }
 type HistoryProps = {
+  details?: Draft | null;
   close: () => void;
   resume: (d: Draft) => void;
   reset: () => void;
   current?: string;
   seed: string | null;
 };
-export function History({ close, resume, reset, current, seed }: HistoryProps) {
+export function History({ close, resume, reset, current, seed, details }: HistoryProps) {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [links, setLinks] = useState<SharedLink[]>([]);
   const [tab, setTab] = useState<"drafts" | "links">("drafts");
-  const [chosen, setChosen] = useState<Draft | null>(null);
+  const [chosen, setChosen] = useState<Draft | null>(details ?? null);
   const [remove, setRemove] = useState<Draft | SharedLink | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -199,7 +252,9 @@ export function History({ close, resume, reset, current, seed }: HistoryProps) {
           <h2>{action}?</h2>
           <p>
             <strong>{shared ? remove.title : remove.design.name}</strong> ·{" "}
-            {format(shared ? remove.created : remove.updated)}
+            {shared && !remove.created
+              ? "Private delete key"
+              : format(shared ? remove.created : remove.updated)}
           </p>
           {shared ? (
             <>
@@ -231,12 +286,13 @@ export function History({ close, resume, reset, current, seed }: HistoryProps) {
           </button>
           <h2>{chosen.design.name}</h2>
           <p>Prompt history · Only the latest design is saved.</p>
+          <Usage entries={chosen.receipts} expanded={!!details} />
           <ol className="fluid-prompts">
             {chosen.prompts.map((p, i) => (
               <li key={i}>{p}</li>
             ))}
           </ol>
-          <div className="fluid-row">
+          <div className="fluid-row fluid-history-actions">
             <button className="fluid-text-danger" onClick={() => setRemove(chosen)}>
               Remove local draft
             </button>
@@ -266,9 +322,11 @@ export function History({ close, resume, reset, current, seed }: HistoryProps) {
               {!drafts.length && !error && <p>Designs you make in this browser will appear here.</p>}
               {drafts.map((d) => (
                 <div key={d.id} className="fluid-entry">
-                  <button onClick={() => setChosen(d)}>
+                  <button className="fluid-details" onClick={() => setChosen(d)}>
+                    <Swatch draft={d} />
                     <span>
                       <strong>{d.design.name}</strong>
+                      <small className="fluid-first">{d.prompts[0]}</small>
                       <small>
                         {format(d.updated)} · {d.prompts.length}{" "}
                         {d.prompts.length === 1 ? "prompt" : "prompts"}
@@ -276,11 +334,26 @@ export function History({ close, resume, reset, current, seed }: HistoryProps) {
                     </span>
                     <ChevronRight size={19} />
                   </button>
+                  <button className="fluid-open" aria-label={"Open " + d.design.name} onClick={() => open(d)}>
+                    Open
+                  </button>
                 </div>
               ))}
             </>
           ) : (
             <>
+              <RestoreKey
+                confirm={(key) =>
+                  setRemove({
+                    ...key,
+                    ready: true,
+                    revision: 0,
+                    draft: "",
+                    title: "Shared snapshot",
+                    created: 0,
+                  })
+                }
+              />
               {!links.length && !error && <p>Links you create in this browser will appear here.</p>}
               {links.map((l) => (
                 <div key={l.id} className="fluid-publication">
@@ -291,6 +364,7 @@ export function History({ close, resume, reset, current, seed }: HistoryProps) {
                   ) : (
                     <p>Publication unconfirmed. Retry Share on this draft to confirm it.</p>
                   )}
+                  {l.ready && <RemovalKey link={l} />}
                   <div className="fluid-row">
                     {l.ready && (
                       <a href={linkURL(l.id)} target="_blank" rel="noreferrer">
@@ -308,5 +382,17 @@ export function History({ close, resume, reset, current, seed }: HistoryProps) {
         </>
       )}
     </Dialog>
+  );
+}
+
+function Swatch({ draft }: { draft: Draft }) {
+  const { theme } = draft.design;
+  const { background, ink } = readableTheme(theme);
+  const accent = theme.accent ?? palette(theme)[2];
+  return (
+    <span aria-hidden className="fluid-swatch" style={{ background }}>
+      <i style={{ background: ink }} />
+      <i style={{ background: accent }} />
+    </span>
   );
 }

@@ -1,12 +1,22 @@
 "use client";
 
-import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  memo,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   JSONUIProvider,
   Renderer,
   type ComponentRegistry,
   type ComponentRenderProps,
 } from "@json-render/react";
+import { palette } from "@/lib/fluid/colors";
 import type { Spec } from "@json-render/core";
 import {
   ArrowUp,
@@ -24,11 +34,17 @@ import {
   Star,
   Waves,
 } from "lucide-react";
+import { alignment } from "@/lib/fluid/alignment";
+import { direction } from "@/lib/fluid/directions";
+import { isExtra } from "@/lib/fluid/elements";
+import Extra from "./extra/Extra";
+import Interactions from "./Interactions";
 import { kinds, type Design, type Part } from "@/lib/fluid/design";
 import { pattern, tokens } from "./theme";
 import { Collection, DataTable, Panels, Picture } from "./Collections";
 import { Calculator, Countdown, Dashboard, LocalForm, Plans, Playlist, Poll, Tasks, Ticker } from "./Widgets";
 import Dialog from "./Dialog";
+import { revealControl, useTitleFit } from "./fit";
 
 const PageContext = createContext<Design | null>(null);
 function usePage() {
@@ -88,14 +104,19 @@ function Mark({ part }: { part: Part }) {
 
 function destinations(design: Design) {
   return design.parts.filter(
-    (p) => !["hero", "sidebar", "navbar", "ticker", "footer", "links", "button"].includes(p.kind),
+    (p) =>
+      !["hero", "sidebar", "navbar", "ticker", "footer", "links", "button"].includes(p.kind) &&
+      (!!p.label || !["divider", "quote", "image"].includes(p.kind)),
   );
 }
 function JumpList({ part, close }: { part: Part; close?: () => void }) {
   const design = usePage();
   const links = [{ id: "top", title: "Home", label: "Home" }, ...destinations(design)];
   const numbered =
-    part.settings.variant === "numbered" || (!part.settings.variant && design.theme.style === "index");
+    part.settings.variant === "numbered" ||
+    (!part.settings.variant &&
+      (design.theme.style === "index" ||
+        (part.kind === "navbar" && direction(design.theme.style)?.nav === "numbered")));
   return (
     <div className="fd-jumps">
       {links.map((p, i) => (
@@ -148,7 +169,10 @@ function Navigation({ part }: { part: Part }) {
       page.style.removeProperty("--bar-height");
     };
   }, [side, sticky, design]);
-  const variant = part.settings.variant ?? (design.theme.style === "orbital" ? "toolbar" : "bar");
+  const variant =
+    part.settings.variant ??
+    ((!side && direction(design.theme.style)?.nav) || (design.theme.style === "orbital" ? "toolbar" : "bar"));
+  const place = alignment(design, part);
   const name = side ? "Sidebar" : "Navigation";
   const label = part.title === "Home" ? (design.name === "Navigation" ? "My site" : design.name) : part.title;
   const Icon = side ? (part.settings.side === "right" ? PanelRight : PanelLeft) : Menu;
@@ -156,7 +180,10 @@ function Navigation({ part }: { part: Part }) {
     <nav
       ref={nav}
       data-sticky={sticky}
+      data-place={place.desktop}
+      data-narrow={place.small}
       aria-label={name}
+      data-id={part.id}
       data-part={part.kind}
       data-variant={variant}
       className={side ? "fd-sidebar" : "fd-navbar"}
@@ -199,9 +226,11 @@ function Navigation({ part }: { part: Part }) {
 function Hero({ part }: { part: Part }) {
   const design = usePage();
   const style = design.theme.style;
+  const heading = useTitleFit(part, design.theme);
   const art = part.image ?? (style === "orbital" ? "saturn" : null);
   const variant =
     part.settings.variant ??
+    direction(style)?.hero ??
     (style === "coast" || style === "index" ? "stack" : style === "orbital" || !art ? "center" : "split");
   const destinationsHere = destinations(design);
   const wall = destinationsHere.find((item) => item.kind === "guestbook");
@@ -210,7 +239,7 @@ function Hero({ part }: { part: Part }) {
   return (
     <div className="fd-hero" data-layout={variant} data-art={!!art}>
       <div className="fd-hero-copy">
-        <h1>
+        <h1 ref={heading}>
           <Mark part={part} />
           {part.title}
         </h1>
@@ -260,6 +289,9 @@ function Action({ part }: { part: Part }) {
 }
 
 function Content({ part }: { part: Part }) {
+  const page = usePage();
+  if (isExtra(part.kind))
+    return <Extra part={part} motion={part.settings.motion !== false && page.theme.motion !== false} />;
   switch (part.kind) {
     case "hero":
       return <Hero part={part} />;
@@ -377,33 +409,54 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
   const design = usePage();
   const part = design.parts.find((p) => p.id === element.props.id)!;
   if (part.kind === "navbar" || part.kind === "sidebar") return <Navigation part={part} />;
-  const title = !["hero", "ticker", "footer", "quote", "image", "button"].includes(part.kind);
-  const Tag = part.kind === "footer" ? "footer" : "section";
+  const separator = part.kind === "divider" && !part.label;
+  const title = !separator && !["hero", "ticker", "footer", "quote", "image", "button"].includes(part.kind);
+  const place = alignment(design, part);
+  const ownTitle = ["masthead", "divider", "envelope", "postcard", "ticket"].includes(part.kind);
+  const Tag = separator ? "div" : part.kind === "footer" ? "footer" : "section";
   const isFirst =
     !design.parts.some((p) => p.kind === "hero") &&
-    design.parts.find((p) => !["navbar", "sidebar", "ticker"].includes(p.kind)) === part;
+    design.parts.find(
+      (p) => !["navbar", "sidebar", "ticker", "divider", "quote", "image", "button"].includes(p.kind),
+    ) === part;
   const Heading = isFirst ? "h1" : "h2";
   return (
     <Tag
       style={tokens(design.theme, part)}
       id={"fd-" + part.id}
+      data-id={part.id}
       data-part={part.kind}
       data-motion={part.settings.motion}
       data-crop={part.settings.crop}
       data-variant={part.settings.variant}
       data-align={part.settings.align}
-      tabIndex={-1}
+      data-place={place.desktop}
+      data-narrow={place.small}
+      data-explicit={
+        !!(
+          part.settings.align ||
+          part.settings.mobilealign ||
+          design.theme.mobilealign ||
+          (design.theme.align && !["auto", "alternate"].includes(design.theme.align))
+        )
+      }
+      data-columns={part.settings.columns}
+      data-phone-cols={part.settings.mobile}
+      data-constrained={!!part.settings.width}
+      tabIndex={separator ? undefined : -1}
       className="fd-section"
-      aria-label={part.title}
+      role={separator ? "separator" : undefined}
+      aria-label={separator ? undefined : part.title}
     >
       <div className="fd-inner">
         {title && (
-          <div className="fd-intro">
+          <div className={ownTitle ? "sr-only" : "fd-intro"}>
             <Heading>
               <Mark part={part} />
               {part.title}
             </Heading>
-            {!["article", "dashboard"].includes(part.kind) && part.text && <p>{part.text}</p>}
+            {!["article", "dashboard", "code", "coupon", "specimen", "scratch"].includes(part.kind) &&
+              part.text && <p>{part.text}</p>}
           </div>
         )}
         <Content part={part} />
@@ -444,23 +497,32 @@ const registry: ComponentRegistry = {
   ...Object.fromEntries(kinds.map((kind) => [kind + "@1", Section])),
 };
 
-export default function Canvas({ design }: { design: Design }) {
+function Canvas({ design }: { design: Design }) {
   const spec = useMemo(() => compile(design), [design]);
   return (
     <PageContext.Provider value={design}>
       <div
         id="fd-top"
+        onFocusCapture={revealControl}
         tabIndex={-1}
         className="fd-page"
         data-style={design.theme.style}
+        data-flow={design.theme.align}
+        data-treatment={direction(design.theme.style)?.treatment}
+        data-display={design.theme.heading ?? palette(design.theme)[3]}
         data-motion={design.theme.motion}
         data-pattern={pattern(design.theme)}
         style={tokens(design.theme)}
       >
-        <JSONUIProvider registry={registry}>
-          <Renderer registry={registry} spec={spec} />
-        </JSONUIProvider>
+        <Interactions design={design}>
+          <JSONUIProvider registry={registry}>
+            <Renderer registry={registry} spec={spec} />
+          </JSONUIProvider>
+        </Interactions>
       </div>
     </PageContext.Provider>
   );
 }
+
+// Typing in the editor does not rerender the generated page or its widgets.
+export default memo(Canvas);

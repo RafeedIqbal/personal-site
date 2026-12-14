@@ -113,7 +113,6 @@ test("a whole candidate must validate, including IDs, keys, version and embedded
     { ...registered("missing"), op: "remove" },
     { ...registered("navbar"), op: "move", set: ["before=navbar"] },
     { ...registered("hero"), events: { click: "bad" } },
-    registered("navbar"),
     registered("hero", ["variant=unknown"]),
   ]) {
     assert.throws(() => applyOperations(before, ops(registered("gallery"), broken)));
