@@ -76,6 +76,29 @@ test("blank composer, precise edits and a reachable drawer at all portfolio widt
   expect(errors).toEqual([]);
 });
 
+test("newly rendered form fields keep keyboard focus across the first paint", async ({ page }) => {
+  await page.goto("/fluid");
+  // Emulate a visitor focusing the form as soon as the new section is committed.
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const message = document.querySelector<HTMLTextAreaElement>('textarea[name="message"]');
+      if (!message) return;
+      observer.disconnect();
+      message.focus();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  await submit(page, "Add a guestbook");
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
+  const message = page.getByRole("textbox", { name: "Message" });
+  await expect(message).toBeFocused();
+  await page.keyboard.type("First note");
+  await expect(message).toHaveValue("First note");
+  await expect(prompt(page)).toHaveValue("");
+});
+
 test("interactive radio, live form continuity, link focus, slider and local-only entries", async ({
   page,
 }) => {

@@ -216,9 +216,10 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
       setDraft(next);
       if (seed) leaveSeed();
       setStale(false);
+      // The prompt stays mounted. Refocusing on the next frame can steal
+      // the first keystroke from a field in the just-rendered page.
       setText("");
       setMessage(result.note || (seed ? "You’re now editing your own copy." : ""));
-      if (field.current === document.activeElement) focus();
     } catch (e) {
       if (abort.signal.aborted) return;
       setStale(e instanceof Conflict);
@@ -228,7 +229,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
           : "Couldn’t finish that edit. Check your connection and try again.",
       );
       setCollapsed(false);
-      focus();
+      if (document.activeElement === document.body || document.activeElement === reopen.current) focus();
     } finally {
       if (controller.current === abort) {
         controller.current = null;
