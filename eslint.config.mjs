@@ -9,10 +9,12 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    "worker/.cloudflare/**",
     "**/.next/**",
     "node_modules/**",
     "**/node_modules/**",
     "out/**",
+    "output/fluid/**",
     "**/out/**",
     "build/**",
     "**/build/**",

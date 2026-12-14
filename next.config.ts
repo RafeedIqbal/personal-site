@@ -44,10 +44,16 @@ function contentSecurityPolicy() {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The default development badge covers the collapsed Fluid controls on phones.
+  devIndicators: false,
   images: {
     formats: ["image/avif", "image/webp"],
     // Screenshots are static files that change only with a deploy.
     minimumCacheTTL: 2678400,
+  },
+  // Every seed opens the same static viewer. The private snapshot is fetched with no-store.
+  async rewrites() {
+    return [{ source: "/fluid/s/:id", destination: "/fluid/s" }];
   },
   async headers() {
     return [
@@ -65,6 +71,10 @@ const nextConfig: NextConfig = {
           { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
           { key: "Content-Security-Policy", value: contentSecurityPolicy() },
         ],
+      },
+      {
+        source: "/fluid/s/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
       },
       // Link previews and icons may be embedded by other sites.
       ...["/opengraph-image", "/twitter-image", "/:segment/opengraph-image", "/:segment/twitter-image", "/icon.svg", "/apple-icon", "/favicon.ico"].map((source) => ({

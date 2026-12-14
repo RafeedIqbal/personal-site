@@ -17,6 +17,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 } } }],
   webServer: {
+    env: { FLUID_OFFLINE: "1" },
     command: "npm run start -- --hostname 127.0.0.1 --port 3035",
     url: "http://127.0.0.1:3035",
     reuseExistingServer: false,

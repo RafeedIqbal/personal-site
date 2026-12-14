@@ -1,0 +1,308 @@
+import { useState } from "react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Expand, Search, X } from "lucide-react";
+import type { Part } from "@/lib/fluid/design";
+import { images, type ImageId } from "@/lib/fluid/images";
+import Dialog from "./Dialog";
+
+export function Picture({
+  image,
+  priority = false,
+  className = "",
+}: {
+  image: ImageId;
+  priority?: boolean;
+  className?: string;
+}) {
+  const photo = images[image];
+  // These files are pre-sized and local. No generated value ever becomes a URL.
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={photo.src}
+      width={photo.width}
+      height={photo.height}
+      alt={photo.alt}
+      className={"fd-picture " + className}
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : "auto"}
+    />
+  );
+}
+
+function SearchBox({ query, set, label }: { query: string; set: (q: string) => void; label: string }) {
+  return (
+    <label className="fd-search">
+      <Search size={18} />
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => set(e.target.value)}
+        aria-label={"Search " + label}
+        placeholder={"Search " + label.toLowerCase()}
+      />
+      {query && (
+        <button type="button" aria-label="Clear search" onClick={() => set("")}>
+          <X size={17} />
+        </button>
+      )}
+    </label>
+  );
+}
+export function Choices({
+  labels,
+  active,
+  select,
+  label,
+}: {
+  labels: string[];
+  active: string;
+  select: (key: string) => void;
+  label: string;
+}) {
+  return (
+    <div className="fd-choices" role="group" aria-label={label}>
+      {labels.map((item) => (
+        <button type="button" key={item} aria-pressed={active === item} onClick={() => select(item)}>
+          {item}
+        </button>
+      ))}
+    </div>
+  );
+}
+function Steps({ index, total, onStep }: { index: number; total: number; onStep: (step: number) => void }) {
+  if (total < 2) return null;
+  return (
+    <div className="fd-steps">
+      <button type="button" aria-label="Previous item" onClick={() => onStep(-1)}>
+        <ChevronLeft size={22} />
+      </button>
+      <span aria-live="polite">
+        {index + 1} / {total}
+      </span>
+      <button type="button" aria-label="Next item" onClick={() => onStep(1)}>
+        <ChevronRight size={22} />
+      </button>
+    </div>
+  );
+}
+export function Collection({ part }: { part: Part }) {
+  const { items, settings: s, kind } = part;
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("All");
+  const [index, setIndex] = useState(0);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const tags = [...new Set(["All", ...items.map((item) => item.tag).filter((t): t is string => !!t)])];
+  const tag = s.filter && tags.includes(filter) ? filter : "All";
+  const visible = items.filter(
+    (item) =>
+      (tag === "All" || item.tag === tag) &&
+      (!s.search ||
+        [item.title, item.text, item.tag, item.meta]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.trim().toLowerCase())),
+  );
+  const slide = s.variant === "slider";
+  const active = Math.min(index, visible.length - 1);
+  const current = zoom !== null ? visible[zoom] : null;
+  const cards = slide && visible.length ? [visible[active]] : visible;
+  const step = (n: number) => setZoom((v) => (v === null ? null : (v + n + visible.length) % visible.length));
+  const reset = () => {
+    setQuery("");
+    setFilter("All");
+    setIndex(0);
+  };
+  return (
+    <>
+      {(s.search || (s.filter && tags.length > 1)) && (
+        <div className="fd-tools">
+          {s.search && (
+            <SearchBox
+              query={query}
+              set={(q) => {
+                setQuery(q);
+                setIndex(0);
+              }}
+              label={part.title}
+            />
+          )}
+          {s.filter && tags.length > 1 && (
+            <Choices
+              labels={tags}
+              active={tag}
+              label={"Filter " + part.title}
+              select={(f) => {
+                setFilter(f);
+                setIndex(0);
+              }}
+            />
+          )}
+        </div>
+      )}
+      {!visible.length && (
+        <div role="status" className="fd-empty">
+          <p>No matches found.</p>
+          <button className="fd-button" onClick={reset}>
+            Show all
+          </button>
+        </div>
+      )}
+      <div className="fd-collection" data-layout={s.variant ?? "grid"}>
+        {cards.map((item, i) => (
+          <button
+            key={item.title + ":" + i}
+            className="fd-tile"
+            type="button"
+            aria-label={(item.image ? "View " : "Read ") + item.title}
+            onClick={() => setZoom(slide ? active : i)}
+          >
+            {item.image && (
+              <span className="fd-art">
+                <Picture image={item.image} />
+                <Expand size={17} />
+              </span>
+            )}
+            <span className="fd-tile-info">
+              {(item.tag || item.meta) && (
+                <span className="fd-meta">
+                  <span>{item.tag}</span>
+                  <span>{item.meta}</span>
+                </span>
+              )}
+              <strong>{item.title}</strong>
+              {(kind === "cards" || slide) && item.text && (
+                <span className="fd-description">{item.text}</span>
+              )}
+            </span>
+          </button>
+        ))}
+      </div>
+      {slide && (
+        <Steps
+          total={visible.length}
+          index={active}
+          onStep={(n) => setIndex((active + n + visible.length) % visible.length)}
+        />
+      )}
+      {current && (
+        <Dialog name={current.title} className="fd-lightbox" onClose={() => setZoom(null)} onArrow={step}>
+          {current.image && <Picture image={current.image} priority />}
+          <div className="fd-caption">
+            <div aria-live="polite">
+              <h3>{current.title}</h3>
+              {(current.tag || current.meta) && (
+                <small>{[current.tag, current.meta].filter(Boolean).join(" · ")}</small>
+              )}
+              {current.text && <p>{current.text}</p>}
+            </div>
+            <Steps total={visible.length} index={zoom!} onStep={step} />
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+export function DataTable({ part }: { part: Part }) {
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"title" | "tag" | "meta">("title");
+  const [ascending, setAscending] = useState(true);
+  const rows = part.items
+    .filter((row) =>
+      [row.title, row.tag, row.meta, row.text].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
+    )
+    .sort(
+      (a, b) =>
+        (a[sort] ?? "").localeCompare(b[sort] ?? "", undefined, { numeric: true }) * (ascending ? 1 : -1),
+    );
+  const columns = { title: "Name", tag: "Category", meta: "Value" };
+  return (
+    <>
+      <SearchBox label={part.title} query={query} set={setQuery} />
+      <div className="fd-table" role="region" aria-label={part.title} tabIndex={0}>
+        <table>
+          <thead>
+            <tr>
+              {(["title", "tag", "meta"] as const).map((k) => (
+                <th key={k} aria-sort={k === sort ? (ascending ? "ascending" : "descending") : undefined}>
+                  <button
+                    onClick={() => {
+                      setSort(k);
+                      setAscending(sort !== k || !ascending);
+                    }}
+                  >
+                    {columns[k]}
+                    {k === sort && (ascending ? <ArrowUp size={15} /> : <ArrowDown size={15} />)}
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={i}>
+                <td>
+                  {row.title}
+                  {row.text && <small>{row.text}</small>}
+                </td>
+                <td>{row.tag}</td>
+                <td>{row.meta}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!rows.length && <p role="status">No matching rows.</p>}
+      </div>
+    </>
+  );
+}
+
+export function Panels({ part }: { part: Part }) {
+  const [index, setIndex] = useState(0);
+  const { items } = part;
+  const days = [...new Set(items.map((i) => i.tag || "Today"))];
+  const active = days[index] ?? days[0];
+  if (part.kind === "schedule")
+    return (
+      <>
+        {days.length > 1 && (
+          <Choices
+            label="Choose a day"
+            labels={days}
+            active={active}
+            select={(day) => setIndex(days.indexOf(day))}
+          />
+        )}
+        <ol className="fd-list" aria-live="polite">
+          {items
+            .filter((item) => (item.tag || "Today") === active)
+            .map((item, i) => (
+              <li key={i}>
+                <span>{item.meta}</span>
+                <strong>{item.title}</strong>
+                <span>{item.text}</span>
+              </li>
+            ))}
+        </ol>
+      </>
+    );
+  const selected = items[index] ?? items[0];
+  return (
+    <>
+      <Choices
+        label={part.title}
+        labels={items.map((i) => i.title)}
+        active={selected.title}
+        select={(v) => setIndex(items.findIndex((i) => i.title === v))}
+      />
+      <div className="fd-panel" aria-live="polite">
+        {selected.image && <Picture image={selected.image} />}
+        <div>
+          <h3>{selected.title}</h3>
+          <p>{selected.text}</p>
+          {selected.meta && <small>{selected.meta}</small>}
+        </div>
+      </div>
+    </>
+  );
+}

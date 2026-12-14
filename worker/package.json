@@ -1,0 +1,14 @@
+{
+  "name": "fluid-service",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "cf build",
+    "preview": "cf deploy --dry-run"
+  },
+  "devDependencies": {
+    "cf": "1.1.0",
+    "@cloudflare/vite-plugin": "2.0.3",
+    "vite": "^8.0.0"
+  }
+}

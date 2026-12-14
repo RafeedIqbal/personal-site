@@ -8,6 +8,7 @@
 # local tooling
 .id8/
 .vercel/
+.cloudflare/
 .claude/settings.local.json
 
 # dependencies

@@ -4,6 +4,10 @@ Terminal-style personal portfolio built with Next.js 16, React 19, and Tailwind 
 
 The reading view, mobile section menu, and case disclosures work without JavaScript. Screenshot previews open in a full-color dialog with JavaScript or link directly to the image without it. Capture provenance and redesign verification are recorded in [docs/portfolio-redesign.md](docs/portfolio-redesign.md).
 
+## Fluid
+
+Open `/fluid` to build an interactive page with prompts. This route uses JavaScript. The local editor works without provider credentials using prepared examples and direct edits. See [Fluid development and deployment](docs/fluid.md) for live generation, shared snapshots and the separate preview service.
+
 ## Development
 
 Use Node.js 24 LTS (also used in CI) and npm. No environment variables are required.
@@ -20,6 +24,7 @@ npm run dev
 - `npm run start`: serve the production build locally
 - `npm run lint`: run ESLint
 - `npm run test:dependencies`: check the ESLint dependency replacements (fast-glob and minimatch)
+- `npm run test:fluid` checks the editor, provider routing and snapshot store offline.
 - `npm run test:ui`: build the app and run the Playwright browser and axe accessibility checks
 - `npm run typecheck`: generate route types and check TypeScript without emitting files
 
@@ -30,6 +35,7 @@ Pull requests and pushes run a locked dependency install, ESLint, TypeScript, a 
 ```bash
 npm run lint
 npm run test:dependencies
+npm run test:fluid
 npm run typecheck
 npm audit --audit-level=moderate
 npx playwright install chromium

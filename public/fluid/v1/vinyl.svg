@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+<path fill="#ff6432" d="M0 0h640v640H0z"/>
+<g transform="rotate(32 320 320)">
+<circle cx="320" cy="320" r="270" fill="#171326"/>
+<g fill="none" stroke="#807285" opacity=".6"><circle cx="320" cy="320" r="120"/>
+<circle cx="320" cy="320" r="126"/>
+<circle cx="320" cy="320" r="132"/>
+<circle cx="320" cy="320" r="138"/>
+<circle cx="320" cy="320" r="144"/>
+<circle cx="320" cy="320" r="150"/>
+<circle cx="320" cy="320" r="156"/>
+<circle cx="320" cy="320" r="162"/>
+<circle cx="320" cy="320" r="168"/>
+<circle cx="320" cy="320" r="174"/>
+<circle cx="320" cy="320" r="180"/>
+<circle cx="320" cy="320" r="186"/>
+<circle cx="320" cy="320" r="192"/>
+<circle cx="320" cy="320" r="198"/>
+<circle cx="320" cy="320" r="204"/>
+<circle cx="320" cy="320" r="210"/>
+<circle cx="320" cy="320" r="216"/>
+<circle cx="320" cy="320" r="222"/>
+<circle cx="320" cy="320" r="228"/>
+<circle cx="320" cy="320" r="234"/>
+<circle cx="320" cy="320" r="240"/>
+<circle cx="320" cy="320" r="246"/>
+<circle cx="320" cy="320" r="252"/>
+<circle cx="320" cy="320" r="258"/></g>
+<circle cx="320" cy="320" r="110" fill="#fff789"/>
+<path fill="#ec563f" d="M210 320a110 110 0 1 0 220 0z"/>
+<circle cx="320" cy="320" r="13" fill="#171326"/>
+<path fill="white" opacity=".14" d="m320 320-182-200q-22 21-64 90zM320 320l182 200q22-21 64-90z"/>
+</g>
+</svg>

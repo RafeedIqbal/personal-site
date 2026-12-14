@@ -1,0 +1,51 @@
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { X } from "lucide-react";
+
+// A native modal supplies focus containment, background inertness and Escape dismissal.
+export default function Dialog({
+  name,
+  className = "",
+  onClose,
+  children,
+  onArrow,
+}: {
+  name: string;
+  className?: string;
+  onClose: () => void;
+  children: ReactNode;
+  onArrow?: (step: number) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
+  return (
+    <dialog
+      className={"fluid-dialog " + className}
+      ref={dialog}
+      aria-label={name}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === dialog.current) onClose();
+      }}
+      onKeyDown={(event) => {
+        if (onArrow && ["ArrowRight", "ArrowLeft"].includes(event.key)) {
+          event.preventDefault();
+          onArrow(event.key === "ArrowRight" ? 1 : -1);
+        }
+      }}
+    >
+      <div className="fd-dialog-inner">
+        <button type="button" className="fd-close" aria-label="Close" onClick={onClose}>
+          <X size={19} />
+        </button>
+        {children}
+      </div>
+    </dialog>
+  );
+}

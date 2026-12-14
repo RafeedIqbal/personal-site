@@ -1,0 +1,17 @@
+.env*
+**/.env*
+**/.dev.vars*
+**/.cloudflare/
+**/node_modules/
+.next/
+output/
+test-results/
+playwright-report/
+.agents/
+.claude/
+.codex/
+.id8/
+.mcp.json
+*.tsbuildinfo
+worker/package*.json
+worker/*.config.ts

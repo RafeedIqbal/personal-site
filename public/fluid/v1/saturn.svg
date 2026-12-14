@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+<defs>
+  <linearGradient id="a" x2=".75" y2="1"><stop stop-color="#fffeb3"/><stop offset=".35" stop-color="#ffb581"/><stop offset=".65" stop-color="#ff78b4"/><stop offset="1" stop-color="#a14bf6"/></linearGradient>
+  <clipPath id="p"><circle cx="320" cy="320" r="158"/></clipPath>
+  <path id="star" d="m0-29 6 23 23 6-23 6-6 23-6-23-23-6 23-6z"/>
+</defs>
+<g transform="rotate(-23 320 320)">
+<ellipse cx="320" cy="320" rx="310" ry="54" fill="none" stroke="#ef78e8" stroke-width="5"/>
+<ellipse cx="320" cy="320" rx="286" ry="48" fill="none" stroke="#fff69a" stroke-width="17"/>
+<g clip-path="url(#p)">
+<circle cx="320" cy="320" r="158" fill="url(#a)"/>
+<path fill="#ffd48b" d="M90 182q230 137 460 0v43q-230 137-460 0z"/>
+<path fill="#fc94a3" d="M90 234q230 137 460 0v17q-230 137-460 0z"/>
+<path fill="#9e487c" opacity=".5" d="M90 305q230 162 460 0v42q-230 158-460 0z"/>
+<path fill="#fff" opacity=".25" d="M186 236q63 60 173 40t115-82l-79-72q-83-42-216 41z"/>
+</g>
+<path d="M34 320a286 48 0 0 0 572 0" fill="none" stroke="#fff69a" stroke-width="17"/>
+<path d="M10 320a310 54 0 0 0 620 0" fill="none" stroke="#ef78e8" stroke-width="5"/>
+</g>
+<g fill="#fff7a9"><use href="#star" x="99" y="208"/><use href="#star" x="451" y="503"/><use href="#star" x="527" y="366"/></g>
+<g fill="#fff"><use href="#star" transform="translate(170 112) scale(.48)"/><use href="#star" transform="translate(540 140) scale(.65)"/><use href="#star" transform="translate(158 511) scale(.55)"/></g>
+</svg>
