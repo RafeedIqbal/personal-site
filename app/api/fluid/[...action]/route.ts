@@ -33,7 +33,8 @@ async function handle(request: NextRequest) {
   try {
     const path = request.nextUrl.pathname.slice("/api/fluid".length);
     if (!/^\/(edit|seeds(?:\/[a-f0-9]{32})?)$/.test(path)) return reply({ error: "Unknown action." }, 404);
-    const { method } = request;
+    // Link management checks availability without sending a design to the browser.
+    const method = request.method === "HEAD" ? "GET" : request.method;
     const origin = request.headers.get("origin");
     const host = request.headers.get("host");
     const local = !process.env.VERCEL && /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host ?? "");
@@ -86,10 +87,12 @@ async function handle(request: NextRequest) {
       const build = offline ? (await import("@/lib/fluid/server/local-examples")).localExamples : undefined;
       result = await serve(new Request("http://localhost" + path, init), visitor, db, keys, build);
     }
-    if (cookie) result.headers.set("Set-Cookie", cookie);
+    if (request.method === "HEAD")
+      return new Response(null, { status: result.status, headers: result.headers });
+    if (cookie && method !== "GET") result.headers.set("Set-Cookie", cookie);
     return result;
   } catch (error) {
     return failure(error);
   }
 }
-export { handle as GET, handle as POST, handle as DELETE };
+export { handle as GET, handle as HEAD, handle as POST, handle as DELETE };

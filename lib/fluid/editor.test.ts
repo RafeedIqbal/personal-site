@@ -242,6 +242,102 @@ test("valid editing responses count once, failed and malformed submissions do no
   assert.equal(sql.prepare("SELECT count(*) as n FROM requests").get()!.n, 1);
   sql.close();
 });
+test("customized examples use the pictured design as the starting point for direct and creative changes", async () => {
+  const { db, sql } = sqlite();
+  let plans = 0;
+  const request = (prompt: string) =>
+    serve(
+      make("POST", "/edit", { prompt, id: crypto.randomUUID(), design: null, focus: "" }),
+      visitor,
+      db,
+      {},
+      async (job) => {
+        plans++;
+        assert.equal(job.prompt, "make it a jazz club with event names inspired by the moon");
+        assert.equal(job.focus, "page");
+        assert.equal(job.design?.name, "Afterglow");
+        assert.ok(job.design.parts.some((p) => p.kind === "sequencer"));
+        return { edit: edit("Add a schedule", { design: job.design, focus: "page" }), provider: "example" };
+      },
+    );
+  const start = "Start with the Vaporwave example";
+  const first = await request(start + ", add a guestbook");
+  assert.equal(first.status, 200);
+  const page = await first.json();
+  assert.equal(page.design.name, "Afterglow");
+  assert.equal(page.focus, "page");
+  assert.equal(page.usage.route, "direct");
+  assert.ok(page.design.parts.some((p: { kind: string }) => p.kind === "guestbook"));
+  assert.equal(plans, 0);
+  const custom = await request(start + ", but make it a jazz club with event names inspired by the moon");
+  assert.equal(custom.status, 200);
+  assert.equal(plans, 1);
+  const data = await custom.json();
+  assert.equal(data.design.theme.style, "vapor");
+  assert.ok(data.design.parts.some((p: { kind: string }) => p.kind === "schedule"));
+  sql.close();
+});
+
+test("a lost response replays only the same edit, without saving plaintext or billing twice", async () => {
+  const { db, sql } = sqlite();
+  const input = {
+    id: crypto.randomUUID(),
+    recovery: "c".repeat(64),
+    prompt: "Design a waterfront record shop",
+    design: null,
+    focus: "",
+  };
+  let generations = 0;
+  const run = (body: unknown, current = visitor) =>
+    serve(make("POST", "/edit", body), current, db, {}, async (task) => {
+      generations++;
+      assert.equal("recovery" in task, false);
+      return {
+        edit: edit("Add a hero"),
+        provider: "openai",
+        calls: [
+          {
+            provider: "openai",
+            model: "example",
+            ok: true,
+            tokens: { input: 6, output: 3 },
+            nanoUSD: 9,
+            ms: 5,
+          },
+        ],
+      };
+    });
+  try {
+    const first = await run(input);
+    assert.equal(first.status, 200);
+    const stored = JSON.stringify(sql.prepare("SELECT * FROM edit_replies").all());
+    assert.doesNotMatch(stored, /Welcome home|waterfront|openai/);
+    assert.ok(!stored.includes(input.recovery));
+    // The lost response may have included the first session cookie.
+    const retried = await run(input, "d".repeat(64));
+    assert.equal(retried.status, 200);
+    assert.deepEqual(await retried.json(), await first.json());
+    assert.equal((await run({ ...input, recovery: "f".repeat(64) })).status, 409);
+    assert.equal((await run({ ...input, prompt: "A totally different page" })).status, 409);
+    assert.equal(sql.prepare("SELECT count(*) as n FROM requests").get()!.n, 1);
+    const future = new Store(db, Date.now() + 300_001);
+    assert.equal(await future.recall(input.id), undefined);
+    await future.cleanup();
+    assert.equal(sql.prepare("SELECT count(*) as n FROM edit_replies").get()!.n, 0);
+    assert.equal((await run(input)).status, 409);
+    const direct = { ...input, id: crypto.randomUUID(), prompt: "Add a sidebar" };
+    assert.deepEqual(await (await run(direct)).json(), await (await run(direct)).json());
+    assert.equal(sql.prepare("SELECT count(*) as n FROM edit_replies").get()!.n, 0);
+    assert.equal(generations, 1);
+    const busy = { ...input, id: crypto.randomUUID() };
+    await new Store(db).reserve(visitor, busy.id);
+    assert.equal((await run(busy)).status, 425);
+    assert.equal(generations, 1);
+  } finally {
+    sql.close();
+  }
+});
+
 test("seed publication retry, creator deletion, independent versions, privacy and tombstones", async () => {
   const { db, sql } = sqlite();
   const token = "1".repeat(64);

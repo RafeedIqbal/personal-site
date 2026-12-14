@@ -46,6 +46,8 @@ import { Calculator, Countdown, Dashboard, LocalForm, Plans, Playlist, Poll, Tas
 import Dialog from "./Dialog";
 import { revealControl, useTitleFit } from "./fit";
 
+const Selection = createContext<string | undefined>(undefined);
+const Comparing = createContext(false);
 const PageContext = createContext<Design | null>(null);
 function usePage() {
   const design = useContext(PageContext);
@@ -131,6 +133,7 @@ function JumpList({ part, close }: { part: Part; close?: () => void }) {
 }
 
 function Navigation({ part }: { part: Part }) {
+  const selected = useContext(Selection);
   const design = usePage();
   const [open, setOpen] = useState(false);
   const side = part.kind === "sidebar";
@@ -184,6 +187,7 @@ function Navigation({ part }: { part: Part }) {
       data-narrow={place.small}
       aria-label={name}
       data-id={part.id}
+      data-picked={selected === part.id || undefined}
       data-part={part.kind}
       data-variant={variant}
       className={side ? "fd-sidebar" : "fd-navbar"}
@@ -288,10 +292,17 @@ function Action({ part }: { part: Part }) {
   );
 }
 
-function Content({ part }: { part: Part }) {
+function Content({ part, primary }: { part: Part; primary: boolean }) {
   const page = usePage();
   if (isExtra(part.kind))
-    return <Extra part={part} motion={part.settings.motion !== false && page.theme.motion !== false} />;
+    return (
+      <Extra
+        part={part}
+        theme={page.theme}
+        primary={primary}
+        motion={part.settings.motion !== false && page.theme.motion !== false}
+      />
+    );
   switch (part.kind) {
     case "hero":
       return <Hero part={part} />;
@@ -299,9 +310,13 @@ function Content({ part }: { part: Part }) {
       return (
         <div className="fd-prose">
           {part.image && <Picture image={part.image} />}
-          {part.text?.split(/\n+/).map((paragraph, i) => (
-            <p key={i}>{paragraph}</p>
-          ))}
+          {part.text && (
+            <div className="fd-column">
+              {part.text.split(/\n+/).map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
+              ))}
+            </div>
+          )}
         </div>
       );
     case "image":
@@ -408,11 +423,14 @@ function Content({ part }: { part: Part }) {
 function Section({ element }: ComponentRenderProps<{ id: string }>) {
   const design = usePage();
   const part = design.parts.find((p) => p.id === element.props.id)!;
+  const selected = useContext(Selection);
+  const comparing = useContext(Comparing);
   if (part.kind === "navbar" || part.kind === "sidebar") return <Navigation part={part} />;
   const separator = part.kind === "divider" && !part.label;
-  const title = !separator && !["hero", "ticker", "footer", "quote", "image", "button"].includes(part.kind);
+  const title =
+    !separator && !["hero", "masthead", "ticker", "footer", "quote", "image", "button"].includes(part.kind);
   const place = alignment(design, part);
-  const ownTitle = ["masthead", "divider", "envelope", "postcard", "ticket"].includes(part.kind);
+  const ownTitle = ["divider", "envelope", "postcard", "ticket"].includes(part.kind);
   const Tag = separator ? "div" : part.kind === "footer" ? "footer" : "section";
   const isFirst =
     !design.parts.some((p) => p.kind === "hero") &&
@@ -426,8 +444,9 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
   return (
     <Tag
       style={tokens(design.theme, part)}
-      id={"fd-" + part.id}
+      id={comparing ? undefined : "fd-" + part.id}
       data-id={part.id}
+      data-picked={selected === part.id || undefined}
       data-part={part.kind}
       data-motion={part.settings.motion}
       data-crop={part.settings.crop}
@@ -463,7 +482,7 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
               part.text && <p>{part.text}</p>}
           </div>
         )}
-        <Content part={part} />
+        <Content part={part} primary={isFirst} />
       </div>
     </Tag>
   );
@@ -501,30 +520,42 @@ const registry: ComponentRegistry = {
   ...Object.fromEntries(kinds.map((kind) => [kind + "@1", Section])),
 };
 
-function Canvas({ design }: { design: Design }) {
+function Canvas({
+  design,
+  selected,
+  comparing = false,
+}: {
+  design: Design;
+  selected?: string;
+  comparing?: boolean;
+}) {
   const spec = useMemo(() => compile(design), [design]);
   return (
-    <PageContext.Provider value={design}>
-      <div
-        id="fd-top"
-        onFocusCapture={revealControl}
-        tabIndex={-1}
-        className="fd-page"
-        data-style={design.theme.style}
-        data-flow={design.theme.align}
-        data-treatment={direction(design.theme.style)?.treatment}
-        data-display={design.theme.heading ?? palette(design.theme)[3]}
-        data-motion={design.theme.motion}
-        data-pattern={pattern(design.theme)}
-        style={tokens(design.theme)}
-      >
-        <Interactions design={design}>
-          <JSONUIProvider registry={registry}>
-            <Renderer registry={registry} spec={spec} />
-          </JSONUIProvider>
-        </Interactions>
-      </div>
-    </PageContext.Provider>
+    <Selection.Provider value={selected}>
+      <Comparing.Provider value={comparing}>
+        <PageContext.Provider value={design}>
+          <div
+            id={comparing ? undefined : "fd-top"}
+            onFocusCapture={revealControl}
+            tabIndex={-1}
+            className="fd-page"
+            data-style={design.theme.style}
+            data-flow={design.theme.align}
+            data-treatment={direction(design.theme.style)?.treatment}
+            data-display={design.theme.heading ?? palette(design.theme)[3]}
+            data-motion={design.theme.motion}
+            data-pattern={pattern(design.theme)}
+            style={tokens(design.theme)}
+          >
+            <Interactions design={design}>
+              <JSONUIProvider registry={registry}>
+                <Renderer registry={registry} spec={spec} />
+              </JSONUIProvider>
+            </Interactions>
+          </div>
+        </PageContext.Provider>
+      </Comparing.Provider>
+    </Selection.Provider>
   );
 }
 

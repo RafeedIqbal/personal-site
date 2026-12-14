@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fromExample } from "../showcase.ts";
 import { directEdit } from "../edits.ts";
 import type { MeasuredCall, Receipt } from "../usage.ts";
 import { alternateLooks } from "./looks.ts";
@@ -6,11 +7,13 @@ import { FluidError, MAX_PROMPT, readDesign, seedPattern } from "../design.ts";
 import { generate, type Generator } from "./router.ts";
 import type { Keys } from "./providers.ts";
 import { Store, type Database } from "./storage.ts";
+import { seal, unseal } from "./replay.ts";
 
 const hex = z.string().regex(/^[a-f0-9]{64}$/);
 const id = z.string().regex(seedPattern);
 const editRequest = z.strictObject({
   id: z.uuid(),
+  recovery: hex.optional(),
   prompt: z.string().trim().min(1).max(MAX_PROMPT),
   design: z.unknown(),
   focus: z.string().max(32),
@@ -84,13 +87,26 @@ export async function serve(
     if (path === "/edit" && method === "POST") {
       const parsed = editRequest.safeParse(body);
       if (!parsed.success) invalid();
-      const { prompt, id, focus } = parsed.data;
+      const { prompt, id, focus, recovery } = parsed.data;
       const design = parsed.data.design === null ? null : readDesign(parsed.data.design);
       if (!design && parsed.data.design !== null) invalid();
       if (focus && focus !== "page" && !design?.parts.some((p) => p.id === focus)) invalid();
       request.signal.throwIfAborted();
       const direct = directEdit(prompt, design, focus);
-      await store.reserve(visitor, id, !!direct);
+      // If a visitor edits a starter prompt, ground the change in the same
+      // design shown on its card. The original prompt still identifies retries.
+      const base = !design && !direct ? fromExample(prompt) : null;
+      const reservation = await store.reserve(visitor, id, !!direct, !!recovery);
+      const identity = () => JSON.stringify([id, prompt, focus, design]);
+      if (reservation === "recover" && recovery && !direct) {
+        const payload = await store.recall(id);
+        const restored = payload && (await unseal(recovery, identity(), payload).catch(() => null));
+        if (restored) return reply(restored);
+        throw new FluidError(
+          "The earlier reply is unavailable. Sending again will start a new generation.",
+          409,
+        );
+      }
       const attempts: MeasuredCall[] = [];
       let accepted = false;
       try {
@@ -98,21 +114,43 @@ export async function serve(
         const result = direct
           ? { edit: direct, provider: "direct" as const, calls: attempts }
           : await build(
-              { prompt, design, focus, variation: id, attempts, planned: true },
+              {
+                prompt: base?.change ?? prompt,
+                design: base?.design ?? design,
+                focus: base ? "page" : focus,
+                variation: id,
+                attempts,
+                planned: true,
+              },
               store,
               keys,
               request.signal,
             );
-        request.signal.throwIfAborted();
         const { edit, provider, calls = attempts } = result;
         const looks = !design ? alternateLooks(edit.design, prompt, id) : undefined;
+        const response = { ...edit, provider, looks, usage: { route: provider, calls } };
+        // A direct edit can be recomputed on a retry. For generated edits
+        // remember only the sealed reply, never the prompt, key or plain design.
+        if (recovery && !direct) {
+          await seal(recovery, identity(), response)
+            .then((payload) => store.remember(id, payload))
+            .catch(() => {
+              // A temporary cache failure must not discard a paid result.
+            });
+        }
         accepted = true;
-        return reply({ ...edit, provider, looks, usage: { route: provider, calls } });
+        return reply(response);
       } catch (error) {
         const last = attempts.at(-1);
         return failure(error, last ? { route: last.provider, calls: attempts } : undefined);
       } finally {
-        await store.finish(visitor, id, accepted || attempts.some((call) => call.tokens !== null), !!direct);
+        if (reservation === "reserved")
+          await store.finish(
+            visitor,
+            id,
+            accepted || attempts.some((call) => call.tokens !== null),
+            !!direct,
+          );
       }
     }
     if (path === "/seeds" && method === "POST") {

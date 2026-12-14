@@ -1,18 +1,20 @@
 
 # Fluid
 
-Open [the local editor](http://localhost:3000/fluid). The canvas starts blank. Type an idea, press ↓ in the empty prompt, click **Fluid**, or type `/` to explore. The browser offers completions locally. ↑ and ↓ move through results, Tab accepts, Enter sends an unselected prompt, Shift + Enter inserts a line break and Escape closes the list. Choosing an item in Explore puts an editable prompt into the composer.
+Open [the local editor](http://localhost:3000/fluid). The canvas starts blank. Type an idea, press ↓ in the empty prompt, click **Fluid**, or type `/` to explore. The browser offers completions locally. ↑ and ↓ move through results. Highlight a theme, palette or cover to preview it on the canvas. Enter applies a visible preview or sends an unselected prompt. Tab fills in the text for further editing. Shift + Enter inserts a line break. Escape closes the list and cancels the preview. Choosing a card in Explore puts an editable prompt in the composer.
 
 ## A quick tour
 
-1. Try “Give me a ’90s college radio fan site with show artwork and a guestbook.” Try the three swatches above the prompt. All three share the same content and cost one generation.
-2. Start writing in the guestbook. Use the phone and tablet buttons on desktop. The actual canvas changes width, so the unfinished message survives. Minimize the composer to interact with the page.
-3. Pick a section with the pointer or the keyboard selector. Type “Make it navy”. Try “Right-align the hero on desktop and center it on mobile” or “Use automatic alignment”.
-4. Explore **Images**. Set the placement, pick a photo and send the prompt. A second gallery has its own destination. The 120 photos and 12 illustrations ship with the site. There are no uploads or external image lookups.
-5. Try “Add a product grid, then add a coupon”. Put an item in the bag, reveal the code and apply it. A single coupon with a simple percentage offer can change one bag. On a cinema page a single seat selector updates its companion ticket. These are local previews.
-6. Use **Undo** or **Redo** to revisit up to 20 changes while editing. The keyboard shortcuts are Cmd/Ctrl + Z and Cmd/Ctrl + Shift + Z when the prompt is empty. Standard undo inside a generated form stays with that field.
-7. Try **Four on the floor** in Explore. Start a beat, tap a white or black piano key, then use the letter shortcuts while the piano has focus. Hold several keys together to play a chord.
-8. Select the usage message for the breakdown or reopen it from **History**. Share a snapshot, edit the draft and open the first link in a second browser to check its independence.
+1. For an instant page, open **Themes** in Explore and search for `piano afterglow`. Choose **Vaporwave**, press Enter and try the beat sequencer and piano. On a blank canvas each of the 66 cards starts a working example. Choosing a theme again keeps your content. Use **New design** to return to the blank canvas.
+2. Try “Give me a ’90s college radio fan site with show artwork and a guestbook.” Try the three swatches above the prompt. All three share the same content and cost one generation.
+3. Start writing in the guestbook. Use the phone and tablet buttons on desktop. The actual canvas changes width, so the unfinished message survives. Minimize the composer to interact with the page.
+4. Pick a section with the pointer or the keyboard selector. Type “Make it navy”. Try “Right-align the hero on desktop and center it on mobile” or “Use automatic alignment”.
+5. With a section selected, try **Edit text** or click a heading to rewrite it. Move the section, duplicate it or remove it. The controls protect required parts and links. You can also type “Move the gallery up”, “Change the headline to Sound check” or “Make the text bigger”.
+6. Explore **Images**. Set the placement, pick a photo and send the prompt. A second gallery has its own destination. The 120 photos and 12 illustrations ship with the site. There are no uploads or external image lookups.
+7. Try “Add a product grid, then add a coupon”. Put an item in the bag, reveal the code and apply it. A single coupon with a simple percentage offer can change one bag. On a cinema page a single seat selector updates its companion ticket. These are local previews.
+8. Select a change summary to jump to the section. Hold **Undo** with the pointer or Space to compare with the previous design. Releasing the button brings back your work. Use **Undo** or **Redo** to revisit up to 20 changes while editing. The keyboard shortcuts are Cmd/Ctrl + Z and Cmd/Ctrl + Shift + Z when the prompt is empty. Standard undo inside a generated form stays with that field.
+9. Try **Four on the floor** in Explore. Start a beat, tap a white or black piano key, then use the letter shortcuts while the piano has focus. Hold several keys together to play a chord.
+10. Select the usage message for the breakdown or reopen it from **History**. Share a snapshot, edit the draft and open the first link in a second browser to check its independence.
 
 ## Run locally
 
@@ -33,17 +35,24 @@ Localhost uses HTTP. Hosted requests require HTTPS and the configured relay. The
 - **Share** reuses the link for the same saved revision. A separate link can be created explicitly. A pending publication persists the new ID and a private removal key locally before sending the design and a hash. A lost reply can be retried with that ID.
 - **Remove local draft** leaves published links and management entries intact. **Delete shared link** clears its stored design and keeps a deletion record. Existing remixes stay independent. Seeds have no application expiry. Vercel preview access, URL retention and availability still apply.
 - **Back up delete key** copies a private credential for one link. Anyone holding it can delete that snapshot. Keep it separate from the public URL. Use **History → Use a delete key** to review and revoke from another browser. Clearing storage discards local history and unbacked keys. Each host has its own local history.
-- The browser sends only the current request, target and design to the edit endpoint. Inference gets a relevant catalog subset and a compact view of the page. Previous prompts, deletion credentials and visitor-entered widget state stay out of generation. Visible site content is included in a shared design. Never enter private material that should not appear there.
+- History counts typed prompts separately from editor actions. Shared entries include a revision, a short link suffix, a color sample and the previous action when available. Opening History checks saved links. A confirmed 404 marks a published link as deleted elsewhere. Temporary errors leave its controls intact.
+- A direct edit normally stays in the browser. For a server edit the browser sends the current prompt, target, design, a random request ID and a per-request recovery key. Inference gets a relevant catalog subset and a compact view of the page. Previous prompts, deletion credentials and visitor-entered widget state stay out of generation. Visible site content is included in a shared design. Never enter private material that should not appear there.
+
+### Recovering a reply
+
+If sending fails after submission, retry the unchanged prompt in the same open editor. The browser keeps the request ID and recovery key in memory. A completed generated reply can be recovered for up to five minutes from the original request. The service can recompute a direct edit. A busy request may need a short wait. An unavailable reply produces a warning before another generation can be started. Reloading the page loses the key.
+
+The service uses [Web Crypto in Workers](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/) with AES-GCM, a fresh [random IV](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams) and the request ID, prompt, target and input design as authenticated data. Only the ciphertext, IV, ID and timestamp go into `edit_replies`. Expired replies cannot be recovered and are pruned on a subsequent write or cleanup. This cache is separate from shared designs and usage records.
 
 ## Implementation
 
-`app/fluid` contains the editor and viewer. The top-level routes prerender with the portfolio’s security policy. A same-origin Next.js handler under `app/api/fluid` signs an anonymous cookie and forwards only the accepted request body, derived session ID and private relay authorization. The Worker rejects direct browser traffic. This adds a Vercel function invocation to edit and link operations. The portfolio has no dependency on the Worker.
+`app/fluid` contains the editor and viewer. The top-level routes prerender with the portfolio’s security policy. A same-origin Next.js handler under `app/api/fluid` sets a signed anonymous cookie on mutations and forwards only the accepted request body, derived session ID and private relay authorization. The Worker rejects direct browser traffic. Server edits and link operations each use a Vercel function invocation. The portfolio has no dependency on the Worker.
 
 | Request under `/api/fluid` | Behavior |
 | --- | --- |
 | `POST /edit` | Resolve direct commands or reserve a model request, validate the candidate and return the design, focus and receipt. |
 | `POST /seeds` | Save a validated fixed design. Identical retries are safe. A changed design requires a new ID. |
-| `GET /seeds/<id>` | Return only the design. Deleted or missing links return 404. A temporary problem leaves a retry action. |
+| `GET /seeds/<id>` or `HEAD` | Return only the design or check availability with no response body. Deleted or missing links return 404. A temporary problem leaves a retry action. |
 | `DELETE /seeds/<id>` | Require the private token in the body and clear the snapshot. Repeating the same authenticated removal is safe. |
 
 `lib/fluid/design.ts` owns the strict v1 format. `lib/fluid/catalog.ts` provides defaults. `components/fluid/Canvas.tsx` constructs the json-render tree from stable IDs and a closed registry. All markup, URLs, state changes and handlers come from reviewed code. Model output can select local assets, settings and actions. For example, a button can open a dialog, reveal plain text or jump to a validated section. Untrusted strings render as text. Unknown programs, settings, targets and invalid asset references cannot execute.
@@ -52,13 +61,25 @@ Localhost uses HTTP. Hosted requests require HTTPS and the configured relay. The
 
 - `lib/fluid/elements.ts` and `presets.ts` extend 27 original component types with 81 more. The renderer loads seven widget groups on demand, with shared accessible controls in `components/fluid/extra`. Page data is limited to 32 sections and 72,000 serialized bytes. Additional restrictions for links, typed values and individual settings are in `design.ts`.
 - `directions.ts` defines 66 styles, 24 cover compositions, 19 patterns and 21 type choices. `palettes.ts` provides 48 color combinations in eight families. The model can supply custom colors, type, sizes and geometry. `colors.ts` resolves readable foreground, button, muted and focus colors. The v1 regression test locks the existing default values, so new art directions should receive fresh IDs.
-- `server/brief.ts` and `server/compose.ts` use the subject and named controls to select a compact list of components, art and styles. A per-creation variation changes the starting order and palette where the brief allows it. The identifier stays out of provider prompts. `server/looks.ts` returns two more theme objects with each new page. A new look never duplicates the site's content in the provider request.
+- `examples.ts` and `showcase.ts` pair each direction with a subject, copy, media and working controls. `aliases.ts` connects names in the prompt and in the catalog. `sections.ts` handles section order, duplication, removal and text editing. `Changes.tsx` compares consecutive designs to generate the jump links.
+- `server/brief.ts` and `server/compose.ts` use the subject and named controls to select a compact list of components, art and styles. Photo candidates use subject cues and the manifest’s tags and descriptions. Stable instructions come first for model caching. A per-creation variation changes the starting order and palette where the brief allows it. The identifier stays out of provider prompts. `server/looks.ts` returns two more theme objects with each new page. A new look never duplicates the site's content in the provider request.
 - `alignment.ts` resolves desktop and narrow positions for each part. Explicit section and page choices override automatic placement. CSS uses the available width of the canvas, main column and inner section. Long display words are measured again when fonts load. The actual DOM stays mounted when switching among full width, 768 px and 390 px previews. Native [view transitions](https://developer.mozilla.org/en-US/docs/Web/API/Document/startViewTransition) only run when supported and motion is allowed.
 - Start from the [container query guide](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_queries) and test [reflow at 320 CSS pixels](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html), [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and [minimum target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). Check a narrow section inside a wide canvas as well as an actual small viewport.
 
 To add a component, update the schema, catalog, direct commands, completions, shortlist, renderer, styles and tests together. Preserve v1 defaults, the [versioned asset manifest](fluid-assets.md) and compatible renderers for shared snapshots. The Night Dial fixture captures the original preview format. A snapshot fixes design data. It does not archive the JavaScript bundle, so compatible rendering fixes can change details of older pages.
 
-Precise edits bypass inference. Claude and OpenAI use the same structured operations. Routing starts with measured timings and costs, then factors in successful edits, latency, spend and remaining allocation for the task. Jev can pick a style on an existing page. A transient failure can try one alternative. A refusal stops. A missing capability can resolve to an available one with an explanation, such as a slider for 3D rotation.
+Precise edits bypass inference. The editor lazily loads the same direct command interpreter as the server. Completions, preview, confirmed section edits and changes to local examples need no model calls. If the quick command bundle fails to load, the server can still apply commands. If a visitor adds a creative brief to a starter, the server can plan from that example. Claude and OpenAI use the same structured operations. Routing starts with measured timings and costs, then factors in successful edits, latency, spend and remaining allocation for the task. Jev can pick a style on an existing page. A transient failure can try one alternative. A refusal stops. A missing capability can resolve to an available one with an explanation, such as a slider for 3D rotation.
+
+### Updating the gallery
+
+Keep the v1 originals in place. To generate responsive photos, run the first command below. To regenerate the Explore cards, run the second with the latest local build serving `/fluid` in a separate terminal. Chromium captures the actual components. The generator supplies a local design fixture and makes no model calls.
+
+```bash
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-photos.mts
+FLUID_LOCAL=http://127.0.0.1:3000 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-previews.mts
+```
+
+The default output is `public/fluid/previews`. Use `FLUID_SHEETS` to inspect a separate directory first. A complete run updates 17 WebP sheets and an ordering digest covering all 108 elements, 66 themes and 24 covers. Regenerate after changing the catalog order or the rendered appearance.
 
 ## Metering
 
@@ -82,6 +103,8 @@ worker/node_modules/.bin/cf --profile fluid-preview d1 query "$FLUID_D1_ID" --sq
 
 ## Checks
 
+See the [Claude Code review and fixes](fluid-cli-review.md) and [earlier review checklist](fluid-audit.md) for additional regression scenarios.
+
 Run `npm run test:dependencies`, `npm run test:fluid`, `npm run lint`, `npm run typecheck`, `npm audit --audit-level=moderate` and `npm run test:ui`. The browser suite builds the site and owns port 3035. Install Chromium once with `npx playwright install chromium`. Routine tests make no AI calls.
 
 For an explicit provider comparison using real credits, run the following with the three keys available locally.
@@ -97,7 +120,7 @@ Optional `ONLY=claude`, `ONLY=openai`, `ONLY=jev` and comma-separated `CASES=rad
 The existing portfolio uses Vercel. Set `FLUID_PREVIEW_VERSION=expanded` for the `fluid-expanded-preview` Worker. The default Worker name remains `fluid-preview` for the earlier build. Each has its own relay key. They share the existing preview-only D1 database `fluid-preview` and its usage history. No bucket, Supabase project, custom DNS route or upload service is required.
 
 1. Install the root dependencies and run `npm ci --prefix worker --ignore-scripts`. The service pins the `cf` CLI locally. Confirm the target account with `worker/node_modules/.bin/cf --profile fluid-preview auth whoami`. Set `CLOUDFLARE_ACCOUNT_ID` for that account and `FLUID_D1_ID` to the ID of the existing preview database.
-2. For a new or existing preview database, the canonical schema is `initSQL` in `lib/fluid/server/storage.ts`. Initialize each statement once with the CLI. The statements are idempotent. Keep deletion records across deploys. The expanded preview adds `usage_samples` and `open_attempts` before new traffic.
+2. For a new or existing preview database, the canonical schema is `initSQL` in `lib/fluid/server/storage.ts`. Initialize each statement once with the CLI. The statements are idempotent. Keep deletion records across deploys. Apply the additions before changing Worker traffic. These include `usage_samples`, `open_attempts`, `edit_replies`, `by_request` and `reply_cleanup`. Verify them against `sqlite_master` before testing recovery.
 3. Make a short-lived, owner-only JSON secrets file outside the checkout containing just the four Worker secret names from the table above and their values. Use a random 32-byte relay key encoded as hex. Set `FLUID_SECRETS_FILE` to the absolute file path. Confirm the preview binding during the dry run.
 
 ```bash

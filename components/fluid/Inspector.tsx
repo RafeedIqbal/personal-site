@@ -1,5 +1,7 @@
-import { Monitor, MousePointer2, Redo2, Smartphone, Tablet, Undo2, X } from "lucide-react";
+import { Monitor, MousePointer2, Redo2, Smartphone, Tablet, X } from "lucide-react";
+import { Undo } from "./Compare";
 import type { Design, Theme } from "@/lib/fluid/design";
+import { faces } from "./theme";
 import { palette, readableTheme } from "@/lib/fluid/colors";
 import { styleNames } from "@/lib/fluid/directions";
 import { labelFor } from "@/lib/fluid/suggestions";
@@ -21,6 +23,7 @@ type Props = {
   device: Device;
   setDevice: (device: Device) => void;
   timeline: Timeline;
+  peek: (show: boolean) => void;
   travel: (redo: boolean) => void;
   looks: Theme[];
   choose: (theme: Theme) => void;
@@ -36,6 +39,7 @@ export default function Inspector({
   setDevice,
   timeline,
   travel,
+  peek,
   looks,
   choose,
   busy,
@@ -110,6 +114,7 @@ export default function Inspector({
                     type="button"
                     aria-label={"Use " + label + " look"}
                     aria-pressed={active}
+                    data-name={label}
                     title={label + " · Apply look"}
                     disabled={busy}
                     onPointerEnter={() => void warmTheme(theme)}
@@ -121,39 +126,41 @@ export default function Inspector({
                     <span
                       aria-hidden
                       style={{
-                        background:
-                          "linear-gradient(120deg," +
-                          background +
-                          " 42%," +
-                          ink +
-                          " 42% 64%," +
-                          accent +
-                          " 64%)",
+                        color: ink,
+                        background,
+                        borderBottomColor: accent,
+                        fontFamily: faces[theme.heading ?? palette(theme)[3]],
                       }}
-                    />
+                    >
+                      {label.split(" ").length > 1
+                        ? label
+                            .split(" ")
+                            .slice(0, 2)
+                            .map((word) => word[0])
+                            .join("")
+                        : label.slice(0, 2)}
+                    </span>
                   </button>
                 );
               })}
             </div>
           )}
           <div className="fluid-controls">
-            {([false, true] as const).map((redo) => {
-              const action = redo ? "Redo" : "Undo";
-              const state = redo ? timeline.future : timeline.past;
-              const Icon = redo ? Redo2 : Undo2;
-              return (
-                <button
-                  key={action}
-                  type="button"
-                  onClick={() => travel(redo)}
-                  disabled={busy || !state.length}
-                  aria-label={action}
-                  title={action + (state.length ? " · " + state.at(-1)?.description : "")}
-                >
-                  <Icon size={17} />
-                </button>
-              );
-            })}
+            <Undo
+              disabled={busy || !timeline.past.length}
+              description={timeline.past.at(-1)?.description}
+              undo={() => travel(false)}
+              peek={peek}
+            />
+            <button
+              type="button"
+              onClick={() => travel(true)}
+              disabled={busy || !timeline.future.length}
+              aria-label="Redo"
+              title={timeline.future.length ? "Redo · " + timeline.future.at(-1)?.description : "Redo"}
+            >
+              <Redo2 size={17} />
+            </button>
           </div>
           <div className="fluid-controls fluid-devices" role="group" aria-label="Preview size">
             {devices.map(([key, name, Icon]) => (

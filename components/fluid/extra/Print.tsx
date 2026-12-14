@@ -2,6 +2,18 @@ import { useState, type PointerEvent } from "react";
 import { ArrowUpRight, Check, Mail, RotateCw } from "lucide-react";
 import { type Props, limit, numeric, usePick, Switcher } from "./common";
 import { Picture } from "../Collections";
+import { useTitleFit } from "../fit";
+
+function Masthead({ part, primary, theme }: Props) {
+  const heading = useTitleFit(part, theme);
+  const Heading = primary ? "h1" : "h2";
+  return (
+    <div className="fx-masthead">
+      <Heading ref={heading}>{part.title}</Heading>
+      {part.text && <p>{part.text}</p>}
+    </div>
+  );
+}
 
 function Terminal({ part: { items } }: Props) {
   const [value, write] = useState("");
@@ -229,7 +241,7 @@ function Explore({ part: { kind, items } }: Props) {
 }
 
 export default function Print(props: Props) {
-  const { kind, title, text } = props.part;
+  const { kind, title } = props.part;
   switch (kind) {
     case "terminal":
       return <Terminal {...props} />;
@@ -245,12 +257,7 @@ export default function Print(props: Props) {
         </div>
       );
     case "masthead":
-      return (
-        <div className="fx-masthead">
-          <strong>{title}</strong>
-          <p>{text}</p>
-        </div>
-      );
+      return <Masthead {...props} />;
     default:
       return <Explore {...props} />;
   }

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, Copy, Minus, Plus, Search } from "lucide-react";
-import type { Part } from "@/lib/fluid/design";
-export type Props = { part: Part; motion: boolean };
+import type { Part, Theme } from "@/lib/fluid/design";
+export type Props = { part: Part; motion: boolean; primary: boolean; theme: Theme };
 export const limit = (n: number, low = 0, high = 100) => Math.max(low, Math.min(high, n));
 export function numeric(s?: string, fallback = 0) {
   const digits = s?.replaceAll(",", "").match(/-?\d+(?:\.\d+)?/)?.[0];

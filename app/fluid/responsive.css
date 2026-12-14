@@ -97,7 +97,7 @@
     .fd-intro > p,
     .fd-intro > :is(h1, h2),
     .fd-hero p,
-    blockquote,
+    figure > blockquote,
     .fd-prose p,
     .fd-faq details > p,
     .fd-task-list,
@@ -158,6 +158,34 @@
 .fd-page .fd-section[data-variant="columns"] .fd-prose {
   max-width: 100%;
 }
+/* A press layout has room for a lead photograph beside the text. Keep
+   article length readable even when the page is very wide. */
+@container fd-measure (min-width: 48rem) {
+  .fd-page[data-treatment="press"]
+    .fd-section[data-part="article"]:not([data-variant="columns"])
+    .fd-prose:has(> img + .fd-column) {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
+    column-gap: clamp(1.25rem, 4cqw, 4rem);
+    max-width: 100%;
+  }
+  .fd-page[data-treatment="press"]
+    .fd-section[data-part="article"]:not([data-variant="columns"])
+    .fd-prose:has(> img + .fd-column)
+    > img {
+    grid-area: 1 / 1 / span 1;
+    margin: 0;
+  }
+  .fd-page[data-treatment="press"]
+    .fd-section[data-part="article"]:not([data-variant="columns"])
+    .fd-prose:has(> img + .fd-column)
+    > div {
+    grid-area: 1 / 2;
+    align-self: center;
+    min-width: 0;
+  }
+}
 .fd-page .fd-inner .fd-hero[data-layout="cover"] .fd-hero-copy {
   width: min(100%, 56rem);
   margin-inline: var(--start) var(--end);
@@ -191,7 +219,7 @@
   justify-content: var(--row-place);
 }
 .fd-page [data-part="guestbook"] .fd-local:has(.fd-entries:empty),
-.fd-page [data-part="form"] .fd-local:not(:has(.fd-entries)) {
+.fd-page [data-part="form"] .fd-local:has(.fd-entries:empty) {
   grid-template-columns: minmax(0, 1fr);
   margin-inline: var(--start) var(--end);
   max-width: min(100%, 40rem);
@@ -485,7 +513,10 @@
 .fd-page .fd-inner .fd-choice {
   min-height: 40px;
 }
+/* A percentage minimum becomes zero when a shrink-to-fit group measures
+   its children. Keep icon controls in the measurement as well as the layout. */
 .fd-page .fd-inner .fx-actions > button {
+  min-width: min(40px, 100cqw);
   min-height: 42px;
 }
 .fd-page .fd-inner .fx-columns {
@@ -569,7 +600,7 @@
     align-items: stretch;
   }
   .fd-page .fd-inner .fd-panel img {
-    max-width: 100%;
+    width: 100%;
   }
   .fd-page .fd-inner .fx-prints button:only-child {
     grid-area: auto;

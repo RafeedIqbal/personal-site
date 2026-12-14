@@ -7,6 +7,9 @@ import { palette, readableTheme } from "@/lib/fluid/colors";
 import {
   Conflict,
   deleteDraft,
+  draftActions,
+  verifyLink,
+  forgetLink,
   linkURL,
   list,
   loadDraft,
@@ -75,8 +78,9 @@ export function Share({
     void Promise.resolve().then(() => {
       if (active) setNative(typeof navigator.share === "function");
     });
+    const abort = new AbortController();
     if (draft)
-      void publishedLink(draft)
+      void publishedLink(draft, abort.signal)
         .then((l) => {
           if (active) setLink(l);
         })
@@ -86,6 +90,7 @@ export function Share({
         });
     return () => {
       active = false;
+      abort.abort();
     };
   }, [draft]);
   const [busy, setBusy] = useState(false);
@@ -201,6 +206,25 @@ export function History({ close, resume, reset, current, seed, details }: Histor
       active = false;
     };
   }, []);
+  useEffect(() => {
+    if (tab !== "links" || loading) return;
+    const controller = new AbortController();
+    async function check() {
+      const pending = await list("links");
+      async function worker() {
+        while (pending.length && !controller.signal.aborted) {
+          const next = pending.pop()!;
+          if (!next.ready || next.deleted) continue;
+          const result = await verifyLink(next, controller.signal);
+          if (result.deleted && !controller.signal.aborted)
+            setLinks((items) => items.map((item) => (item.id === next.id ? result : item)));
+        }
+      }
+      await Promise.all([worker(), worker()]);
+    }
+    void check().catch(() => {});
+    return () => controller.abort();
+  }, [tab, loading]);
   async function open(draft: Draft) {
     try {
       const latest = await loadDraft(draft.id);
@@ -217,7 +241,7 @@ export function History({ close, resume, reset, current, seed, details }: Histor
     try {
       if ("token" in remove) {
         await unpublish(remove);
-        setLinks(links.filter((l) => l.id !== remove.id));
+        setLinks((items) => items.filter((l) => l.id !== remove.id));
         if (seed === remove.id) reset();
       } else {
         await deleteDraft(remove);
@@ -323,13 +347,12 @@ export function History({ close, resume, reset, current, seed, details }: Histor
               {drafts.map((d) => (
                 <div key={d.id} className="fluid-entry">
                   <button className="fluid-details" onClick={() => setChosen(d)}>
-                    <Swatch draft={d} />
+                    <Swatch theme={d.design.theme} />
                     <span>
                       <strong>{d.design.name}</strong>
                       <small className="fluid-first">{d.prompts[0]}</small>
                       <small>
-                        {format(d.updated)} · {d.prompts.length}{" "}
-                        {d.prompts.length === 1 ? "prompt" : "prompts"}
+                        {format(d.updated)} · {activity(d)}
                       </small>
                     </span>
                     <ChevronRight size={19} />
@@ -357,24 +380,54 @@ export function History({ close, resume, reset, current, seed, details }: Histor
               {!links.length && !error && <p>Links you create in this browser will appear here.</p>}
               {links.map((l) => (
                 <div key={l.id} className="fluid-publication">
-                  <strong>{l.title}</strong>
-                  <small>{format(l.created)}</small>
-                  {l.ready ? (
-                    <CopyLink url={linkURL(l.id)} />
-                  ) : (
-                    <p>Publication unconfirmed. Retry Share on this draft to confirm it.</p>
-                  )}
-                  {l.ready && <RemovalKey link={l} />}
-                  <div className="fluid-row">
-                    {l.ready && (
-                      <a href={linkURL(l.id)} target="_blank" rel="noreferrer">
-                        Open link <ExternalLink size={14} />
-                      </a>
-                    )}
-                    <button className="fluid-text-danger" onClick={() => setRemove(l)}>
-                      <Trash2 size={15} /> Delete shared link
-                    </button>
+                  <div className="fluid-publication-heading">
+                    {l.theme && <Swatch theme={l.theme} />}
+                    <div>
+                      <strong>{l.title}</strong>
+                      <small>
+                        {format(l.created)} · v{l.revision} · {l.id.slice(-6)}
+                      </small>
+                      <small className="fluid-first">
+                        {drafts.find((d) => d.id === l.draft)?.prompts[l.revision - 1]}
+                      </small>
+                    </div>
                   </div>
+                  {l.deleted ? (
+                    <div className="fluid-row">
+                      <small>Deleted elsewhere</small>
+                      <button
+                        onClick={async () => {
+                          try {
+                            await forgetLink(l.id);
+                            setLinks((items) => items.filter((item) => item.id !== l.id));
+                          } catch {
+                            setError("Couldn’t remove the saved link from this browser.");
+                          }
+                        }}
+                      >
+                        Forget link
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      {l.ready ? (
+                        <CopyLink url={linkURL(l.id)} />
+                      ) : (
+                        <p>Publication unconfirmed. Retry Share on this draft to confirm it.</p>
+                      )}
+                      {l.ready && <RemovalKey link={l} />}
+                      <div className="fluid-row">
+                        {l.ready && (
+                          <a href={linkURL(l.id)} target="_blank" rel="noreferrer">
+                            Open link <ExternalLink size={14} />
+                          </a>
+                        )}
+                        <button className="fluid-text-danger" onClick={() => setRemove(l)}>
+                          <Trash2 size={15} /> Delete shared link
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               ))}
             </>
@@ -385,8 +438,17 @@ export function History({ close, resume, reset, current, seed, details }: Histor
   );
 }
 
-function Swatch({ draft }: { draft: Draft }) {
-  const { theme } = draft.design;
+function activity(draft: Draft) {
+  const count = draftActions(draft).filter((action) => action === "edit").length;
+  const other = draft.prompts.length - count;
+  return (
+    count +
+    " " +
+    (count === 1 ? "prompt" : "prompts") +
+    (other ? " · " + other + " " + (other === 1 ? "action" : "actions") : "")
+  );
+}
+function Swatch({ theme }: { theme: Draft["design"]["theme"] }) {
   const { background, ink } = readableTheme(theme);
   const accent = theme.accent ?? palette(theme)[2];
   return (

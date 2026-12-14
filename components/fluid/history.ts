@@ -7,9 +7,26 @@ export type Draft = {
   updated: number;
   design: Design;
   prompts: string[];
+  actions?: DraftAction[];
   receipts?: (Receipt | null)[];
   focus: string;
 };
+export type DraftAction = "edit" | "look" | "undo" | "redo" | "section";
+export function draftActions(draft: Draft): DraftAction[] {
+  // Before action metadata, the editor used these exact labels.
+  return (
+    draft.actions ??
+    draft.prompts.map((text) =>
+      text.startsWith("Undo “")
+        ? "undo"
+        : text.startsWith("Redo “")
+          ? "redo"
+          : /^Use the .+ look$/.test(text)
+            ? "look"
+            : "edit",
+    )
+  );
+}
 export type SharedLink = {
   id: string;
   title: string;
@@ -17,6 +34,8 @@ export type SharedLink = {
   revision: number;
   created: number;
   ready: boolean;
+  theme?: Design["theme"];
+  deleted?: boolean;
   token: string;
 };
 export class Conflict extends Error {
@@ -102,7 +121,7 @@ export function deleteDraft(draft: Draft) {
     };
   });
 }
-function randomHex(bytes: number) {
+export function randomHex(bytes: number) {
   return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
@@ -113,12 +132,16 @@ export function prepareLink(draft: Draft, separate = false) {
     query.onsuccess = () => {
       const current = query.result.find(
         (item: SharedLink) =>
-          item.draft === draft.id && item.revision === draft.revision && (!item.ready || !separate),
+          !item.deleted &&
+          item.draft === draft.id &&
+          item.revision === draft.revision &&
+          (!item.ready || !separate),
       );
       if (current) return finish(current);
       const link: SharedLink = {
         id: randomHex(16),
         title: draft.design.name,
+        theme: draft.design.theme,
         draft: draft.id,
         revision: draft.revision,
         created: Date.now(),
@@ -186,11 +209,43 @@ export async function fetchSeed(id: string, signal: AbortSignal) {
   if (!design) throw new ServiceError("Unsupported design version.", 422);
   return design;
 }
-export async function publishedLink(draft: Draft) {
+// Mark only a confirmed 404. A network outage or a login page must never
+// discard the local delete key or cause a second publication.
+export async function verifyLink(link: SharedLink, signal: AbortSignal) {
+  if (!link.ready || link.deleted) return link;
+  try {
+    const response = await fetch("/api/fluid/seeds/" + link.id, {
+      method: "HEAD",
+      credentials: "same-origin",
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
+    });
+    if (response.status === 404 && response.headers.get("content-type")?.includes("application/json")) {
+      await transact<void>("links", "readwrite", (store, finish) => {
+        const query = store.get(link.id);
+        query.onsuccess = () => {
+          if (query.result) store.put({ ...query.result, deleted: true });
+          finish();
+        };
+      });
+      return { ...link, deleted: true };
+    }
+  } catch {
+    // Preserve the last confirmed status while offline.
+  }
+  return link;
+}
+export async function publishedLink(draft: Draft, signal: AbortSignal) {
   const links = await list("links");
-  return links
-    .filter((l) => l.draft === draft.id && l.revision === draft.revision && l.ready)
-    .sort((a, b) => b.created - a.created)[0];
+  const candidates = links
+    .filter((l) => l.draft === draft.id && l.revision === draft.revision && l.ready && !l.deleted)
+    .sort((a, b) => b.created - a.created);
+  for (const link of candidates) {
+    if (signal.aborted) return;
+    const verified = await verifyLink(link, signal);
+    if (!verified.deleted) return verified;
+  }
 }
 export async function publish(draft: Draft, separate = false) {
   const link = await prepareLink(draft, separate);

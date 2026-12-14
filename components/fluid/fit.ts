@@ -10,7 +10,7 @@ export function useTitleFit(part: Part, theme: Theme) {
     const h = heading.current;
     if (!h) return;
     const words = part.title.split(/\s+/);
-    if (words.every((w) => w.length < 6)) return;
+    if (part.kind !== "masthead" && !part.settings.size && words.every((w) => w.length < 6)) return;
     const ctx = document.createElement("canvas").getContext("2d");
     if (!ctx) return;
     let width = 0;

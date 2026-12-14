@@ -1,9 +1,10 @@
 import { assetIds, images, type ImageId } from "./images.ts";
 import { imagePlaces } from "./pictures.ts";
-import { direction, originalPalettes, styleNames } from "./directions.ts";
+import { heroLayouts, direction, exampleCommand, originalPalettes, styleNames } from "./directions.ts";
 import { kinds, single, styles, type Design, type Kind } from "./design.ts";
 import { families } from "./palettes.ts";
 import { elements, isExtra } from "./elements.ts";
+import { termsFor } from "./aliases.ts";
 
 const partNames: Partial<Record<Kind, string>> = {
   hero: "hero section",
@@ -77,7 +78,7 @@ const allElements = kinds.map((k) => ({
   key: k,
   text: addCommand(k),
   type: "element" as const,
-  terms: [labelFor(k), k, ...(isExtra(k) ? elements[k].aliases : [])],
+  terms: [...new Set([labelFor(k), k, ...termsFor(k)])],
 }));
 const themes = styles.map((k) => ({
   key: k,
@@ -137,67 +138,78 @@ export function suggestions(value: string, design: Design | null, focus = ""): S
   };
   const remove = /^(delete|remove)\b/.test(needle);
   if (design) {
-    const commands = [
-      "Try another palette",
-      "Try another theme",
-      "Center the page",
-      "Alternate section alignment",
-      "Use automatic alignment",
-      "Center the page on mobile",
-      "Align the page right",
-      "Switch to dark mode",
-      "Switch to light mode",
-      "Use a serif for headings",
-      "Use a grid background",
-      "Make the accent teal",
-      "Turn off motion",
-    ];
+    const { theme, parts } = design;
+    // Reapplying a page alignment clears local overrides, including phone settings.
+    const mobileOverride = parts.some((p) => p.settings.mobilealign);
+    const reset = mobileOverride || theme.mobilealign || parts.some((p) => p.settings.align);
+    const canAlign = (to: typeof theme.align) => reset || (theme.align ?? "auto") !== to;
+    const resetColors = theme.background || theme.ink || theme.pattern;
+    const commands = ["Try another palette", "Try another theme"];
+    if (canAlign("center")) commands.push("Center the page");
+    if (canAlign("alternate")) commands.push("Alternate section alignment");
+    if (canAlign("auto")) commands.push("Use automatic alignment");
+    if (mobileOverride || theme.mobilealign !== "center") commands.push("Center the page on mobile");
+    if (canAlign("right")) commands.push("Align the page right");
+    if (resetColors || theme.style !== "night") commands.push("Switch to dark mode");
+    if (resetColors || theme.style !== "studio") commands.push("Switch to light mode");
+    if (theme.heading !== "serif") commands.push("Use a serif for headings");
+    if (theme.pattern !== "grid") commands.push("Use a grid background");
+    if (theme.accent !== "#008080") commands.push("Make the accent teal");
+    commands.push(theme.motion === false ? "Turn on motion" : "Turn off motion");
     const ordered = [...design.parts].sort((a, b) => Number(b.id === focus) - Number(a.id === focus));
-    for (const { kind, settings } of ordered) {
+    for (const { kind, settings, id, items } of ordered) {
       const part = labelFor(kind);
-      if (
-        !["navbar", "sidebar", "hero"].includes(kind) &&
-        design.parts.filter((p) => p.kind === kind).length > 1
-      )
-        continue;
+      if (focus !== id && parts.some((p) => p.kind === kind && p.id !== id)) continue;
       if (design.parts.length > 1)
         commands.push((needle.startsWith("del") ? "Delete" : "Remove") + " the " + part);
-      if (kind === "navbar")
-        commands.push(
-          settings.sticky ? "Unpin the navbar" : "Make the navbar sticky",
-          "Make the navbar navy and 64px high",
-          "Make the navbar pill shaped",
-        );
-      if (kind === "sidebar")
-        commands.push(
-          "Make the sidebar wider",
-          "Put the sidebar on the " + (settings.side === "right" ? "left" : "right"),
-        );
-      if (kind === "hero")
-        commands.push(
-          "Try another hero layout",
-          "Make the hero layout panoramic",
-          "Use a wide coastal photo for the hero",
-          "Center the hero",
-          "Right-align the hero on desktop and center it on mobile",
-          "Center the hero on phones",
-        );
-      if (kind === "gallery")
-        commands.push(
-          "Make the gallery searchable",
-          "Use three gallery columns on desktop",
-          "Move the second image to the top of the gallery",
-        );
-      commands.push("Make the " + part + " navy", "Make the " + part + " larger");
+      if (kind === "navbar") {
+        commands.push(settings.sticky ? "Unpin the navbar" : "Make the navbar sticky");
+        if (settings.background !== "#000080" || settings.height !== 64)
+          commands.push("Make the navbar navy and 64px high");
+        if (settings.variant !== "pill") commands.push("Make the navbar pill shaped");
+      }
+      if (kind === "sidebar") {
+        if ((settings.width ?? 248) <= 1944) commands.push("Make the sidebar wider");
+        commands.push("Put the sidebar on the " + (settings.side === "right" ? "left" : "right"));
+      }
+      if (kind === "hero") {
+        commands.push("Try another hero layout");
+        for (const layout of heroLayouts) {
+          if (layout !== settings.variant)
+            add(
+              { text: "Make the hero layout " + layout, type: "edit" },
+              /^(?:hero )?(?:layout|cover)\b/.test(word) &&
+                layout.startsWith(word.replace(/^(?:hero )?(?:layout|cover)\s*/, ""))
+                ? 85
+                : 0,
+            );
+        }
+        if (settings.variant !== "stack" || settings.crop !== "wide")
+          commands.push("Use a wide coastal photo for the hero");
+        if (settings.align !== "center" || settings.mobilealign) commands.push("Center the hero");
+        if (settings.align !== "right" || settings.mobilealign !== "center")
+          commands.push("Right-align the hero on desktop and center it on mobile");
+        if (settings.mobilealign !== "center") commands.push("Center the hero on phones");
+      }
+      if (kind === "gallery") {
+        if (!settings.search) commands.push("Make the gallery searchable");
+        if (settings.columns !== 3) commands.push("Use three gallery columns on desktop");
+        if (items.length > 1) commands.push("Move the second image to the top of the gallery");
+      }
+      if (settings.background !== "#000080") commands.push("Make the " + part + " navy");
+      if ((settings.size ?? 24) <= 156) commands.push("Make the " + part + " larger");
     }
     for (const text of commands)
       add(
         { text, type: "edit" },
         word.length >= 2 && !remove && !/^add\b/.test(needle) && startsWord(text, word) ? 86 : 0,
       );
-    if (focus && focus !== "page")
-      for (const text of ["Make it navy", "Make it larger", "Make it 240px wide"])
-        add({ text, type: "edit" });
+    const selected = parts.find((p) => p.id === focus)?.settings;
+    if (selected) {
+      if (selected.background !== "#000080") add({ text: "Make it navy", type: "edit" });
+      if ((selected.size ?? 24) <= 156) add({ text: "Make it larger", type: "edit" });
+      if (selected.width !== 240) add({ text: "Make it 240px wide", type: "edit" });
+    }
     if (remove) return found.slice(0, 7).map((f) => f.result);
   }
   if (!design)
@@ -245,11 +257,13 @@ export function suggestions(value: string, design: Design | null, focus = ""): S
       add({ text, type: e.type }, score);
     }
   }
-  if (design && !/^add\b/.test(needle))
+  if (!/^add\b/.test(needle))
     for (const t of themes) {
-      if (design.theme.style === t.key) continue;
+      if (design?.theme.style === t.key) continue;
       const phrase = word.replace(/^(?:theme|style) (?:to )?/, "");
-      add(t, startsWord(styleNames[t.key], phrase) ? 75 : 0);
+      const example = exampleCommand(t.key);
+      const candidate = design ? t : { ...t, text: example };
+      add(candidate, startsWord(styleNames[t.key], phrase) ? 75 : 0);
     }
   if (design && !/^add\b/.test(needle))
     for (const entry of swatches) {

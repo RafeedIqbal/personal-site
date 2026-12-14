@@ -9,10 +9,12 @@ const marks = { image: Layers, idea: Sparkles, theme: Palette, element: Layers, 
 export default function Completions({
   items,
   current,
+  previewing,
   accept,
 }: {
   items: Suggestion[];
   current: number;
+  previewing: boolean;
   accept: (index: number) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
@@ -34,8 +36,8 @@ export default function Completions({
   return (
     <div className="fluid-completions" onMouseDown={(e) => e.preventDefault()}>
       <div className="fluid-suggest-head" id="fluid-hint">
-        <span>Suggestions</span>
-        <span>↑ ↓ Choose · Tab to complete</span>
+        <span>{previewing ? "Preview · Enter to apply" : "Suggestions"}</span>
+        <span>{previewing ? "Esc to cancel · Tab to complete" : "↑ ↓ Choose · Tab to complete"}</span>
       </div>
       <div role="listbox" id="fluid-options" aria-label="Prompt suggestions" ref={list}>
         {items.map(({ text, type, colors, style, image }, i) => {
@@ -53,7 +55,7 @@ export default function Completions({
             >
               {image ? (
                 <i className="fluid-preview-thumb" aria-hidden>
-                  <Picture image={image} />
+                  <Picture thumbnail image={image} />
                 </i>
               ) : (
                 <Icon size={16} aria-hidden />

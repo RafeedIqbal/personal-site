@@ -1,32 +1,35 @@
 import { useState, type CSSProperties } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Expand, Search, X } from "lucide-react";
 import type { Part } from "@/lib/fluid/design";
-import { images, type ImageId } from "@/lib/fluid/images";
+import { images, photoWidths, rendition, type ImageId } from "@/lib/fluid/images";
 import Dialog from "./Dialog";
 import Swipe from "./Swipe";
 
 export function Picture({
   image,
   priority = false,
+  thumbnail = false,
   className = "",
 }: {
   image: ImageId;
   priority?: boolean;
+  thumbnail?: boolean;
   className?: string;
 }) {
   const photo = images[image];
+  const small = thumbnail && photo.src.endsWith(".jpg");
   // These files are pre-sized and local. No generated value ever becomes a URL.
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={photo.src}
+      src={small ? rendition(image, 240) : photo.src}
       srcSet={
-        photo.src.endsWith(".jpg")
-          ? photo.src.replace("/v1/", "/v1/small/") + " 500w, " + photo.src + " 1280w"
+        !small && photo.src.endsWith(".jpg")
+          ? photoWidths.map((w) => rendition(image, w) + " " + Math.min(w, photo.width) + "w").join(", ")
           : undefined
       }
       sizes={
-        photo.src.endsWith(".jpg")
+        !small && photo.src.endsWith(".jpg")
           ? priority
             ? "100vw"
             : "auto, (max-width: 680px) 100vw, (max-width: 1150px) 50vw, 33vw"

@@ -882,6 +882,8 @@ export const styleNames = {
   ...originalNames,
   ...Object.fromEntries(newStyles.map((k) => [k, directions[k].label])),
 } as Record<keyof typeof originalNames | NewStyle, string>;
+export const exampleCommand = (style: keyof typeof styleNames) =>
+  "Start with the " + styleNames[style] + " example";
 export const newDescriptions = Object.fromEntries(
   newStyles.map((k) => [k, directions[k].description]),
 ) as Record<NewStyle, string>;

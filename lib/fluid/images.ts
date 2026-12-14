@@ -72,15 +72,15 @@ export const images = {
   },
   facade: {
     alt: "An angular white facade with a repeating geometric lattice",
-    width: 1280,
-    height: 1921,
+    width: 853,
+    height: 1280,
     tags: "architecture,minimal,white",
     src: "/fluid/v1/facade.jpg",
   },
   museum: {
     alt: "Curved metal building around a spherical glass entrance",
-    width: 1280,
-    height: 721,
+    width: 960,
+    height: 541,
     tags: "architecture,city,futuristic",
     src: "/fluid/v1/museum.jpg",
   },
@@ -578,7 +578,7 @@ export const images = {
     alt: "Aerial view of a city lit with neon",
     width: 1280,
     height: 854,
-    tags: "night,city,lights,urban",
+    tags: "night,city,lights,urban,neon,after dark",
     src: "/fluid/v1/neon.jpg",
   },
   aisle: {
@@ -676,7 +676,7 @@ export const images = {
     alt: "Drawing tools and leather on a workbench",
     width: 1280,
     height: 960,
-    tags: "handmade,design,tools",
+    tags: "handmade,design,tools,repair,workshop,craft,fix",
     src: "/fluid/v1/tools.jpg",
   },
   guitar: {
@@ -711,7 +711,7 @@ export const images = {
     alt: "A single lit candle in the dark",
     width: 1280,
     height: 853,
-    tags: "candle,light,night",
+    tags: "candle,light,night,dark,amber",
     src: "/fluid/v1/candle.jpg",
   },
   pottery: {
@@ -822,7 +822,7 @@ export const images = {
   fetch: {
     alt: "A black and white puppy playing with a yellow toy",
     width: 1280,
-    height: 854,
+    height: 853,
     tags: "dog,puppy,pet,play",
     src: "/fluid/v1/fetch.jpg",
   },
@@ -927,3 +927,8 @@ export const images = {
 } as const;
 export type ImageId = keyof typeof images;
 export const assetIds = Object.keys(images) as [ImageId, ...ImageId[]];
+
+export const photoWidths = [240, 560, 1280] as const;
+export function rendition(key: ImageId, width: (typeof photoWidths)[number]) {
+  return images[key].src.replace("/v1/", "/v1/" + width + "/").replace(/\.jpg$/, ".webp");
+}

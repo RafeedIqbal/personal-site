@@ -28,6 +28,7 @@ import "./directions.css";
 import "./elements.css";
 import "./responsive.css";
 import "./inspector.css";
+import "./tools.css";
 
 export const viewport: Viewport = {
   themeColor: "#f8f9f8",

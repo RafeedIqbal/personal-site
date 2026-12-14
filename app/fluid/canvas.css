@@ -12,7 +12,6 @@
 }
 .fd-page [data-part] {
   --rule: color-mix(in srgb, var(--ink) 17%, var(--paper));
-  --soft: color-mix(in srgb, var(--ink) 6%, var(--paper));
   --fluid-focus: var(--strong);
 }
 .fd-page[data-pattern="stars"] {
@@ -872,7 +871,7 @@
   border: 0;
 }
 .fd-section[data-variant="bands"] details:nth-child(even) {
-  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  background: var(--wash);
 }
 .fd-section[data-variant="bands"] details[open] {
   background: var(--accent);
@@ -909,7 +908,11 @@
 }
 .fd-panel img {
   aspect-ratio: 1;
-  max-width: 32%;
+  width: 32%;
+  flex-shrink: 0;
+}
+.fd-panel > div {
+  flex: 1 1 auto;
 }
 .fd-plans,
 .fd-stats,
@@ -1006,8 +1009,10 @@
   cursor: pointer;
 }
 .fd-task-list input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  padding: 0;
   min-height: 0;
   accent-color: var(--strong);
 }
@@ -1100,7 +1105,7 @@
 }
 .fd-metrics button[aria-pressed="true"] {
   border-color: var(--strong);
-  background: color-mix(in srgb, var(--accent) 13%, var(--paper));
+  background: var(--wash);
 }
 .fd-metrics button[aria-pressed="true"] strong {
   color: var(--strong);
@@ -1483,7 +1488,7 @@
     padding: 18px;
   }
   .fd-panel img {
-    max-width: none;
+    width: 100%;
     aspect-ratio: 1.5;
   }
   .fd-page .fd-choices button {

@@ -44,7 +44,6 @@ export function tokens(theme: Theme, part?: Part): Variables {
     "--ink": fg,
     "--accent": primary,
     "--on-accent": visible(primary, (isButton ? s?.ink : undefined) ?? bg),
-    "--strong": visible(bg, primary),
     "--heading": faces[s?.font ?? theme.heading ?? heading],
     "--copy": faces[s?.font ?? theme.body ?? body],
     "--radius": (s?.radius ?? theme.radius ?? radius) + "px",

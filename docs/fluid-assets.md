@@ -2,6 +2,8 @@
 
 The version 1 manifest in `lib/fluid/images.ts` binds each key to a local file with intrinsic dimensions, descriptive text and search terms. Keep old files and manifests when adding versions. A new key or version is required for a replacement.
 
+The 120 original JPEGs remain available at their original addresses. The editor serves local WebP copies at 240, 560 and 1280 pixels wide, capped at each source width. The image picker requests a small thumbnail. The 12 original illustrations are scalable. See [updating the gallery](fluid.md#updating-the-gallery) for the image and Explore card generators.
+
 ## Photography
 
 The following files are [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Each source links to the file record on Wikimedia Commons, checked on 14 December 2026. Each of the 120 photographs has a local 1,280-pixel source and a 500-pixel responsive derivative. The browser chooses the file that fits the displayed size and pixel density. The images carry no endorsements.

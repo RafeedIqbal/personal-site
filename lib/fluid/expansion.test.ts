@@ -1,12 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { insert, start } from "./catalog.ts";
 import { alignment } from "./alignment.ts";
 import { kinds, styles, readDesign, patterns, fonts, type Design } from "./design.ts";
-import { direction, heroLayouts, styleNames, originalPalettes } from "./directions.ts";
+import { direction, exampleCommand, heroLayouts, styleNames, originalPalettes } from "./directions.ts";
 import { extraKinds, elements } from "./elements.ts";
-import { assetIds, images } from "./images.ts";
+import { assetIds, images, rendition, photoWidths } from "./images.ts";
 import { directEdit } from "./edits.ts";
 import { suggestions, addCommand } from "./suggestions.ts";
 import { themeCandidates, shortlist, colorIdea } from "./server/brief.ts";
@@ -43,7 +44,7 @@ test("every catalog item can be requested by its completion or planned in a larg
     assert.ok(readDesign(design));
     starters.add(design.theme.style);
   }
-  assert.ok(starters.size >= 30);
+  assert.deepEqual(starters, new Set(styles));
   for (const k of extraKinds) {
     const part = run(addCommand(k)).parts[0];
     const rows = part.items.map((r) => ({
@@ -64,6 +65,40 @@ test("every catalog item can be requested by its completion or planned in a larg
   const before = structuredClone(menu);
   assert.equal(run("Add a drawing pad", menu).theme.style, menu.theme.style);
   assert.deepEqual(menu, before);
+});
+test("Explore has a complete preview sheet set in catalog order", () => {
+  const location = "public/fluid/previews/";
+  const digest = createHash("sha256")
+    .update(JSON.stringify([kinds, styles, heroLayouts]))
+    .digest("hex");
+  assert.equal(
+    readFileSync(location + "order.sha256", "utf8").trim(),
+    digest,
+    "Run scripts/fluid-previews.mts",
+  );
+  for (const [section, list] of Object.entries({ elements: kinds, themes: styles, covers: heroLayouts })) {
+    for (let i = 0; i < Math.ceil(list.length / 12); i++) {
+      const buffer = readFileSync(location + section + "-" + i + ".webp");
+      assert.equal(buffer.toString("ascii", 8, 12), "WEBP");
+    }
+  }
+});
+test("all theme examples have their own interactive site and open without inference", () => {
+  const pages = new Set<string>();
+  const sets = new Set<string>();
+  for (const style of styles) {
+    const prompt = exampleCommand(style);
+    const result = run(prompt);
+    assert.equal(result.theme.style, style);
+    assert.equal(result.parts.find((p) => p.kind === "hero")?.title, result.name);
+    assert.ok(result.parts.length >= 4);
+    assert.ok(suggestions(prompt.slice(0, -3), null).some((s) => s.text === prompt));
+    assert.equal(directEdit(prompt + " with custom hand-painted art", null), null);
+    pages.add(result.name);
+    sets.add(result.parts.map((p) => p.kind).join("-"));
+  }
+  assert.equal(pages.size, styles.length);
+  assert.ok(sets.size >= 55);
 });
 test("themes, cover layouts, patterns and responsive photographs are real choices", () => {
   assert.ok(styles.length >= 66 && heroLayouts.length >= 24 && patterns.length >= 19 && fonts.length >= 21);
@@ -99,7 +134,11 @@ test("themes, cover layouts, patterns and responsive photographs are real choice
   assert.ok(assetIds.length >= 112);
   for (const id of assetIds) {
     const file = images[id].src;
-    if (file.endsWith(".jpg")) assert.ok(existsSync("public" + file.replace("/v1/", "/v1/small/")), id);
+    if (file.endsWith(".jpg")) {
+      assert.ok(existsSync("public" + file.replace("/v1/", "/v1/small/")), id);
+      for (const width of photoWidths)
+        assert.ok(existsSync("public" + rendition(id, width)), id + " " + width);
+    }
   }
 });
 test("alignment can be global, automatic, alternating or scoped to a section and width", () => {
@@ -141,6 +180,30 @@ test("suggestions stay contextual, preserve earlier clauses and omit complete co
   assert.equal(suggestions("Add a menu, then add a sid", nav)[0]?.text, "Add a menu, then add a sidebar");
   assert.ok(suggestions("add a dr", nav).every((r) => r.text.toLowerCase().startsWith("add a dr")));
   assert.ok(suggestions("remove", run("Add a sidebar", nav)).every((r) => r.text.startsWith("Remove")));
+});
+test("autocompleted edits work locally and respond to existing overrides and selected duplicates", () => {
+  assert.equal(run("Add a résumé").parts[0].kind, "resume");
+  assert.equal(directEdit("Make a résumébuilder site", null), null);
+  for (const name of ["section links", "logo wall"]) {
+    const page = run("Add a " + name);
+    const changed = run("Make the " + name + " navy", page);
+    assert.equal(changed.parts[0].settings.background, "#000080");
+    assert.equal(directEdit("Make the " + name + " border navy", page), null);
+    assert.ok(!suggestions("make the " + name, changed).some((s) => s.text.endsWith(" navy")));
+  }
+  const page = start("Two galleries", "studio");
+  insert(page, "gallery");
+  const second = insert(page, "gallery");
+  const offered = (prefix: string, focus = "") => suggestions(prefix, page, focus).map((s) => s.text);
+  assert.ok(!offered("make the gallery").includes("Make the gallery searchable"));
+  assert.ok(offered("make the gallery", second.id).includes("Make the gallery searchable"));
+  assert.ok(!offered("switch").includes("Switch to light mode"));
+  assert.ok(!offered("use auto").includes("Use automatic alignment"));
+  second.settings.mobilealign = "right";
+  assert.ok(offered("use auto").includes("Use automatic alignment"));
+  page.theme.motion = false;
+  assert.equal(offered("turn")[0], "Turn on motion");
+  assert.equal(run("Turn on motion", page).theme.motion, true);
 });
 test("a subject retrieves matching art and relevant controls, not a complete catalog", () => {
   const prompts = [
@@ -197,6 +260,25 @@ test("shape aliases keep long captions and valid commerce settings without openi
   assert.throws(() => patch("masthead", [], [row]));
   assert.throws(() => patch("products", ["variant=code"], []));
   assert.throws(() => patch("menu", ["image=https://example.org/image"], []));
+});
+test("photo suggestions use tags and descriptions beyond catalog categories and share a stable instruction prefix", () => {
+  const repair = prepare(
+    "Build a one-page site for Lanternfish Repair Night, a volunteer fix-it market held after dark, in deep teal and warm amber. Include a searchable stall directory, a repair cost estimator, opening hours and a short FAQ.",
+    null,
+    "",
+  );
+  for (const asset of ["tools", "neon", "candle"])
+    assert.ok(repair.instructions.includes(asset + " ("), asset);
+  const building = prepare("Build a page celebrating the spherical glass entrance", null, "");
+  assert.ok(building.instructions.includes("museum ("));
+  const alternative = prepare(
+    "Make a minimalist dark bakery site with a cake gallery",
+    null,
+    "",
+    "alternative",
+  );
+  assert.equal(repair.instructions.slice(0, 3000), alternative.instructions.slice(0, 3000));
+  assert.ok(!repair.instructions.includes("Lanternfish"));
 });
 test("OpenAI reports inclusive input, Claude reports cache usage separately, Jev output is free", () => {
   const openai = reportedUsage("openai", {
@@ -507,4 +589,29 @@ test("all library images are direct edits, with distinct targets for repeated pa
   );
   assert.equal(suggestions("hero image of a dog", d)[0].text, "Use the Dog image for the hero");
   assert.equal(d.parts[0].image, undefined);
+});
+
+test("everyday section edits are local, reversible and target the right duplicate", () => {
+  const d = run("Add a hero; then add a gallery; then add a guestbook");
+  const original = structuredClone(d);
+  const previous = directEdit("Move the gallery up", d)!;
+  assert.deepEqual(
+    previous.design.parts.map((p) => p.id),
+    ["gallery", "hero", "guestbook"],
+  );
+  const restored = directEdit("Move the hero before the gallery", previous.design)!;
+  assert.deepEqual(restored.design, d);
+  const duplicate = directEdit("Duplicate the gallery", d)!;
+  assert.equal(duplicate.focus, "gallery-2");
+  assert.equal(duplicate.design.parts[2].kind, "gallery");
+  assert.throws(() => directEdit("Duplicate the hero", d), /only once/);
+  const renamed = directEdit('Change the gallery title to "Rooms & windows"', duplicate.design, "gallery-2")!;
+  assert.equal(renamed.design.parts[2].title, "Rooms & windows");
+  assert.equal(renamed.design.parts[1].title, d.parts[1].title);
+  const headline = directEdit("Change the headline to Welcome to Montréal!", d)!;
+  assert.equal(headline.design.parts[0].title, "Welcome to Montréal!");
+  assert.equal(run("Make the text bigger", d).theme.size, 18);
+  assert.equal(run("Make the navbar sticky", d).parts[0].settings.sticky, true);
+  assert.throws(() => run("Move the hero up", d), /first/);
+  assert.deepEqual(d, original);
 });

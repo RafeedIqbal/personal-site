@@ -36,6 +36,38 @@ function requests(page: Page) {
   return received;
 }
 
+test("theme cards start free working examples and restyle an existing draft in place", async ({ page }) => {
+  const seen = requests(page);
+  await page.goto("/fluid");
+  await button(page, "Explore ideas and elements").click();
+  await button(page, "Themes").click();
+  await page.getByRole("searchbox").fill("piano afterglow");
+  await expect(button(page, "Vaporwave")).toHaveAccessibleDescription("Afterglow");
+  await button(page, "Vaporwave").click();
+  await expect(field(page)).toHaveValue("Start with the Vaporwave example");
+  expect(seen).toHaveLength(0);
+  await field(page).press("Enter");
+  const headline = section(page, "hero").getByRole("heading");
+  await expect(headline).toHaveText("Afterglow");
+  await expect(page.locator(".fluid-dock [role=status]")).toContainText("Direct edit");
+  await expect(section(page, "piano")).toBeVisible();
+  await expect(section(page, "sequencer")).toBeVisible();
+  await send(page, "Add a guestbook");
+  const message = section(page, "guestbook").getByLabel("Message", { exact: true });
+  await message.fill("See you after the show");
+  await button(page, "Explore elements and styles").click();
+  await button(page, "Themes").click();
+  await button(page, "Pop art").click();
+  await expect(field(page)).toHaveValue("Use the Pop art theme");
+  await field(page).press("Enter");
+  await expect(field(page)).toHaveValue("");
+  await expect(page.locator(".fluid-dock [role=status]")).toContainText("Direct edit");
+  await expect(message).toHaveValue("See you after the show");
+  await expect(headline).toHaveText("Afterglow");
+  await expect(section(page, "piano")).toBeVisible();
+  expect(seen).toHaveLength(0);
+});
+
 test("three looks, undo, redo and switching device widths preserve interactive state without more requests", async ({
   page,
 }) => {
@@ -53,6 +85,7 @@ test("three looks, undo, redo and switching device widths preserve interactive s
   await expect(section(page, "navbar")).toBeInViewport();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   const ui = page.getByRole("group", { name: "Try another look" }).getByRole("button");
+  await expect(ui.first().locator("span")).toHaveText(/\S+/);
   await expect(ui).toHaveCount(3);
   const stage = page.locator(".fluid-stage");
   const canvas = page.locator(".fd-page");
@@ -80,7 +113,7 @@ test("three looks, undo, redo and switching device widths preserve interactive s
   await expect.poll(() => stage.evaluate((el) => el.clientWidth)).toBeGreaterThan(768);
   await field(page).press("Control+z");
   await expect(canvas).toHaveAttribute("data-style", style!);
-  expect(seen.length).toBe(1);
+  expect(seen.length).toBe(0);
   await send(page, "Make the navbar navy");
   await expect(button(page, "Redo")).toBeDisabled();
   await field(page).fill("Try");
@@ -90,13 +123,14 @@ test("three looks, undo, redo and switching device widths preserve interactive s
   await expect(section(page, "navbar")).not.toHaveCSS("background-color", "rgb(0, 0, 128)");
   await page.reload();
   await button(page, "History").click();
+  await expect(page.locator(".fluid-details")).toContainText("2 prompts · 5 actions");
   await page.locator(".fluid-details").click();
   await expect(page.locator(".fluid-prompts li")).toHaveCount(7);
   await expect(page.locator(".fluid-prompts li").last()).toContainText("Undo");
   await button(page, "Open design").click();
   await expect(button(page, "Undo")).toBeDisabled();
   await expect(section(page, "navbar")).not.toHaveCSS("background-color", "rgb(0, 0, 128)");
-  expect(seen.length).toBe(2);
+  expect(seen.length).toBe(0);
 });
 
 test("section targeting, keyboard selection and long-page reveal support duplicate components", async ({
@@ -116,16 +150,22 @@ test("section targeting, keyboard selection and long-page reveal support duplica
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(field(page)).toBeFocused();
   await send(page, "Make it navy");
-  expect(seen.at(-1)?.focus).toBe("gallery-2");
+  expect(seen.length).toBe(1); // Only the initial design fixture hit the API.
   await expect(section(page, "gallery-2")).toHaveCSS("background-color", "rgb(0, 0, 128)");
   await expect(section(page, "gallery")).not.toHaveCSS("background-color", "rgb(0, 0, 128)");
   await button(page, "Pick a section").click();
   await page.getByLabel("Choose a section").selectOption("hero");
   await send(page, "Center it on mobile");
-  expect(seen.at(-1)?.focus).toEqual("hero");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(section(page, "hero").getByRole("heading")).toHaveCSS("text-align", "center");
   await button(page, "Clear section target").click();
   await send(page, "Make the accent teal");
-  expect(seen.at(-1)?.focus).toEqual("page");
+  expect(seen.length).toBe(1);
+  await expect
+    .poll(() =>
+      page.locator(".fd-page").evaluate((el) => getComputedStyle(el).getPropertyValue("--accent").trim()),
+    )
+    .toBe("#008080");
 });
 
 test("the preview reflows sidebars, portraits and inner panel copy against its own width", async ({
@@ -146,9 +186,19 @@ test("the preview reflows sidebars, portraits and inner panel copy against its o
   await expect(h).toBeInViewport({ ratio: 1 });
   await send(page, "Right-align the tabs on desktop and center them on mobile");
   const panel = section(page, "tabs").locator(".fd-panel");
+  const geometry = () =>
+    panel.evaluate((el) => {
+      const pic = el.querySelector("img")!.getBoundingClientRect();
+      const copy = el.querySelector("p")!.getBoundingClientRect();
+      return { width: copy.width, beside: copy.left >= pic.right, below: copy.top >= pic.bottom };
+    });
+  expect((await geometry()).beside).toBe(true);
+  expect((await geometry()).width).toBeGreaterThan(280);
   for (const tag of ["h3", "p"]) await expect(panel.locator(tag)).toHaveCSS("text-align", "right");
   await button(page, "Phone preview").click();
   await expect(page.locator(".fluid-stage")).toHaveCSS("width", "390px");
+  expect((await geometry()).below).toBe(true);
+  expect((await geometry()).width).toBeGreaterThan(240);
   for (const tag of ["h3", "p"]) await expect(panel.locator(tag)).toHaveCSS("text-align", "center");
   await expect(section(page, "sidebar")).toHaveCSS("width", "390px");
   await page.evaluate(() => scrollTo(0, 0));
@@ -156,6 +206,94 @@ test("the preview reflows sidebars, portraits and inner panel copy against its o
   await button(page, "Full width").click();
   await send(page, "Center the page");
   for (const tag of ["h3", "p"]) await expect(panel.locator(tag)).toHaveCSS("text-align", "center");
+});
+
+test("paired arrows and quantity controls stay on one line inside flexible panels", async ({ page }) => {
+  const design = start("Controls", "studio");
+  for (const kind of [
+    "estimate",
+    "recipe",
+    "filmstrip",
+    "calendar",
+    "timer",
+    "lookbook",
+    "showreel",
+    "process",
+    "stories",
+    "testimonials",
+  ] as const)
+    insert(design, kind);
+  await preview(page, design);
+  await button(page, "Minimize prompt").click();
+  const controls = page.locator(
+    ".fx-actions:has(> .fx-count), .fx-counter, [data-part=calendar] .fx-actions",
+  );
+  await expect.poll(() => controls.count()).toBeGreaterThanOrEqual(10);
+  for (const width of [1440, 780, 390, 320]) {
+    await page.setViewportSize({ width, height: 880 });
+    await expect
+      .poll(
+        () =>
+          controls.evaluateAll((groups) =>
+            groups.flatMap((group) => {
+              const arrows = [...group.querySelectorAll(":scope > button")].map((b) =>
+                b.getBoundingClientRect(),
+              );
+              return arrows.length < 2 || Math.abs(arrows[0].top - arrows[1].top) < 2
+                ? []
+                : [group.closest("[data-part]")?.getAttribute("data-part")];
+            }),
+          ),
+        { message: "Controls at " + width, timeout: 3000 },
+      )
+      .toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  }
+});
+
+test("panel text and controls remain readable on middle-gray designs", async ({ page }) => {
+  const design = start("Gray matter", "studio");
+  design.theme = { style: "studio", background: "#777777", ink: "#787878", accent: "#777777" };
+  insert(design, "pricing");
+  insert(design, "dashboard");
+  insert(design, "faq", { settings: { variant: "bands" } });
+  insert(design, "notes");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await preview(page, design);
+  await button(page, "Minimize prompt").click();
+  await expect(page.locator(".fd-plans h3").first()).toBeVisible();
+  await accessible(page);
+});
+
+test("oversized mastheads fit each word and keep a single visible heading", async ({ page }) => {
+  const d = start("The Daily", "terminal");
+  d.theme.heading = "wide";
+  insert(d, "masthead", { title: "The Daily", settings: { size: 104, align: "right" } });
+  insert(d, "masthead", { title: "Department of typography", settings: { size: 140 } });
+  await preview(page, d);
+  await expect(page.locator(".fd-page h1")).toHaveCount(1);
+  const headlines = page.locator(".fx-masthead :is(h1, h2)");
+  await expect(headlines).toHaveCount(2);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1440, 390, 320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(() =>
+        headlines.evaluateAll((nodes) =>
+          nodes.every((h) => {
+            const range = document.createRange();
+            const text = h.firstChild!;
+            return Array.from(text.textContent!.matchAll(/\S+/g)).every((word) => {
+              range.setStart(text, word.index);
+              range.setEnd(text, word.index + word[0].length);
+              return range.getClientRects().length === 1;
+            });
+          }),
+        ),
+      )
+      .toBe(true);
+  }
+  await accessible(page);
 });
 
 test("share reuses a snapshot, Remix opens a quiet copy, a private key can revoke it from another context", async ({
@@ -192,6 +330,9 @@ test("share reuses a snapshot, Remix opens a quiet copy, a private key can revok
     await guest.goto(first);
     await expect(button(guest, "Remix")).toBeVisible();
     await expect(field(guest)).toHaveCount(0);
+    expect((await other.cookies()).some((c) => c.name === "fluid-local" || c.name === "__Host-fluid")).toBe(
+      false,
+    );
     await accessible(guest);
     await button(guest, "Remix").click();
     await expect(field(guest)).toBeFocused();
@@ -219,6 +360,13 @@ test("share reuses a snapshot, Remix opens a quiet copy, a private key can revok
     .click();
   await button(page, "Delete shared link").click();
   await expect(page.locator(".fluid-publication")).toHaveCount(1);
+  const deleted = page.locator(".fluid-publication");
+  await expect(deleted).toContainText("Deleted elsewhere");
+  await expect(deleted).toContainText("Add a guestbook");
+  await expect(deleted.locator(".fluid-swatch")).toBeVisible();
+  await expect(deleted.locator("a")).toHaveCount(0);
+  await button(page, "Forget link").click();
+  await expect(deleted).toHaveCount(0);
 });
 
 test("a rejected model response stays on the receipt for the next saved prompt", async ({ page }) => {
@@ -313,7 +461,7 @@ test("a future seed has its own error state and a stalled request can be retried
     { times: 1 },
   );
   try {
-    await field(page).fill("Add a navbar");
+    await field(page).fill("Design a 90s radio site with a navbar");
     await field(page).press("Enter");
     await expect.poll(() => seen.length).toBe(1);
     await expect(button(page, "Stop generation")).toBeVisible();
@@ -321,7 +469,7 @@ test("a future seed has its own error state and a stalled request can be retried
     await expect(page.locator(".fluid-status")).toContainText(/\d+s/);
     await page.clock.fastForward(53000);
     await expect(page.locator(".fluid-dock [role=alert]")).toContainText("too long");
-    await expect(field(page)).toHaveValue("Add a navbar");
+    await expect(field(page)).toHaveValue("Design a 90s radio site with a navbar");
     await expect(button(page, "Send prompt")).toBeEnabled();
   } finally {
     release();
@@ -330,6 +478,36 @@ test("a future seed has its own error state and a stalled request can be retried
   await expect(section(page, "navbar")).toBeVisible();
   expect(seen.map((s) => s.id)).toEqual([seen[0].id, seen[0].id]);
 });
+test("resending after a lost completed reply restores the page, its receipt and one prompt", async ({
+  page,
+}) => {
+  const seen = requests(page);
+  await page.goto("/fluid");
+  for (const prompt of ["Give me a 90s radio station", "Add a quiz about my record collection"]) {
+    await page.route(
+      "**/api/fluid/edit",
+      async (route) => {
+        const result = await route.fetch();
+        expect(result.ok()).toBeTruthy();
+        await route.abort("connectionclosed");
+      },
+      { times: 1 },
+    );
+    await field(page).fill(prompt);
+    await field(page).press("Enter");
+    await expect(page.locator(".fluid-dock [role=alert]")).toContainText("connection");
+    await expect(field(page)).toHaveValue(prompt);
+    await field(page).press("Enter");
+    await expect(field(page)).toHaveValue("");
+    expect(seen.at(-2)?.id).toBe(seen.at(-1)?.id);
+  }
+  await expect(section(page, "quiz")).toHaveCount(1);
+  await button(page, "History").click();
+  await page.locator(".fluid-details").click();
+  const history = page.locator(".fluid-prompts li");
+  await expect(history).toHaveText(["Give me a 90s radio station", "Add a quiz about my record collection"]);
+});
+
 test("currency-sensitive carts and monthly prices work without fabricating a missing amount", async ({
   page,
 }) => {
@@ -373,10 +551,10 @@ test("product rows keep their accent, aligned prices, inline controls and focus 
         tag: "Shoes",
       },
       {
-        title: "Limited edition denim jacket",
+        title: "Limited edition leather jacket",
         meta: "240",
         text: "Cut from deadstock and lined in cotton.",
-        image: "denim",
+        image: "jacket",
         tag: "Outerwear",
       },
       { title: "Tee", meta: "64", image: "clothes", tag: "Tops" },
@@ -613,7 +791,7 @@ test("image search previews local assets and applies only the selected placement
   await accessible(page);
   await picker.getByRole("button", { name: "Daisy", exact: true }).click();
   await expect(box).toHaveValue("Add the Daisy image to gallery 1");
-  expect(seen).toHaveLength(2);
+  expect(seen).toHaveLength(0);
   await box.press("Enter");
   await expect(section(page, "gallery").locator("img").last()).toHaveAttribute("src", "/fluid/v1/daisy.jpg");
   await expect(hero).toHaveAttribute("src", "/fluid/v1/dog.jpg");
@@ -661,4 +839,212 @@ test("a revealed coupon adjusts the bag and chosen seats appear on the same page
   await accessible(page);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   expect(received).toHaveLength(1);
+});
+
+test("contact forms, newspaper images, review cards and seat notices fill the right columns", async ({
+  page,
+}) => {
+  const d = start("City paper", "gazette");
+  insert(d, "article", {
+    image: "sail",
+    title: "Last ferry",
+    text: "Local families remember the final evening sailing.",
+  });
+  insert(d, "reviews");
+  insert(d, "form", { settings: { align: "right" } });
+  insert(d, "seating");
+  await page.setViewportSize({ width: 1440, height: 920 });
+  await preview(page, d);
+  const article = section(page, "article");
+  await expect
+    .poll(() =>
+      article.evaluate((node) => {
+        const photo = node.querySelector("img")!.getBoundingClientRect();
+        return node.querySelector(".fd-prose p")!.getBoundingClientRect().left - photo.right;
+      }),
+    )
+    .toBeGreaterThan(0);
+  const area = section(page, "form");
+  expect(
+    await area.evaluate((node) => {
+      const section = node.querySelector(".fd-inner")!.getBoundingClientRect();
+      const form = node.querySelector("form")!.getBoundingClientRect();
+      return Math.abs(section.right - form.right);
+    }),
+  ).toBeLessThan(2);
+  const reviews = section(page, "reviews").locator("blockquote");
+  await expect(reviews.first()).toBeVisible();
+  expect(
+    await reviews.evaluateAll((nodes) =>
+      nodes.every((node) => {
+        const st = getComputedStyle(node);
+        return parseFloat(st.marginInlineEnd) < 1 && parseFloat(st.marginInlineStart) < 1;
+      }),
+    ),
+  ).toBe(true);
+  const seats = section(page, "seating");
+  await seats.getByRole("button", { name: "Seat A1" }).click();
+  await expect(seats.locator("output")).toContainText("A1");
+  expect(
+    await seats.evaluate(
+      (node) =>
+        node.querySelector("small")!.getBoundingClientRect().top >=
+        node.querySelector("output")!.getBoundingClientRect().bottom,
+    ),
+  ).toBe(true);
+  await page.setViewportSize({ width: 360, height: 840 });
+  await expect
+    .poll(() =>
+      article.evaluate(
+        (node) =>
+          node.querySelector(".fd-prose p")!.getBoundingClientRect().top >=
+          node.querySelector("img")!.getBoundingClientRect().bottom,
+      ),
+    )
+    .toBe(true);
+});
+
+test("the picker uses small local previews including on high density screens", async ({ page }) => {
+  const photos: string[] = [];
+  page.on("request", (r) => {
+    if (/\/fluid\/v1\/.+\.(webp|jpg)/.test(r.url())) photos.push(new URL(r.url()).pathname);
+  });
+  await page.goto("/fluid");
+  await button(page, "Explore ideas and elements").click();
+  await button(page, "Images").click();
+  await expect.poll(() => photos.length).toBeGreaterThan(2);
+  expect(photos.every((src) => src.startsWith("/fluid/v1/240/"))).toBe(true);
+});
+
+test("type previews are reversible, keep inputs alive and commit only on Enter without network calls", async ({
+  page,
+}) => {
+  const seen = requests(page);
+  await page.goto("/fluid");
+  const box = field(page);
+  await box.fill("Start with the Vaporw");
+  await box.press("ArrowDown");
+  await expect(page.locator(".fd-page")).toHaveAttribute("data-style", "vapor");
+  await expect(page.getByText("Preview · Enter to apply")).toBeVisible();
+  await box.press("Escape");
+  await expect(page.locator(".fd-page")).toHaveCount(0);
+  await send(page, "Add a hero; then add a guestbook");
+  const canvas = page.locator(".fd-page");
+  const previous = await canvas.getAttribute("data-style");
+  const message = section(page, "guestbook").getByLabel("Message", { exact: true });
+  await message.fill("I am still here");
+  await box.fill("Use the Bau");
+  await box.press("ArrowDown");
+  await expect(canvas).toHaveAttribute("data-style", "bauhaus");
+  await box.press("Escape");
+  await expect(canvas).toHaveAttribute("data-style", previous!);
+  await box.fill("Use the Junip");
+  await box.press("ArrowDown");
+  await expect(canvas).toHaveCSS("background-color", "rgb(17, 60, 60)");
+  await box.press("Tab");
+  await expect(box).toHaveValue("Use the Juniper palette");
+  await expect(canvas).not.toHaveCSS("background-color", "rgb(17, 60, 60)");
+  await box.fill("Make the hero layout monu");
+  await box.press("ArrowDown");
+  await expect(page.locator(".fd-hero")).toHaveAttribute("data-layout", "monument");
+  await box.press("Enter");
+  await expect(box).toHaveValue("");
+  await expect(page.locator(".fd-hero")).toHaveAttribute("data-layout", "monument");
+  await expect(message).toHaveValue("I am still here");
+  await button(page, "History").click();
+  await page.locator(".fluid-details").click();
+  await expect(page.locator(".fluid-prompts li")).toHaveText([
+    "Add a hero; then add a guestbook",
+    "Make the hero layout monument",
+  ]);
+  expect(seen).toHaveLength(0);
+});
+
+test("section controls edit copy by clicking, move and duplicate sections, and undo a removal locally", async ({
+  page,
+}) => {
+  const seen = requests(page);
+  await page.goto("/fluid");
+  await send(page, "Add a hero; then add a gallery; then add a guestbook");
+  const pick = async (id: string) => {
+    await button(page, "Pick a section").click();
+    await page.getByLabel("Choose a section").selectOption(id);
+    await expect(page.getByRole("group", { name: "Section actions" })).toBeVisible();
+  };
+  await pick("hero");
+  await expect(button(page, "Duplicate section")).toBeDisabled();
+  await section(page, "hero").getByRole("heading").click();
+  const modal = page.getByRole("dialog", { name: "Edit section text" });
+  await expect(modal.getByLabel("Title", { exact: true })).toBeFocused();
+  await modal.getByLabel("Title", { exact: true }).fill("The summer house");
+  await button(page, "Apply changes").click();
+  await expect(section(page, "hero").getByRole("heading")).toHaveText("The summer house");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await pick("gallery");
+  await accessible(page);
+  await button(page, "Move section up").click();
+  const ids = () =>
+    page
+      .locator(".fd-content > [data-id]")
+      .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-id")));
+  await expect.poll(ids).toEqual(["gallery", "hero", "guestbook"]);
+  await button(page, "Duplicate section").click();
+  await expect(section(page, "gallery-2")).toHaveAttribute("data-picked", "true");
+  await button(page, "Edit text").click();
+  await modal.getByLabel("Title", { exact: true }).fill("Another album");
+  await modal.locator("summary").first().click();
+  await modal.getByLabel("Item title").first().fill("Late afternoon");
+  await accessible(page);
+  await button(page, "Apply changes").click();
+  await expect(section(page, "gallery-2")).toContainText("Another album");
+  await expect(section(page, "gallery-2")).toContainText("Late afternoon");
+  await expect(section(page, "gallery")).not.toContainText("Another album");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await button(page, "Remove section").click();
+  await expect(section(page, "gallery-2")).toHaveCount(0);
+  await button(page, "Undo").click();
+  await expect(section(page, "gallery-2")).toContainText("Late afternoon");
+  await button(page, "History").click();
+  await expect(page.locator(".fluid-details")).toContainText("1 prompt · 6 actions");
+  expect(seen).toHaveLength(0);
+});
+
+test("change chips jump to a section and holding Undo compares without losing form state", async ({
+  page,
+}) => {
+  const seen = requests(page);
+  await page.goto("/fluid");
+  await send(page, "Add a hero; then add a FAQ");
+  await send(page, "Add a guestbook");
+  const changes = page.getByRole("group", { name: "Latest changes" });
+  await expect(changes).toBeVisible();
+  await changes.getByRole("button", { name: /Added guestbook/ }).click();
+  await expect(section(page, "guestbook")).toHaveAttribute("data-picked", "true");
+  const msg = section(page, "guestbook").getByLabel("Message", { exact: true });
+  await msg.fill("An unfinished note");
+  const undo = button(page, "Undo");
+  const box = await undo.boundingBox();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.mouse.down();
+  const before = page.locator(".fluid-compare");
+  await expect(before).toBeVisible();
+  await expect(before.locator("[data-id=hero]")).toBeVisible();
+  await expect(before.locator("[data-id=guestbook]")).toHaveCount(0);
+  await page.mouse.move(28, 28);
+  await page.mouse.up();
+  await expect(before).toHaveCount(0);
+  await expect(msg).toHaveValue("An unfinished note");
+  await send(page, "Change the headline to The first day");
+  await expect(changes).toContainText("Changed hero");
+  await undo.focus();
+  await page.keyboard.down("Space");
+  await expect(before.locator("[data-id=hero]")).not.toContainText("The first day");
+  await expect(before).toBeVisible();
+  await page.keyboard.up("Space");
+  await expect(before).toHaveCount(0);
+  await expect(section(page, "hero")).toContainText("The first day");
+  await undo.click();
+  await expect(section(page, "hero")).not.toContainText("The first day");
+  await expect(msg).toHaveValue("An unfinished note");
+  expect(seen).toEqual([]);
 });

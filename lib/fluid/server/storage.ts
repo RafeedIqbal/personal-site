@@ -29,6 +29,11 @@ export const initSQL = [
     PRIMARY KEY (visitor, day, request)
   ) WITHOUT ROWID`,
   "CREATE INDEX IF NOT EXISTS cleanup ON requests(day)",
+  "CREATE INDEX IF NOT EXISTS by_request ON requests(request)",
+  `CREATE TABLE IF NOT EXISTS edit_replies (
+    request TEXT PRIMARY KEY, at INTEGER NOT NULL, payload TEXT NOT NULL
+  ) WITHOUT ROWID`,
+  "CREATE INDEX IF NOT EXISTS reply_cleanup ON edit_replies(at)",
   `CREATE TABLE IF NOT EXISTS attempts (
     id TEXT PRIMARY KEY,
     provider TEXT NOT NULL,
@@ -56,6 +61,7 @@ export const initSQL = [
 export type Metrics = { used: number; count: number; successes: number; time: number; cost: number };
 type Budget = { limit: number; cycle: string };
 const billion = 1_000_000_000;
+const replayWindow = 5 * 60 * 1000;
 export function budget(provider: Provider, at: number): Budget {
   const date = new Date(at);
   // Each monthly cycle follows its grant anniversary, including the initial prorated OpenAI grant.
@@ -82,23 +88,30 @@ export class Store {
     this.day = new Date(now).toISOString().slice(0, 10);
   }
 
-  async reserve(visitor: string, request: string, direct = false) {
+  async reserve(visitor: string, request: string, direct = false, recoverable = false) {
     const day = this.day + (direct ? "/direct" : "");
-    // One conditional write. Concurrent requests cannot both claim the final spot.
+    // One conditional write. A first response can be lost along with the
+    // browser's first session cookie, so also check the random request ID.
     const row = await this.db
       .prepare(
         `INSERT OR IGNORE INTO requests(visitor, day, request, at)
-      SELECT ?1, ?2, ?3, ?4 WHERE ?6=1 OR (
+      SELECT ?1, ?2, ?3, ?4 WHERE NOT EXISTS (SELECT 1 FROM requests WHERE request=?3)
+      AND (?6=1 OR (
         SELECT count(*) FROM requests WHERE visitor=?1 AND day=?2 AND (accepted=1 OR at>?5)
-      ) < 25 RETURNING request`,
+      ) < 25) RETURNING request`,
       )
       .bind(visitor, day, request, this.now, this.now - 120000, Number(direct))
       .first();
-    if (row) return;
+    if (row) return "reserved";
     const duplicate = await this.db
-      .prepare("SELECT 1 FROM requests WHERE visitor=? AND day=? AND request=?")
-      .bind(visitor, day, request)
-      .first();
+      .prepare("SELECT accepted,at FROM requests WHERE request=?")
+      .bind(request)
+      .first<{ accepted: number; at: number }>();
+    if (duplicate && recoverable) {
+      if (duplicate.accepted) return "recover";
+      if (duplicate.at > this.now - 120000)
+        throw new FluidError("That edit is still in progress. Wait a moment and retry the same prompt.", 425);
+    }
     if (duplicate)
       throw new FluidError(
         "This edit has already been submitted. Check the open design before trying again.",
@@ -108,6 +121,26 @@ export class Store {
       "You’ve used today’s 25 AI prompts. Try again after midnight UTC. Direct edits, history and sharing are still available.",
       429,
     );
+  }
+  async remember(request: string, payload: string) {
+    await this.pruneReplies();
+    await this.db
+      .prepare("INSERT INTO edit_replies(request,at,payload) VALUES(?,?,?)")
+      .bind(request, this.now, payload)
+      .run();
+  }
+  async recall(request: string) {
+    const row = await this.db
+      .prepare("SELECT payload FROM edit_replies WHERE request=? AND at>?")
+      .bind(request, this.now - replayWindow)
+      .first<{ payload: string }>();
+    return row?.payload;
+  }
+  private async pruneReplies() {
+    await this.db
+      .prepare("DELETE FROM edit_replies WHERE at<=?")
+      .bind(this.now - replayWindow)
+      .run();
   }
   async finish(visitor: string, request: string, ok: boolean, direct = false) {
     const sql = ok ? "UPDATE requests SET accepted=1" : "DELETE FROM requests";
@@ -224,6 +257,7 @@ export class Store {
     if (!row) throw new FluidError("The delete key for this link is missing or incorrect.", 403);
   }
   async cleanup() {
+    await this.pruneReplies();
     // Preserve the cost reservation when a terminated request has no receipt.
     await this.db
       .prepare("UPDATE attempts SET ok=0 WHERE ok IS NULL AND at<?")

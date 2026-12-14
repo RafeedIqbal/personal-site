@@ -1,41 +1,67 @@
 import { useRef, useState } from "react";
-import {
-  ArrowUpLeft,
-  ChartColumn,
-  GalleryHorizontal,
-  Image as Photo,
-  Shapes,
-  ShoppingBag,
-  Users,
-  Type,
-  Wrench,
-  Search,
-  Layers,
-  X,
-} from "lucide-react";
+import { ArrowUpLeft, GalleryHorizontal, Search, X } from "lucide-react";
 import { kinds, single, styles, type Design, type Kind } from "@/lib/fluid/design";
 import { elements, isExtra } from "@/lib/fluid/elements";
-import { direction, heroLayouts, originalPalettes, styleNames } from "@/lib/fluid/directions";
+import { termsFor } from "@/lib/fluid/aliases";
+import { direction, exampleCommand, heroLayouts, styleNames } from "@/lib/fluid/directions";
 import { palettes } from "@/lib/fluid/palettes";
 import { addCommand, labelFor } from "@/lib/fluid/suggestions";
 import { assetIds, images } from "@/lib/fluid/images";
 import { imagePlaces, imageLabel } from "@/lib/fluid/pictures";
+import { sites } from "@/lib/fluid/examples";
 import { starters } from "@/lib/fluid/starters";
-import { faces, visible } from "./theme";
 import Dialog from "./Dialog";
 import { Picture } from "./Collections";
 
 const groups = {
-  visual: [Photo, "Art & imagery"],
-  shop: [ShoppingBag, "Shop & events"],
-  people: [Users, "People & teams"],
-  charts: [ChartColumn, "Data"],
-  tools: [Wrench, "Tools"],
-  play: [Shapes, "Interactive"],
-  print: [Type, "Editorial"],
-} as const;
-const iconFor = (k: Kind) =>
-  isExtra(k) ? groups[elements[k].group] : ([Layers, "Page essentials"] as const);
+  base: "Page essentials",
+  music: "Music & audio",
+  visual: "Art & imagery",
+  shop: "Shop & events",
+  people: "People & teams",
+  charts: "Data",
+  tools: "Tools",
+  play: "Interactive",
+  print: "Editorial",
+};
+
+const categories: Partial<Record<Kind, keyof typeof groups>> = {
+  playlist: "music",
+  sequencer: "music",
+  piano: "music",
+  quote: "print",
+  article: "print",
+  timeline: "print",
+  gallery: "visual",
+  image: "visual",
+  dashboard: "charts",
+  table: "charts",
+  stats: "charts",
+  schedule: "shop",
+  pricing: "shop",
+  tasks: "tools",
+  calculator: "tools",
+  countdown: "tools",
+  poll: "play",
+  guestbook: "play",
+};
+
+// The position follows the full catalog, even when a search or an existing
+// singleton hides a card. See scripts/fluid-previews.mts.
+function sample(set: "elements" | "themes" | "covers", index: number) {
+  const sheet = Math.floor(index / 12);
+  const row = Math.floor((index % 12) / 4);
+  return (
+    <span
+      className="fluid-example"
+      data-preview={set}
+      style={{
+        backgroundImage: "url(/fluid/previews/" + set + "-" + sheet + ".webp)",
+        backgroundPosition: (index % 4) * (100 / 3) + "% " + row * 50 + "%",
+      }}
+    />
+  );
+}
 
 type Entry = { name: string; prompt: string; search?: string; preview: React.ReactNode; detail?: string };
 type Category = "Ideas" | "Elements" | "Themes" | "Colors" | "Covers" | "Images";
@@ -54,7 +80,7 @@ function library(
           name,
           search: [tags, alt, src.endsWith("svg") ? "illustration artwork" : "photograph"].join(" "),
           prompt: place.prompt(key),
-          preview: <Picture image={key} />,
+          preview: <Picture thumbnail image={key} />,
           detail: alt,
         };
       });
@@ -62,21 +88,21 @@ function library(
       return starters.map(([name, image, prompt]) => ({
         name,
         prompt,
-        preview: <Picture image={image} />,
+        preview: <Picture thumbnail image={image} />,
         detail: prompt,
       }));
     case "Elements":
       return kinds
         .filter((k) => !single.has(k) || !design?.parts.some((p) => p.kind === k))
         .map((k) => {
-          const [Icon, group] = iconFor(k);
+          const group = groups[categories[k] ?? (isExtra(k) ? elements[k].group : "base")];
           const label = labelFor(k);
           return {
             name: label[0].toUpperCase() + label.slice(1),
             prompt: addCommand(k),
             detail: group,
-            search: isExtra(k) ? elements[k].aliases.join(" ") : k,
-            preview: <Icon size={19} aria-hidden />,
+            search: termsFor(k).join(" "),
+            preview: sample("elements", kinds.indexOf(k)),
           };
         });
     case "Themes":
@@ -84,25 +110,17 @@ function library(
         .filter((k) => k !== design?.theme.style)
         .map((k) => {
           const look = direction(k);
-          const [paper, ink, accent, font] =
-            look?.palette ?? originalPalettes[k as keyof typeof originalPalettes];
           const name = styleNames[k];
-          const prompt = design
-            ? "Use the " + name + " theme"
-            : "Build a personal homepage using the " + name + " theme";
+          const [example, , summary, ...components] = sites[k];
+          const prompt = design ? "Use the " + name + " theme" : exampleCommand(k);
           return {
             name,
             prompt,
-            search: k + " " + (look?.description ?? ""),
-            preview: (
-              <div
-                className="fluid-theme-type"
-                style={{ background: paper, color: visible(paper, ink), fontFamily: faces[font] }}
-              >
-                Aa
-                <span style={{ background: accent }} />
-              </div>
-            ),
+            detail: design ? undefined : example,
+            search: [k, look?.description, !design && [summary, ...components.map(labelFor)].join(" ")]
+              .filter(Boolean)
+              .join(" "),
+            preview: sample("themes", styles.indexOf(k)),
           };
         });
     case "Colors":
@@ -126,12 +144,7 @@ function library(
         .map((k) => ({
           name: k === "splitband" ? "Split band" : k[0].toUpperCase() + k.slice(1),
           prompt: "Make the hero layout " + k,
-          preview: (
-            <div className="fluid-cover-glyph" data-cover={k}>
-              <i />
-              <b />
-            </div>
-          ),
+          preview: sample("covers", heroLayouts.indexOf(k)),
         }));
   }
 }
@@ -140,6 +153,7 @@ type Props = { design: Design | null; target: string; close: () => void; choose:
 export default function Explore({ design, target, close, choose }: Props) {
   const [section, setSection] = useState<Category>(design ? "Elements" : "Ideas");
   const [query, setQuery] = useState("");
+  const [group, setGroup] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const tabs: Category[] = design ? ["Elements", "Themes", "Colors"] : ["Ideas", "Elements", "Themes"];
   if (design?.parts.some((p) => p.kind === "hero")) tabs.push("Covers");
@@ -147,7 +161,9 @@ export default function Explore({ design, target, close, choose }: Props) {
   if (places.length) tabs.push("Images");
   const [imageTarget, setImageTarget] = useState(target);
   const place = places.find((entry) => entry.id === imageTarget) ?? places[0];
-  const entries = library(section, design, place);
+  const entries = library(section, design, place).filter(
+    (entry) => section !== "Elements" || !group || entry.detail === group,
+  );
   const found = entries.filter((entry) => {
     const text = [entry.name, entry.prompt, entry.search, entry.detail].join(" ").toLowerCase();
     return query
@@ -160,7 +176,11 @@ export default function Explore({ design, target, close, choose }: Props) {
   return (
     <Dialog className="fluid-explore fluid-modal" name="Explore Fluid" onClose={close}>
       <h2>Explore Fluid</h2>
-      <p>Pick a prompt, then make it your own before sending.</p>
+      <p>
+        {section === "Themes" && !design
+          ? "Send an example as shown for free, or edit its prompt to create a new site."
+          : "Pick a prompt, then make it your own before sending."}
+      </p>
       <div className="fluid-explore-tabs" role="group" aria-label="Browse by category">
         {tabs.map((tab) => (
           <button
@@ -170,6 +190,7 @@ export default function Explore({ design, target, close, choose }: Props) {
             aria-controls={id}
             onClick={() => {
               setSection(tab);
+              setGroup("");
               setQuery("");
               list.current?.scrollTo(0, 0);
             }}
@@ -190,37 +211,62 @@ export default function Explore({ design, target, close, choose }: Props) {
           </select>
         </label>
       )}
-      <div className="fluid-explore-search">
-        <Search size={17} aria-hidden />
-        <input
-          type="search"
-          aria-label={"Search " + section.toLowerCase()}
-          placeholder={`Search ${entries.length} ${section.toLowerCase()}`}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            list.current?.scrollTo(0, 0);
-          }}
-          onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing) return;
-            if (e.key === "Enter" && found.length === 1) {
-              e.preventDefault();
-              choose(found[0].prompt);
+      <div className="fluid-explore-filters">
+        <div className="fluid-explore-search">
+          <Search size={17} aria-hidden />
+          <input
+            type="search"
+            data-initial-focus
+            aria-label={"Search " + section.toLowerCase()}
+            placeholder={
+              section === "Elements"
+                ? `Search ${entries.length}`
+                : `Search ${entries.length} ${section.toLowerCase()}`
             }
-            if (e.key === "ArrowDown") {
-              e.preventDefault();
-              list.current?.querySelector("button")?.focus();
-            }
-          }}
-        />
-        {query && (
-          <button aria-label="Clear search" onClick={() => setQuery("")}>
-            <X size={16} />
-          </button>
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              list.current?.scrollTo(0, 0);
+            }}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === "Enter" && found.length === 1) {
+                e.preventDefault();
+                choose(found[0].prompt);
+              }
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                list.current?.querySelector("button")?.focus();
+              }
+            }}
+          />
+          {query && (
+            <button aria-label="Clear search" onClick={() => setQuery("")}>
+              <X size={16} />
+            </button>
+          )}
+          <span aria-live="polite" className="sr-only">
+            {found.length} {section.toLowerCase()}
+          </span>
+        </div>
+        {section === "Elements" && (
+          <select
+            aria-label="Filter elements by group"
+            aria-controls={id}
+            value={group}
+            onChange={(e) => {
+              setGroup(e.target.value);
+              list.current?.scrollTo(0, 0);
+            }}
+          >
+            <option value="">All</option>
+            {Object.values(groups).map((label) => (
+              <option key={label} value={label}>
+                {label === "Page essentials" ? "Essentials" : label.split(" & ")[0]}
+              </option>
+            ))}
+          </select>
         )}
-        <span aria-live="polite" className="sr-only">
-          {found.length} {section.toLowerCase()}
-        </span>
       </div>
       <div id={id} className="fluid-browser" data-category={section} ref={list}>
         {found.map(({ name, prompt, preview, detail }, index) => (
@@ -246,7 +292,13 @@ export default function Explore({ design, target, close, choose }: Props) {
           <div className="fluid-no-matches">
             <GalleryHorizontal size={32} aria-hidden />
             <b>No matching {section.toLowerCase()}</b>
-            <button className="fluid-action" onClick={() => setQuery("")}>
+            <button
+              className="fluid-action"
+              onClick={() => {
+                setQuery("");
+                setGroup("");
+              }}
+            >
               Show all
             </button>
           </div>

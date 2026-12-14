@@ -5,7 +5,20 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { ChevronDown, LoaderCircle, PenLine } from "lucide-react";
 import PromptTools from "./PromptTools";
 import dynamic from "next/dynamic";
-import { MAX_PROMPT, readDesign, seedPattern, type Design, type Edit, type Theme } from "@/lib/fluid/design";
+import { editSection, type Arrangement } from "@/lib/fluid/sections";
+import { Compare } from "./Compare";
+import { changesBetween, type Change } from "./Changes";
+import SectionTools from "./SectionTools";
+import { usePreview } from "./usePreview";
+import {
+  FluidError,
+  MAX_PROMPT,
+  readDesign,
+  seedPattern,
+  type Design,
+  type Edit,
+  type Theme,
+} from "@/lib/fluid/design";
 import { suggestions } from "@/lib/fluid/suggestions";
 import Completions from "./Completions";
 import { styleNames } from "@/lib/fluid/directions";
@@ -25,8 +38,18 @@ import {
 import Canvas from "./Canvas";
 import Dialog from "./Dialog";
 import { History, Share as ShareDialog } from "./Library";
-import { Conflict, fetchSeed, loadDraft, post, saveDraft, ServiceError, type Draft } from "./history";
+import {
+  Conflict,
+  fetchSeed,
+  loadDraft,
+  post,
+  randomHex,
+  saveDraft,
+  ServiceError,
+  type Draft,
+} from "./history";
 
+const EditCopy = dynamic(() => import("./EditCopy"), { ssr: false });
 const Explore = dynamic(() => import("./Explore"), { ssr: false });
 
 type Loading = "loading" | "missing" | "offline" | "ready" | "unsupported" | "busy" | "outage";
@@ -46,18 +69,23 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
   const [attempt, setAttempt] = useState(0);
   const [instance, setInstance] = useState(0);
   const [savedRevision, setSavedRevision] = useState(0);
-  const [modal, setModal] = useState<"history" | "share" | "unsaved" | "explore" | "usage" | null>(null);
+  const [modal, setModal] = useState<"history" | "share" | "unsaved" | "explore" | "usage" | "copy" | null>(
+    null,
+  );
   const [pending, setPending] = useState<Draft | null>(null);
   const [collapsed, setCollapsed] = useState(shared);
   const [device, setDevice] = useState<Device>("auto");
   const [picking, setPicking] = useState(false);
+  const [copyTarget, setCopyTarget] = useState<"title" | "text" | number>("title");
   const [picked, setPicked] = useState<string | null>(null);
+  const [comparing, setComparing] = useState(false);
+  const [changes, setChanges] = useState<Change[]>([]);
   const [timeline, setTimeline] = useState(emptyTimeline);
   const [looks, setLooks] = useState<Theme[]>([]);
   const [error, setError] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const orphaned = useRef<MeasuredCall[]>([]);
-  const retry = useRef<{ input: string; id: string } | null>(null);
+  const retry = useRef<{ input: string; id: string; recovery: string } | null>(null);
   const [text, setText] = useState("");
   const [suggesting, setSuggesting] = useState(false);
   const [cursor, setCursor] = useState(-1);
@@ -75,14 +103,18 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
   const busy = phase !== "idle";
   const saved = !draft || savedRevision === draft.revision;
   const target = picked ?? draft?.focus ?? "";
+  const selected = design?.parts.find((p) => p.id === picked);
   const options =
     suggesting && !busy && !collapsed && !modal && !picking ? suggestions(text, design, target) : [];
   const showing = options.length > 0;
+  const previewDesign = usePreview(options[cursor], design, target);
+  const rendered = previewDesign ?? design;
   function dismiss() {
     setSuggesting(false);
     setCursor(-1);
   }
   function clearNotice() {
+    setChanges([]);
     setReceipt(null);
     setMessage("");
     setError(false);
@@ -276,7 +308,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
   function report(e: unknown) {
     setStale(e instanceof Conflict);
     setMessage(
-      e instanceof ServiceError || e instanceof Conflict
+      e instanceof ServiceError || e instanceof Conflict || e instanceof FluidError
         ? e.message
         : "Couldn’t finish that edit. Check your connection and try again.",
     );
@@ -289,11 +321,11 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
   async function commit(
     step: Step,
     usage: Receipt | null,
-    action: "edit" | "look" | "undo" | "redo",
+    action: "edit" | "look" | "undo" | "redo" | "section",
     note = "",
     alternatives?: Theme[],
   ) {
-    const next = recordChange(draft, step, usage);
+    const next = recordChange(draft, step, usage, action);
     const before = design ? { design, focus: target || "page", description: step.description } : null;
     const past = timeline.past,
       future = timeline.future;
@@ -317,10 +349,11 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
         const valid = alternatives.slice(0, 2).filter((theme) => readDesign({ ...step.design, theme }));
         setLooks([step.design.theme, ...valid]);
       }
+      setChanges(design ? changesBetween(design, step.design, step.focus) : []);
       setDraft(next);
       if (seed) leaveSeed();
       setStale(false);
-      setPicked(null);
+      setPicked(action === "section" ? step.focus : null);
       setPicking(false);
       setReceipt(usage);
       setMessage(note || (seed ? "You’re now editing your own copy." : ""));
@@ -330,8 +363,8 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     });
     requestAnimationFrame(() => revealEdit(root.current, step));
   }
-  async function local(step: Step, action: "look" | "undo" | "redo") {
-    if (!draft || busy || controller.current) return;
+  async function local(step: Step, action: "look" | "undo" | "redo" | "section") {
+    if ((!draft && !(seed && action === "section")) || busy || controller.current) return;
     dismiss();
     clearNotice();
     try {
@@ -341,6 +374,31 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     } finally {
       setPhase("idle");
     }
+  }
+  function arrange(action: Arrangement) {
+    if (!design || !selected) return;
+    try {
+      const result = editSection(design, selected.id, action);
+      const verb = action === "remove" ? "Removed" : action === "duplicate" ? "Duplicated" : "Moved";
+      const direction = action === "up" || action === "down" ? " " + action : "";
+      void local({ ...result, description: verb + " “" + selected.title + "”" + direction }, "section");
+    } catch (error) {
+      report(error);
+    }
+  }
+  function openCopy(id: string, node?: Element) {
+    const part = design?.parts.find((p) => p.id === id);
+    if (!part || busy || collapsed || picking || modal || showing) return;
+    const value = node?.textContent?.trim();
+    const row = part.items.findIndex(
+      (item) => value && [item.title, item.text, item.tag, item.meta].includes(value),
+    );
+    const body = value && part.text?.includes(value);
+    setCopyTarget(row >= 0 ? row : body ? "text" : "title");
+    setPicked(id);
+    clearNotice();
+    dismiss();
+    setModal("copy");
   }
   function travel(redo: boolean) {
     const step = (redo ? timeline.future : timeline.past).at(-1);
@@ -363,16 +421,18 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
         "look",
       );
   }
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const prompt = text.trim();
+  async function submit(event?: FormEvent, selected?: string) {
+    event?.preventDefault();
+    const prompt = (selected ?? text).trim();
     if (busy || !prompt || controller.current) return;
+    if (selected) setText(selected);
     dismiss();
     setPicking(false);
     const abort = new AbortController();
     controller.current = abort;
     clearNotice();
     warmCommand(prompt);
+    const loadLocal = import("./quick").catch(() => null);
     setPhase("generating");
     let timeout: ReturnType<typeof setTimeout> | undefined;
     let timedOut = false;
@@ -384,16 +444,21 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
       }
       abort.signal.throwIfAborted();
       const input = JSON.stringify([draft?.id ?? seed?.id, draft?.revision, target, prompt]);
-      if (retry.current?.input !== input) retry.current = { input, id: crypto.randomUUID() };
+      if (retry.current?.input !== input)
+        retry.current = { input, id: crypto.randomUUID(), recovery: randomHex(32) };
       timeout = setTimeout(() => {
         timedOut = true;
         abort.abort();
       }, 60000);
-      const result = await post<Edit & EditUsage & { looks?: Theme[] }>(
-        "/edit",
-        { prompt, id: retry.current.id, design, focus: target },
-        abort.signal,
-      );
+      const engine = await loadLocal;
+      abort.signal.throwIfAborted();
+      const result =
+        engine?.tryLocal(prompt, design, target, retry.current.id) ??
+        (await post<Edit & EditUsage & { looks?: Theme[] }>(
+          "/edit",
+          { prompt, id: retry.current.id, recovery: retry.current.recovery, design, focus: target },
+          abort.signal,
+        ));
       clearTimeout(timeout);
       abort.signal.throwIfAborted();
       retry.current = null;
@@ -417,7 +482,8 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
         return;
       }
       if (abort.signal.aborted) return;
-      if (e instanceof ServiceError) retry.current = null;
+      if (e instanceof ServiceError && (e.usage || (e.status < 500 && e.status !== 425)))
+        retry.current = null;
       const failed = usage ?? (e instanceof ServiceError ? e.usage : undefined);
       if (failed) {
         orphaned.current.push(...failed.calls.map((call) => ({ ...call, ok: false })));
@@ -490,6 +556,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     <main
       className="fluid-editor"
       data-blank={!design}
+      data-previewing={!!previewDesign}
       data-device={device}
       data-picking={picking}
       ref={root}
@@ -516,23 +583,35 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
         }
       }}
     >
-      {design && (
+      {rendered && (
         <div
+          inert={!!previewDesign}
           className="fluid-stage"
           onPointerDownCapture={(e) => {
             if (picking && e.pointerType === "mouse") e.preventDefault();
           }}
           onClickCapture={(e) => {
-            if (!picking) return;
+            const node = (e.target as Element).closest("h1,h2,h3,p,figcaption,blockquote");
+            if (!picking) {
+              if (!node || node.closest("a,button,summary,form,dialog,[role=button]")) return;
+              const section = node.closest<HTMLElement>("[data-id]")?.dataset.id;
+              if (section && (section === picked || e.detail === 2)) openCopy(section, node);
+              return;
+            }
             e.preventDefault();
             e.stopPropagation();
             const id = (e.target as Element).closest<HTMLElement>("[data-id]")?.dataset.id;
             if (id) pick(id);
           }}
         >
-          <Canvas key={instance} design={design} />
+          <Canvas
+            key={instance}
+            design={rendered}
+            selected={collapsed || showing || picking ? undefined : selected?.id}
+          />
         </div>
       )}
+      {comparing && timeline.past.length > 0 && <Compare design={timeline.past.at(-1)!.design} />}
       <div ref={dock} className="fluid-dock" data-floating={!!design} data-collapsed={collapsed}>
         <Notice
           phase={phase}
@@ -542,6 +621,11 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
           message={message}
           receipt={receipt}
           saved={saved}
+          changes={changes}
+          go={(id) => {
+            pick(id);
+            if (id === "page") window.scrollTo({ top: 0, behavior: "instant" });
+          }}
           dismiss={clearNotice}
           retry={retrySave}
           info={() => setModal("usage")}
@@ -562,7 +646,17 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
           </button>
         ) : (
           <>
-            {showing && <Completions items={options} current={cursor} accept={complete} />}
+            {showing && (
+              <Completions items={options} current={cursor} accept={complete} previewing={!!previewDesign} />
+            )}
+            {design && selected && !showing && !picking && !busy && (
+              <SectionTools
+                design={design}
+                part={selected}
+                change={arrange}
+                editText={() => openCopy(selected.id)}
+              />
+            )}
             {design && !showing && (
               <Inspector
                 design={design}
@@ -576,6 +670,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
                 device={device}
                 setDevice={setDevice}
                 timeline={timeline}
+                peek={setComparing}
                 travel={travel}
                 looks={looks}
                 choose={choose}
@@ -627,6 +722,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
                 }}
                 onChange={(e) => {
                   const el = e.currentTarget;
+                  if (!text && el.value) void import("./quick").catch(() => {});
                   clearNotice();
                   if (picking) setPicking(false);
                   if (!composing.current && el.value === "/" && !text) {
@@ -660,7 +756,8 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
                     }
                     if (e.key === "Tab" || (e.key === "Enter" && cursor >= 0)) {
                       e.preventDefault();
-                      complete(Math.max(cursor, 0));
+                      if (e.key === "Enter" && previewDesign) void submit(undefined, options[cursor].text);
+                      else complete(Math.max(cursor, 0));
                       return;
                     }
                     if (e.key === "Escape") {
@@ -705,6 +802,18 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
           </>
         )}
       </div>
+      {modal === "copy" && selected && design && (
+        <EditCopy
+          design={design}
+          part={selected}
+          target={copyTarget}
+          close={() => setModal(null)}
+          apply={(result) => {
+            setModal(null);
+            void local({ ...result, description: "Edited text in “" + selected.title + "”" }, "section");
+          }}
+        />
+      )}
       {modal === "explore" && (
         <Explore
           design={design}

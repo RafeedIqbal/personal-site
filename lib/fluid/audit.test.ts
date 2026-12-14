@@ -257,7 +257,12 @@ test("cart and plan amounts keep prefix and suffix currencies without converting
 });
 test("contrast holds on inverse buttons, field edges and captions for every theme with custom overrides", () => {
   for (const style of styles)
-    for (const p of [undefined, ...palettes]) {
+    for (const p of [
+      undefined,
+      ...palettes,
+      { colors: ["#777777", "#787878", "#777777"] },
+      { colors: ["#757575", "#121212", "#888888"] },
+    ]) {
       const { background, ink } = readableTheme({ style, background: p?.colors[0], ink: p?.colors[1] });
       const surface = surfaceColors(
         background,
@@ -266,8 +271,11 @@ test("contrast holds on inverse buttons, field edges and captions for every them
           direction(style)?.palette[2] ??
           originalPalettes[style as keyof typeof originalPalettes][2],
       );
-      assert.ok(contrast(surface["--muted"], background) >= 4.5);
-      assert.ok(contrast(surface["--field"], background) >= 3);
+      for (const bg of [background, surface["--soft"], surface["--wash"]]) {
+        for (const fg of [ink, surface["--muted"], surface["--strong"]])
+          assert.ok(contrast(fg, bg) >= 4.5, [style, fg, bg].join(" "));
+        assert.ok(contrast(surface["--field"], bg) >= 3);
+      }
       assert.ok(contrast(surface["--accent-inv"], ink) >= 3);
       assert.ok(contrast(surface["--accent-inv"], surface["--on-accent-inv"]) >= 4.5);
     }

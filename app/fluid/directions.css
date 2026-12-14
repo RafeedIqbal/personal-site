@@ -6,7 +6,7 @@
 .fd-page[data-treatment] .fd-intro h1 {
   font-size: clamp(36px, var(--local-size, 6.1cqw), 114px);
 }
-.fd-page[data-display="script"] :is(h1, h2, h3, .fd-brand, .fx-masthead strong) {
+.fd-page[data-display="script"] :is(h1, h2, h3, .fd-brand) {
   font-weight: 400;
   line-height: 1.42;
   letter-spacing: 0;
@@ -304,6 +304,6 @@
     [data-display="script"],
     [data-display="rounded"]
   )
-  :is(h1, h2, h3, .fd-brand, .fx-masthead strong) {
+  :is(h1, h2, h3, .fd-brand) {
   font-synthesis-weight: none;
 }

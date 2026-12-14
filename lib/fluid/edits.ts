@@ -1,7 +1,6 @@
 import { insert, music, start, target } from "./catalog.ts";
 import {
   FluidError,
-  kinds,
   styles,
   validateEdit,
   type Design,
@@ -12,9 +11,11 @@ import {
   type Style,
 } from "./design.ts";
 import { starterStyle } from "./alignment.ts";
+import { fromExample } from "./showcase.ts";
 import { direction, styleNames, heroLayouts, patterns } from "./directions.ts";
 import { applyPalette, palettes, nextPalette } from "./palettes.ts";
-import { elements, extraKinds } from "./elements.ts";
+import { aliases } from "./aliases.ts";
+import { editSection } from "./sections.ts";
 import { imagePlaces, imageLabel } from "./pictures.ts";
 import { assetIds, images, type ImageId } from "./images.ts";
 
@@ -80,81 +81,10 @@ export const colorNames: Record<string, string> = {
   midnight: "#0d1532",
   indianred: "#cd5c5c",
 };
-const aliases = new Map<string, Kind>(
-  Object.entries<Kind>({
-    "nav bar": "navbar",
-    "navigation bar": "navbar",
-    nav: "navbar",
-    header: "navbar",
-    menu: "navbar",
-    navigation: "navbar",
-    "side bar": "sidebar",
-    "side panel": "sidebar",
-    "side menu": "sidebar",
-    "guest book": "guestbook",
-    wall: "guestbook",
-    "photo gallery": "gallery",
-    "image gallery": "gallery",
-    carousel: "gallery",
-    slider: "gallery",
-    photos: "gallery",
-    photoset: "gallery",
-    "hero section": "hero",
-    intro: "hero",
-    banner: "hero",
-    about: "article",
-    bio: "article",
-    paragraph: "article",
-    text: "article",
-    "contact form": "form",
-    contact: "form",
-    newsletter: "form",
-    "signup form": "form",
-    "booking form": "form",
-    "pricing table": "pricing",
-    "pricing plans": "pricing",
-    prices: "pricing",
-    events: "schedule",
-    "event schedule": "schedule",
-    "event calendar": "schedule",
-    chart: "dashboard",
-    statistics: "stats",
-    "to do list": "tasks",
-    todo: "tasks",
-    "task list": "tasks",
-    checklist: "tasks",
-    "music player": "playlist",
-    player: "playlist",
-    mixtape: "playlist",
-    reviews: "cards",
-    projects: "cards",
-    card: "cards",
-    "project cards": "cards",
-    grid: "cards",
-    recipes: "cards",
-    "faq section": "faq",
-    accordion: "faq",
-    questions: "faq",
-    "countdown timer": "countdown",
-    photo: "image",
-    picture: "image",
-    "announcement bar": "ticker",
-    marquee: "ticker",
-    survey: "poll",
-    sections: "links",
-  }),
-);
-for (const key of extraKinds) {
-  const { label, aliases: names } = elements[key];
-  for (const name of [label, ...names]) aliases.set(name.toLowerCase(), key);
-}
-aliases.set("section links", "links");
-for (const kind of kinds) aliases.set(kind, kind);
-
-const expression = new RegExp(
-  "\\b(" + [...aliases.keys()].sort((a, b) => b.length - a.length).join("|") + ")\\b",
-  "g",
-);
+// JavaScript's ASCII word boundary misses names ending in accents, like “résumé”.
+const tokenChar = "[\\p{L}\\p{M}\\p{N}_]";
+const names = [...aliases.keys()].sort((a, b) => b.length - a.length).join("|");
+const expression = new RegExp("(?<!" + tokenChar + ")(" + names + ")(?!" + tokenChar + ")", "gu");
 
 export function mentions(input: string) {
   return [...input.toLowerCase().matchAll(expression)].map((match) => ({
@@ -322,6 +252,12 @@ export function configure(part: Part, s: string) {
 // Only parse edits whose meaning we can establish. Leave creative copy, combined
 // briefs and new subjects to the structured model, including initial site creation.
 export function directEdit(input: string, prior: Design | null, focus = ""): Edit | null {
+  const starter = !prior && fromExample(input.trim());
+  if (starter) {
+    if (!starter.change) return validateEdit(starter.design, "page");
+    const changed = directEdit(starter.change, starter.design, "page");
+    return changed && { ...changed, focus: "page" };
+  }
   // A sequence is atomic. If any step needs the planner send it the whole brief,
   // without a partial local edit. Leave quoted copy and names intact.
   if (!/["“”]|\b(?:rename|name|title|call)\b/i.test(input)) {
@@ -373,6 +309,107 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
     return validateEdit(design, id, note, prior);
   };
   if (!s) throw new FluidError("Describe a website or an edit first.");
+  if (prior) {
+    const position = /^move (?:the |my )?(.+?) (?:to the )?(up|down|top|bottom)$/.exec(s);
+    const duplicate = /^(?:copy|clone|duplicate|make a copy of) (?:the |my )?(.+)$/.exec(s);
+    const relative = /^(?:move |put )(?:the |my )?(.+?) (before|after|below|above) (?:the |my )?(.+)$/.exec(
+      s,
+    );
+    const selected = target(design, focus);
+    const resolve = (name: string) => {
+      if (/^(?:it|this|that|(?:this |selected )?section)$/.test(name)) return selected;
+      const kind = aliases.get(name) ?? aliases.get(name.replace(/ section$/, ""));
+      if (kind) return pick(design, kind, focus);
+      const exact = design.parts.filter((p) => p.title.toLowerCase() === name);
+      if (exact.length === 1) return exact[0];
+    };
+    if (position || duplicate) {
+      const part = resolve((position ?? duplicate)![1]);
+      if (part)
+        return editSection(
+          prior,
+          part.id,
+          position ? (position[2] as "up" | "down" | "top" | "bottom") : "duplicate",
+        );
+    }
+    if (relative) {
+      const moved = resolve(relative[1]),
+        anchor = resolve(relative[3]);
+      if (
+        moved &&
+        anchor &&
+        moved !== anchor &&
+        ![moved, anchor].some((p) => p.kind === "sidebar" || p.kind === "navbar")
+      ) {
+        design.parts.splice(design.parts.indexOf(moved), 1);
+        const offset = /below|after/.test(relative[2]) ? 1 : 0;
+        design.parts.splice(design.parts.indexOf(anchor) + offset, 0, moved);
+        return done(moved.id);
+      }
+    }
+    if (selected && /^(?:remove|delete) (?:this|it|this section|the selected section)$/.test(s))
+      return editSection(prior, selected.id, "remove");
+    // Use the original string, preserving the visitor's punctuation and case.
+    const content =
+      /^(?:please )?(?:change|set|rename|update|replace) (?:the |my )?(?:(.+?) )?(headline|heading|title|subtitle|subheading|description|body text|text|label) (?:to|with) ([\s\S]+)$/i.exec(
+        input.trim(),
+      );
+    if (content) {
+      const [, subject, property, copy] = content;
+      const key = property.toLowerCase();
+      const destination = subject
+        ? resolve(subject.toLowerCase())
+        : /headline|subtitle|subheading/.test(key)
+          ? (pick(design, "hero") ?? selected ?? pick(design, "masthead"))
+          : (selected ?? pick(design, "hero"));
+      const value = copy.replace(/^["“‘']([\s\S]+)["”’']\.?$/, "$1").trim();
+      const ambiguous =
+        copy === value &&
+        (/\b(?:then|and (?:add|change|move|set|make|put|use|remove|edit|center|align))\b/i.test(copy) ||
+          /^(?:\d+\s*px|larger|smaller|bold|italic|bigger|uppercase|lowercase|center|right|left)$/i.test(
+            copy,
+          ) ||
+          copy.toLowerCase().match(namedColor)?.includes(copy.toLowerCase()));
+      if (destination && !ambiguous) {
+        const field =
+          /^(?:title|heading|headline)$/.test(key) || (destination.kind === "button" && key === "text")
+            ? "title"
+            : key === "label"
+              ? "label"
+              : "text";
+        if (value.length > (field === "title" ? 90 : field === "label" ? 45 : 2400))
+          throw new FluidError("That " + key + " is too long. Try a shorter one.");
+        destination[field] = value;
+        return done(destination.id);
+      }
+    }
+    const size =
+      /^(?:make (?:the |all )?(?:body )?(?:text|type|fonts?|font size) (?:a (?:bit|little) )?(bigger|larger|smaller)|(?:increase|decrease) (?:the )?(?:body )?(?:font|text) size)$/.exec(
+        s,
+      );
+    const pixels =
+      /^(?:set|make|change) (?:the )?(?:body )?(?:text|font)(?: size)? (?:to )?(\d+) ?(?:px|pixels?)$/.exec(
+        s,
+      );
+    if (size || pixels) {
+      const next = pixels
+        ? Number(pixels[1])
+        : (design.theme.size ?? (design.theme.style === "journal" ? 19 : 16)) +
+          (/decrease|smaller/.test(s) ? -2 : 2);
+      if (next < 12 || next > 32) throw new FluidError("Use a text size between 12 and 32 pixels.");
+      design.theme.size = next;
+      return done("page");
+    }
+    if (
+      !pick(design, "navbar") &&
+      /^(?:make (?:the )?(?:nav(?:igation)? ?bar|header|navigation) (?:sticky|fixed)|pin (?:the )?(?:navbar|header|navigation))$/.test(
+        s,
+      )
+    ) {
+      const bar = insert(design, "navbar", { settings: { sticky: true } });
+      return done(bar.id, "I added a navigation bar and pinned it.");
+    }
+  }
   const imagePart = placeImage(design, s);
   if (imagePart) return done(imagePart.id);
   if (prior) {
@@ -551,15 +588,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
   ) {
     const part = pick(design, kindsHere[0], focus);
     if (!part) throw new FluidError("I couldn’t find that part on this page.");
-    if (design.parts.length === 1)
-      throw new FluidError("That’s the last section. Use New design to start with a blank page.");
-    const linked = design.parts.filter((p) => p.settings.destination === part.id);
-    if (linked.length)
-      throw new FluidError(
-        "The button “" + linked[0].title + "” leads here. Remove it or point it to another section first.",
-      );
-    design.parts.splice(design.parts.indexOf(part), 1);
-    return done("page");
+    return editSection(design, part.id, "remove");
   }
   const moveImage = /\b(move|put|swap|switch|bring|replace|change|set|use)\b/.test(s);
   const imageMention = /\b(photo(?:graph)?|image|picture|item)s?\b/.test(s);
@@ -699,6 +728,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
         exists && kind === "gallery" && /carousel|slider|filter|search/.test(s)
           ? exists
           : insert(design, kind);
+      if (!prior && kind === "hero" && kindsHere.length === 1) last.image = "studio";
       configure(last, s);
       if (kindsHere.length === 1) {
         const value = s.match(namedColor)?.[0];
@@ -747,8 +777,8 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
 
   // Only use a fast style edit if all modifiers are understood. In particular,
   // "make it navy and change the headline" must never silently drop the copy.
-  const remainder = s
-    .replace(expression, " ")
+  const modifiers = s.replace(expression, " ");
+  const remainder = modifiers
     .replace(namedColor, " ")
     .replace(
       /\b(?:make|change|set|put|turn|move|use|give|me|show|add|edit|adjust|keep|apply|switch|the|this|that|its|it|a|an|my|your|just|only|to|as|with|at|and|on|of|by|for|but|in|page|site|theme|section|website|sticky|pinned|fixed|pin|unpin|floating|pill|shaped|numbered|toolbar|top|bottom|left|right|center|side|a bit|bigger|larger|smaller|wider|narrower|taller|height|width|tall|wide|high|px|pixels?|\d+(?:px)?|columns?|phones?|mobile|desktop|spacing|padding|radius|round|rounded|corners?|size|foreground|background|ink|accent|colou?rs?|heading|headline|title|label|text|type|font|typeface|serif|sans|cursive|mono|classic|handwriting|pixel|pattern|searchable|search|filters?|filterable|filtered|genre|list|layout|view|crop|square|portrait|original|slideshow|masonry|star|disc|flower|waves|bolt|heart|camera|compass|none|icon|enable|disable|remove|hide|not|stop|no|without)\b/g,
@@ -771,7 +801,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
     const before = JSON.stringify(selected);
     const number = s.match(/(\d+)\s*(?:px|pixels?)\b/);
     const colors = s.match(namedColor);
-    if (colors?.length === 1 && !/also|except|gradient|border|shadow|link|logo/.test(s)) {
+    if (colors?.length === 1 && !/also|except|gradient|border|shadow|link|logo/.test(modifiers)) {
       st[textColor ? "ink" : /\baccent\b/.test(s) ? "accent" : "background"] = hex(colors[0]);
     }
     if (number) {

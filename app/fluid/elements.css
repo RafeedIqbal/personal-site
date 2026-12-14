@@ -662,6 +662,12 @@
   max-width: 580px;
   text-align: center;
 }
+.fx-theater > :is(output, small) {
+  display: block;
+}
+.fx-theater > small {
+  margin-top: 0.35em;
+}
 .fx-theater > div:first-child {
   border-top: 6px solid var(--strong);
   border-radius: 50%;
@@ -978,7 +984,7 @@
   font-variant-numeric: tabular-nums;
 }
 .fx-note {
-  background: color-mix(in srgb, var(--accent) 15%, var(--paper));
+  background: var(--wash);
   padding: 22px;
   border-radius: min(var(--radius), 8px);
   min-height: 160px;
@@ -1280,9 +1286,9 @@
   padding-block: 15px;
   text-align: center;
 }
-.fx-masthead strong {
+.fx-masthead :is(h1, h2) {
   display: block;
-  font-size: clamp(44px, var(--local-size, 11cqw), 174px);
+  font-size: max(1.5rem, min(var(--word-limit, 174px), clamp(44px, var(--local-size, 11cqw), 174px)));
   line-height: 1.03;
 }
 .fx-masthead p {

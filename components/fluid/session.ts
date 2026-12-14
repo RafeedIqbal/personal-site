@@ -4,7 +4,7 @@ import { styleNames } from "@/lib/fluid/directions";
 import { addCommand } from "@/lib/fluid/suggestions";
 import { palette } from "@/lib/fluid/colors";
 import { dollars, totals, type Receipt, type MeasuredCall } from "@/lib/fluid/usage";
-import type { Draft } from "./history";
+import { draftActions, type Draft, type DraftAction } from "./history";
 import { faces } from "./theme";
 import { warmWidgets } from "./extra/Extra";
 
@@ -12,7 +12,12 @@ export type Step = Pick<Edit, "design" | "focus"> & { description: string };
 export type Timeline = { past: Step[]; future: Step[] };
 export const emptyTimeline: Timeline = { past: [], future: [] };
 
-export function recordChange(draft: Draft | null, step: Step, usage: Receipt | null): Draft {
+export function recordChange(
+  draft: Draft | null,
+  step: Step,
+  usage: Receipt | null,
+  action: DraftAction = "edit",
+): Draft {
   return {
     id: draft?.id ?? crypto.randomUUID(),
     revision: (draft?.revision ?? 0) + 1,
@@ -20,6 +25,7 @@ export function recordChange(draft: Draft | null, step: Step, usage: Receipt | n
     design: step.design,
     focus: step.focus,
     prompts: [...(draft?.prompts ?? []), step.description],
+    actions: [...(draft ? draftActions(draft) : []), action],
     receipts: [...(draft?.receipts ?? draft?.prompts.map(() => null) ?? []), usage],
   };
 }

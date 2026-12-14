@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { LoaderCircle, X } from "lucide-react";
 import type { Receipt } from "@/lib/fluid/usage";
+import Changes, { type Change } from "./Changes";
 import { receiptLabel } from "./session";
 
 export type Phase = "idle" | "generating" | "saving";
 type Props = {
   phase: Phase;
+  changes: Change[];
+  go: (id: string) => void;
   floating: boolean;
   hidden: boolean;
   error: boolean;
@@ -30,6 +33,8 @@ function Elapsed() {
 }
 export default function Notice({
   phase,
+  changes,
+  go,
   floating,
   hidden,
   error,
@@ -47,7 +52,11 @@ export default function Notice({
   const notice = [caption, cost].filter(Boolean).join(" ");
   const visual =
     hidden || !notice ? null : (
-      <div className="fluid-status" data-error={error} data-free={!caption && !receipt?.calls.length}>
+      <div
+        className="fluid-status"
+        data-error={error}
+        data-free={!caption && !changes.length && !receipt?.calls.length}
+      >
         {busy ? (
           <>
             <LoaderCircle size={17} className="fluid-spin" />
@@ -58,6 +67,7 @@ export default function Notice({
           <>
             <div>
               {caption && <span>{caption}</span>}
+              {!error && changes.length > 0 && <Changes items={changes} go={go} />}
               {cost &&
                 (saved && floating && !error ? (
                   <button type="button" className="fluid-receipt" title="See usage details" onClick={info}>

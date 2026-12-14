@@ -126,7 +126,7 @@ test("autocomplete keeps blank canvas quiet, handles keyboard and does not send 
   await expect(page.getByRole("option").first().locator("i>i")).toHaveCount(3);
   await page.getByRole("option").first().click();
   await expect(box).toHaveValue("Use the Bauhaus theme");
-  expect(edits).toEqual(["Add a navbar"]);
+  expect(edits).toEqual([]);
   await box.press("Enter");
   await expect(page.locator(".fd-page")).toHaveAttribute("data-style", "bauhaus");
   await expect(box).toBeFocused();
@@ -216,28 +216,34 @@ test("responsive placement moves hero, body, actions and media without losing st
   await expect(heading).toHaveCSS("text-align", "center");
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue("Keep this");
 });
-test("all cover compositions reflow in a constrained column and at 320 CSS pixels", async ({ page }) => {
-  test.setTimeout(75000);
-  const d = start("Field", "gallery");
-  insert(d, "navbar");
-  insert(d, "sidebar");
-  const hero = insert(d, "hero", {
-    title: "A study in composition",
-    image: "daisy",
-    text: "Explore the plants that grow beside the river.",
-  });
-  insert(d, "gallery");
-  await load(page, d);
-  for (const layout of heroLayouts) {
-    hero.settings.variant = layout;
-    await button(page, "Edit").click();
-    await send(page, "Render " + layout);
-    await expect(page.locator(".fd-hero")).toHaveAttribute("data-layout", layout);
-    await button(page, "Minimize prompt").click();
-    await fits(page, 1152);
-    await fits(page, 320);
-  }
-});
+for (let startAt = 0; startAt < heroLayouts.length; startAt += 8) {
+  const layouts = heroLayouts.slice(startAt, startAt + 8);
+  test(
+    "cover layouts from " + layouts[0] + " to " + layouts.at(-1) + " reflow beside a sidebar and at 320px",
+    async ({ page }) => {
+      test.setTimeout(75000);
+      const d = start("Field", "gallery");
+      insert(d, "navbar");
+      insert(d, "sidebar");
+      insert(d, "hero", {
+        title: "A study in composition",
+        image: "daisy",
+        text: "Explore the plants that grow beside the river.",
+      });
+      insert(d, "gallery");
+      const networkCalls = await load(page, d);
+      for (const layout of layouts) {
+        await button(page, "Edit").click();
+        await send(page, "Make the hero layout " + layout);
+        await expect(page.locator(".fd-hero")).toHaveAttribute("data-layout", layout);
+        await button(page, "Minimize prompt").click();
+        await fits(page, 1152);
+        await fits(page, 320);
+      }
+      expect(networkCalls()).toBe(1);
+    },
+  );
+}
 
 for (const group of new Set(extraKinds.map((k) => elements[k].group))) {
   test("additional " + group + " components reflow and work without new model requests", async ({ page }) => {
@@ -443,6 +449,7 @@ test("Explore lets visitors search and preview ideas, components, colors and cov
   const modal = page.getByRole("dialog", { name: "Explore Fluid" });
   await input.fill("/");
   await expect(modal).toBeVisible();
+  await expect(modal.getByRole("searchbox")).toBeFocused();
   await expect(button(page, "After hours")).toBeVisible();
   await accessible(page);
   await button(page, "The greenhouse").click();
@@ -451,6 +458,29 @@ test("Explore lets visitors search and preview ideas, components, colors and cov
   await button(page, "Explore ideas and elements").click();
   await button(page, "Elements").click();
   await expect(modal.locator(".fluid-browser > button")).toHaveCount(108);
+  const group = modal.getByRole("combobox", { name: "Filter elements by group" });
+  const piano = button(page, "Piano").locator("[data-preview]");
+  await page.setViewportSize({ width: 320, height: 560 });
+  await expect.poll(() => modal.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(modal.getByRole("searchbox")).toHaveAttribute("placeholder", "Search 108");
+  await expect
+    .poll(() =>
+      modal
+        .locator(".fluid-explore-tabs")
+        .evaluate((el) => new Set([...el.children].map((b) => b.getBoundingClientRect().top)).size),
+    )
+    .toBe(1);
+  const sheet = await piano.evaluate((el) => getComputedStyle(el).backgroundImage);
+  const cell = await piano.evaluate((el) => getComputedStyle(el).backgroundPosition);
+  expect(sheet).toContain("/fluid/previews/elements-");
+  await group.selectOption("Music & audio");
+  await expect(button(page, "Navbar")).toHaveCount(0);
+  await expect(piano).toHaveCSS("background-image", sheet);
+  await expect(piano).toHaveCSS("background-position", cell);
+  await modal.getByRole("searchbox").fill("hero");
+  await button(page, "Show all").click();
+  await expect(group).toHaveValue("");
+  await expect(modal.locator("[data-preview=elements]")).toHaveCount(108);
   await modal.getByRole("searchbox").fill("hero");
   await modal.getByRole("searchbox").press("Enter");
   await expect(input).toHaveValue("Add a hero section");
@@ -461,7 +491,7 @@ test("Explore lets visitors search and preview ideas, components, colors and cov
   const explore = button(page, "Explore elements and styles");
   await explore.click();
   await button(page, "Themes").click();
-  await expect(modal.locator(".fluid-theme-type")).toHaveCount(65);
+  await expect(modal.locator("[data-preview=themes]")).toHaveCount(65);
   await button(page, "Colors").click();
   await expect(modal.locator(".fluid-theme-stripes")).toHaveCount(48);
   await expect.poll(() => modal.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
@@ -473,7 +503,7 @@ test("Explore lets visitors search and preview ideas, components, colors and cov
   await button(page, "Covers").click();
   await button(page, "Monument").click();
   await expect(input).toHaveValue("Make the hero layout monument");
-  expect(calls).toEqual(["Add a hero section", "Use the Juniper palette"]);
+  expect(calls).toEqual([]);
   await input.press("Enter");
   await expect(page.locator(".fd-hero")).toHaveAttribute("data-layout", "monument");
   await explore.click();

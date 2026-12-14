@@ -1,5 +1,6 @@
+import { setShopContent } from "../showcase.ts";
 import { insert, start, music } from "../catalog.ts";
-import { validateEdit, type Design, type Style, type Item, type Kind } from "../design.ts";
+import { validateEdit, type Design, type Style, type Kind } from "../design.ts";
 import type { ImageId } from "../images.ts";
 import { colorIdea, namedDirection, themeCandidates } from "./brief.ts";
 import { applyPalette } from "../palettes.ts";
@@ -380,11 +381,6 @@ const examples: Example[] = [
     ["products", "hours"],
   ],
 ];
-const drinks = [
-  { title: "Flat white", tag: "Coffee", meta: "$4", image: "latte" },
-  { title: "Espresso", tag: "Coffee", meta: "$3", image: "coffee" },
-  { title: "Iced matcha", tag: "Tea", meta: "$5", image: "matcha" },
-] satisfies Item[];
 function sampleFor(s: string) {
   if (/(?:90['’]?s|college radio|record shop|recipe book|architect|coastal photo)/.test(s)) return;
   const match = examples.find(
@@ -434,29 +430,7 @@ function sampleFor(s: string) {
       text: "Coffee under the ferns. Bring a book to the Sunday reading circle at ten.",
     });
   }
-  if (base === "patisserie")
-    find("menu")!.items = [
-      { title: "Butter croissant", meta: "$3", tag: "Morning", image: "croissant" },
-      { title: "Raspberry tart", meta: "$6", tag: "All day", image: "pastry" },
-      { title: "Chocolate slice", meta: "$5", tag: "All day", image: "cake" },
-    ];
-  if (base === "cafe" || base === "diner") {
-    find("menu")!.items = [
-      ...drinks,
-      {
-        title: base === "diner" ? "Vanilla shake" : "Lemonade",
-        tag: "Cold",
-        meta: "$5",
-        image: base === "diner" ? "gelato" : "lemonade",
-      },
-    ];
-  }
-  if (base === "sneakers")
-    find("products")!.items = [
-      { title: "Track runner", meta: "80", image: "trainers", tag: "Shoes" },
-      { title: "Denim jacket", meta: "96", image: "denim", tag: "Outerwear" },
-      { title: "Day bag", meta: "45", image: "bag", tag: "Accessories" },
-    ];
+  setShopContent(d, base);
   if (base === "toy") {
     if (/monthly/.test(s)) {
       find("pricing")!.title = "Monthly walks";
