@@ -100,6 +100,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
   const root = useRef<HTMLElement>(null);
   const reopen = useRef<HTMLButtonElement>(null);
   const controller = useRef<AbortController | null>(null);
+  const pendingReveal = useRef<{ draft: Draft; focusUndo: boolean } | null>(null);
   const design = draft?.design ?? seed?.design ?? null;
   const floating = !!design;
   const busy = phase !== "idle";
@@ -220,6 +221,19 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     if (!collapsed && dock.current)
       root.current?.style.setProperty("--dock-height", dock.current.offsetHeight + "px");
   }, [collapsed, load, floating, text, message, busy, saved, receipt, picking, showing]);
+  // A frame can run before React mounts a new section, especially without a
+  // view transition. Schedule the reveal only once this revision is on screen.
+  useLayoutEffect(() => {
+    const reveal = pendingReveal.current;
+    if (!reveal || reveal.draft !== draft) return;
+    pendingReveal.current = null;
+    const frame = requestAnimationFrame(() => {
+      revealEdit(root.current, reveal.draft);
+      if (reveal.focusUndo && document.activeElement === document.body)
+        dock.current?.querySelector<HTMLButtonElement>(".fluid-undo")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [draft]);
   useLayoutEffect(() => {
     const el = dock.current;
     if (!el) return;
@@ -392,6 +406,10 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
         setLooks([step.design.theme, ...valid]);
       }
       setChanges(design ? changesBetween(design, step.design, step.focus) : []);
+      pendingReveal.current = {
+        draft: next,
+        focusUndo: section && !!before && before.design.parts.length > step.design.parts.length,
+      };
       setDraft(next);
       if (seed) leaveSeed();
       setStale(false);
@@ -402,16 +420,6 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
       // Preserve a partly typed prompt when undoing or trying out a look.
       if (action === "edit") setText("");
       setPhase("idle");
-    });
-    requestAnimationFrame(() => {
-      revealEdit(root.current, step);
-      if (
-        section &&
-        before &&
-        before.design.parts.length > step.design.parts.length &&
-        document.activeElement === document.body
-      )
-        dock.current?.querySelector<HTMLButtonElement>(".fluid-undo")?.focus({ preventScroll: true });
     });
   }
   async function local(step: Step, action: "look" | "undo" | "redo" | "section") {

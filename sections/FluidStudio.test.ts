@@ -168,6 +168,30 @@ test("section targeting, keyboard selection and long-page reveal support duplica
     .toBe("#008080");
 });
 
+test("a delayed render reveals the new section after it mounts", async ({ page }) => {
+  const d = start("Long page", "studio");
+  insert(d, "hero", { image: "cinema" });
+  insert(d, "gallery");
+  insert(d, "article");
+  await preview(page, d);
+  // Let the browser paint between a posted task and the work it schedules.
+  // This reproduces a busy tab without blocking the animation frame itself.
+  await page.evaluate(() => {
+    const post = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function (this: MessagePort, ...args: unknown[]) {
+      if (args.length === 1 && args[0] === null) {
+        setTimeout(() => Reflect.apply(post, this, args), 90);
+      } else Reflect.apply(post, this, args);
+    };
+  });
+  await send(page, "Add a guestbook");
+  await expect(section(page, "guestbook").getByRole("heading")).toBeInViewport({ ratio: 1 });
+  await button(page, "Undo").click();
+  await expect(section(page, "guestbook")).toHaveCount(0);
+  await button(page, "Redo").click();
+  await expect(section(page, "guestbook").getByRole("heading")).toBeInViewport({ ratio: 1 });
+});
+
 test("the preview reflows sidebars, portraits and inner panel copy against its own width", async ({
   page,
 }) => {
