@@ -1,5 +1,6 @@
 import { workspaceScope } from "./workspace.ts";
 import { adapt, demo } from "./adapt.ts";
+import { modeLabel } from "./modes.ts";
 import { insert, music, start, target } from "./catalog.ts";
 import {
   FluidError,
@@ -331,7 +332,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
   const colorEdit = s.match(namedColor);
   const matches = mentions(s).filter((m) => !(colorEdit && m.name === "text" && prior));
   const kindsHere = [...new Set(matches.map((m) => m.kind))];
-  const done = (id: string, note?: string) => {
+  const done = (id: string, note?: string, setting = false) => {
     // A search or chart selection can still narrow a workspace even if the
     // requested scope matches its saved setting. Only the client sees that.
     const reset = workspaceScope(s) && design.parts.some((p) => p.id === id && p.kind === "workspace");
@@ -345,6 +346,16 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
           chart ? "The chart is already showing this view." : "Your workspace already uses this setting.",
           prior,
         );
+      }
+      if (setting) {
+        const part = design.parts.find((p) => p.id === id);
+        const view = part?.settings.variant;
+        const density = /\b(?:compact|condensed|comfortable|roomy|spacious)\b/.test(s);
+        const message =
+          view && !density
+            ? "Already using " + modeLabel(view, part.kind) + " view."
+            : "You’re already using this setting.";
+        return validateEdit(design, id, message, prior);
       }
       throw new FluidError("That’s already on the page. Try changing its style or content.");
     }
@@ -380,7 +391,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
     }
   }
   const adaptation = adapt(design, s, focus, !!prior, raw);
-  if (adaptation) return done(adaptation.id);
+  if (adaptation) return done(adaptation.id, undefined, true);
   if (prior) {
     const position = /^move (?:the |my )?(.+?) (?:to the )?(up|down|top|bottom)$/.exec(s);
     const duplicate = /^(?:copy|clone|duplicate|make a copy of) (?:the |my )?(.+)$/.exec(s);

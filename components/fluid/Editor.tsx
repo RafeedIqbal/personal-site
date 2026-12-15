@@ -754,6 +754,13 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       if (!checked || (result.focus !== "page" && !checked.parts.some((p) => p.id === result.focus))) {
         throw new ServiceError("That edit couldn’t be verified. Try a smaller change.", 422);
       }
+      if (usage?.route === "direct" && !usage.calls.length && engine?.confirmsView(prompt, design, result)) {
+        setText("");
+        setMessage(result.note);
+        revealEdit(root.current, result);
+        returnToApp();
+        return;
+      }
       await commit(
         { design: checked, focus: result.focus, description: prompt },
         combineReceipt(usage, orphaned.current),

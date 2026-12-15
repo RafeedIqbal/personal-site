@@ -503,6 +503,34 @@ test("Explore opens a local app where a visitor can try a layout without exposin
   expect(calls).toEqual([]);
 });
 
+test("asking for the active view locates it and leaves Undo for the last real edit", async ({ page }) => {
+  const calls: string[] = [];
+  await page.route("**/api/fluid/**", (r) => {
+    calls.push(r.request().url());
+    return r.abort();
+  });
+  await page.goto("/fluid");
+  await prompt(page, "Open a spirograph");
+  await prompt(page, "Add a guestbook");
+  const message = section(page, "guestbook").locator("textarea").first();
+  await message.fill("Keep this note");
+  const graph = section(page, "spirograph").locator(".fx");
+  await prompt(page, "Make the spirograph variant inside");
+  await expect(graph).toHaveAttribute("data-mode", "inside");
+  await prompt(page, "Make the spirograph variant rosette");
+  await expect(graph).toHaveAttribute("data-mode", "rosette");
+  await message.scrollIntoViewIfNeeded();
+  await prompt(page, "Make the spirograph variant rosette");
+  await expect(page.getByRole("status").filter({ hasText: "Already using Rosette view." })).toBeVisible();
+  await expect(graph).toBeInViewport();
+  await expect(message).toHaveValue("Keep this note");
+  await press(page, "Undo");
+  await expect(graph).toHaveAttribute("data-mode", "inside");
+  await expect(message).toHaveValue("Keep this note");
+  await expect(page.locator(".fluid-editor [role=alert]")).toBeEmpty();
+  expect(calls).toEqual([]);
+});
+
 test("a shared workspace opens clean and follows a visitor's view into their own copy", async ({ page }) => {
   const design = {
     version: 1,

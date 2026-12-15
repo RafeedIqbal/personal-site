@@ -40,6 +40,8 @@ Choose **Fluid → Ideas → Live apps**, or send the opening command below. Eac
 | Open a calculator | Enter 7 × | Switch to pocket view, then finish with 6 = |
 | Open a spirograph | Adjust the gear ratio | Switch to rosette view |
 
+Ask for a view that's already active and Fluid brings the section into view. Try **Make the spirograph variant rosette** twice. The second request confirms the current view. Undo still returns to the previous view and any unfinished guestbook message stays in place.
+
 A view change preserves the section's identity. A duplicate gets a fresh identity. Each interactive section owns its local state. Some related sections work together when there is a single unambiguous partner. A coupon can discount a product bag, a checkout can display its totals and a seat picker can update a ticket. Design undo keeps the last twenty changes in memory. A task command offers its own one-step undo. Leaving the session clears runtime values. Typing in a generated control never makes a model request.
 
 Private history retains each creation's latest design and the prompt log. A seed is a fixed copy of the design. It contains the initial example records, selected views and content you put into the design. Runtime task changes, draft text, selections and cart contents are private to that running session. Loading a seed starts a new session. Editing it creates a personal draft. The [editor guide](fluid.md) explains deletion keys, costs and retention.
