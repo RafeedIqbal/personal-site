@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Columns2,
   LayoutGrid,
+  Link2,
   Check,
   ChevronDown,
   Copy,
@@ -32,6 +33,7 @@ import {
 } from "@/lib/fluid/report/builders";
 import Dialog from "../Dialog";
 import Wording from "./Wording";
+import { comparisonPath, type Comparison } from "@/lib/fluid/report/links";
 
 const labels = ["Build", "Change headline", "Add histogram"];
 const tools = Object.keys(services) as Service[];
@@ -310,14 +312,47 @@ function Observations({ id, step, withTable, showDemo }: ExampleProps & { showDe
     </div>
   );
 }
-export default function Builders() {
-  const [step, select] = useState<Step>(0);
-  const [other, compare] = useState<Service>("lovable");
+function CopyLink({ path }: { path: string }) {
+  const [copied, set] = useState<boolean>();
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(new URL(path, location.origin).href);
+      set(true);
+    } catch {
+      set(false);
+    }
+  }
+  return (
+    <>
+      <button type="button" className="fr-view-mode" onClick={copy} title="Copy a link to this comparison">
+        {copied ? <Check size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}
+        {copied ? "Copied" : "Copy link"}
+      </button>
+      <span className="sr-only" role="status">
+        {copied === undefined ? "" : copied ? "Comparison link copied" : "Use the link to copy the address"}
+      </span>
+      {copied === false && (
+        <a className="fr-ref" href={path} target="_blank" rel="noreferrer">
+          Open this comparison to copy its address <ArrowUpRight size={14} aria-hidden />
+        </a>
+      )}
+    </>
+  );
+}
+
+export default function Builders({
+  selection,
+  change,
+}: {
+  selection: Comparison;
+  change: (selection: Comparison) => void;
+}) {
+  const { step, other, all } = selection;
   const [viewer, view] = useState<View>();
-  const [all, expand] = useState(false);
+  const path = comparisonPath(selection);
   function pair(id: Service) {
-    compare(id);
-    expand(false);
+    if (id === "fluid") return;
+    change({ other: id, all: false, step });
     document.getElementById("fr-vs")?.focus();
   }
   return (
@@ -345,7 +380,12 @@ export default function Builders() {
       <div className="fr-evidence" data-grid={all}>
         <div className="fr-switch fr-stage" role="group" aria-label="Comparison step">
           {labels.map((label, i) => (
-            <button type="button" key={label} aria-pressed={step === i} onClick={() => select(i as Step)}>
+            <button
+              type="button"
+              key={label}
+              aria-pressed={step === i}
+              onClick={() => change({ ...selection, step: i as Step })}
+            >
               {label}
             </button>
           ))}
@@ -356,10 +396,11 @@ export default function Builders() {
             North Loop cycling club · {trials.fluid?.date} · One run per tool. ≤ means ready by that time. A
             dash means no timing.
           </p>
-          <button type="button" className="fr-view-mode" onClick={() => expand(!all)}>
+          <button type="button" className="fr-view-mode" onClick={() => change({ ...selection, all: !all })}>
             {all ? <Columns2 size={16} aria-hidden /> : <LayoutGrid size={16} aria-hidden />}
             {all ? "Compare two" : "All outputs"}
           </button>
+          <CopyLink key={path} path={path} />
         </div>
         {all ? (
           <section className="fr-grid" aria-label="All outputs for the same prompt">
@@ -371,7 +412,7 @@ export default function Builders() {
                     className="fr-ref"
                     type="button"
                     onClick={() => pair(id)}
-                    aria-label={"Compare Fluid with " + services[id].name}
+                    aria-label={"Compare with Fluid · " + services[id].name}
                   >
                     Compare with Fluid <ArrowUpRight size={14} aria-hidden />
                   </button>

@@ -15,8 +15,10 @@ export async function waitForCanvasMedia(page: Page, fixture: string) {
         if (el.href.baseVal) urls.add(el.href.baseVal);
       }
       for (const el of document.querySelectorAll<HTMLElement>('.fd-page [style*="url("]')) {
-        for (const source of el.style.backgroundImage.matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
-          urls.add(source[1]);
+        // Repeated hero crops use the full-size --still source. The <img>
+        // in the first tile may decode a different, smaller srcset candidate.
+        for (const image of [el.style.backgroundImage, el.style.getPropertyValue("--still")]) {
+          for (const source of image.matchAll(/url\(["']?([^"')]+)["']?\)/g)) urls.add(source[1]);
         }
       }
       return [...urls];

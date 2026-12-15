@@ -32,7 +32,9 @@ async function resume(page: Page, name: string) {
   await button(page, "Open design").click();
 }
 async function a11y(page: Page) {
-  const report = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  const report = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
   expect(
     report.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => [n.target, n.failureSummary]) })),
   ).toEqual([]);
@@ -50,8 +52,17 @@ test("blank composer, precise edits and a reachable drawer at all portfolio widt
   await expect(page.getByRole("button")).toHaveCount(5);
   await expect(button(page, "How it works")).toBeVisible();
   await expect(button(page, "Try live demo")).toBeVisible();
-  await expect(button(page, "Explore ideas and elements")).toBeVisible();
+  await expect(button(page, "Fluid · Explore ideas and elements")).toBeVisible();
   await a11y(page);
+  await page.setViewportSize({ width: 320, height: 680 });
+  const composer = await page.locator(".fluid-composer").boundingBox();
+  for (const tool of await page.locator(".fluid-tools button").all()) {
+    const box = await tool.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(composer!.x + 6);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(composer!.x + composer!.width - 6);
+  }
+  await a11y(page);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await submit(page, "Add a navbar");
   await expect(page.locator("[data-part]")).toHaveCount(1);
   await submit(page, "Add a sidebar");
@@ -64,7 +75,7 @@ test("blank composer, precise edits and a reachable drawer at all portfolio widt
     await page.setViewportSize({ width, height: 780 });
     await fits(page);
     if (width < 900) {
-      const trigger = button(page, "Open sidebar");
+      const trigger = button(page, "On this page · Open sidebar");
       await trigger.press("Enter");
       await expect(page.getByRole("dialog", { name: "Sidebar" })).toBeVisible();
       await page.keyboard.press("Escape");
@@ -419,8 +430,8 @@ test("every catalog family renders inert text, functional widgets and accessible
   await expect(page.getByLabel("Walk to the park", { exact: true })).toBeChecked();
   for (const key of ["7", "×", "8", "="]) await button(page, key).click();
   await expect(page.locator(".fd-calculator output")).toHaveText("56");
-  await button(page, "Play After Hours").click();
-  await button(page, "Pause After Hours").click();
+  await button(page, "Play After Hours House").click();
+  await button(page, "Pause After Hours House").click();
   await page.getByRole("searchbox", { name: "Search Top tracks" }).fill("Tape");
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await part(page, "poll").getByRole("button", { name: "Jazz" }).click();

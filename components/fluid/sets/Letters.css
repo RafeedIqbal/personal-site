@@ -384,7 +384,8 @@
 }
 .fl-pairs button {
   font: inherit;
-  min-width: 25px;
+  /* Leave the preceding character a full target at the tightest -25% pair. */
+  min-width: calc(25px + 0.25em);
   min-height: 44px;
   border-bottom: 3px solid transparent;
 }

@@ -700,7 +700,8 @@
   }
 }
 .fd-page :where(button, input, textarea, a, summary, select):focus-visible {
-  scroll-margin-block: calc(var(--nav-offset, 0px) + 12px) calc(var(--dock-height) + 35px);
+  scroll-margin-block: calc(var(--fluid-bar, 0px) + var(--nav-offset, 0px) + 12px)
+    calc(var(--dock-height) + 35px);
 }
 @media (prefers-reduced-motion: reduce) {
   .fd-page * {

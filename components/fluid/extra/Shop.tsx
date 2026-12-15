@@ -25,7 +25,7 @@ function Quantity({ name, value, set }: { name: string; value: number; set: (n: 
       {value ? (
         <Stepper name={name + " quantity"} value={value} onValue={change} />
       ) : (
-        <button className="fd-button" onClick={() => change(1)} aria-label={"Add " + name + " to bag"}>
+        <button className="fd-button" onClick={() => change(1)} aria-label={"Add to bag · " + name}>
           <ShoppingBag size={17} /> Add to bag
         </button>
       )}
@@ -129,7 +129,7 @@ function Cart({ part }: Props) {
             {custom ? (
               <button
                 className={qty[i] ? "fd-button" : "fd-secondary"}
-                aria-label={"Select " + r.title}
+                aria-label={(qty[i] ? "Included" : "Include") + " · " + r.title}
                 aria-pressed={!!qty[i]}
                 onClick={() => change(i, qty[i] ? 0 : 1)}
               >

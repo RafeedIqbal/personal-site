@@ -224,7 +224,7 @@ function Explore({
                 <button
                   onClick={() => select(Math.floor(active / 8) * 8 + i)}
                   style={{ left: 50 + 50 * Math.cos(angle) + "%", top: 50 + 50 * Math.sin(angle) + "%" }}
-                  aria-label={r.title}
+                  aria-label={i + 1 + Math.floor(active / 8) * 8 + " · " + r.title}
                   aria-pressed={active % 8 === i}
                 >
                   {i + 1 + Math.floor(active / 8) * 8}

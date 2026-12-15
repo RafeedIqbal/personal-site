@@ -72,7 +72,7 @@ function TownHall({ part, index }: ViewProps) {
           <div className="fa-spread" key={i}>
             <button
               className="fa-key"
-              aria-label={"Upvote " + s}
+              aria-label={"Upvote " + s + " · " + n + (n === 1 ? " vote" : " votes")}
               aria-pressed={!!n}
               onClick={() => votes.toggle(i)}
             >
@@ -301,7 +301,7 @@ function Volunteer({ part, index }: ViewProps) {
                 className="fa-key"
                 disabled={!max}
                 aria-pressed={active}
-                aria-label={"Choose " + p.title}
+                aria-label={(active ? "Leave shift" : max ? "Join shift" : "Full") + " · " + p.title}
                 onClick={() => toggle(i)}
               >
                 {active ? "Leave shift" : max ? "Join shift" : "Full"}

@@ -325,12 +325,12 @@ function Rating({
         {[Heart, ThumbsUp, Flame, PartyPopper].map((Icon, i) => (
           <button
             key={i}
-            aria-label={["Love", "Like", "Fire", "Celebrate"][i]}
+            aria-label={["Love", "Like", "Fire", "Celebrate"][i] + " " + (values.includes(i) ? 1 : 0)}
             aria-pressed={values.includes(i)}
             onClick={() => toggle(i)}
           >
             <Icon size={variant === "ribbon" ? 32 : 21} />
-            {variant === "tally" && <span>{["Love", "Like", "Fire", "Celebrate"][i]}</span>}
+            {variant === "tally" && <span>{["Love", "Like", "Fire", "Celebrate"][i]}</span>}{" "}
             {values.includes(i) ? 1 : 0}
           </button>
         ))}
@@ -473,7 +473,7 @@ function Trip({
                 key={i}
                 style={{ left: points[i][0] + "%", top: points[i][1] + "%" }}
                 aria-pressed={i === active}
-                aria-label={r.title}
+                aria-label={i + 1 + " · " + r.title}
                 onClick={() => select(i)}
               >
                 {i + 1}

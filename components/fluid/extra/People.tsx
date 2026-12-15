@@ -235,12 +235,11 @@ export default function People(props: Props) {
             {items.map((r, i) => (
               <button
                 key={i}
-                aria-label={r.title}
+                aria-label={i + 1 + " " + r.title}
                 aria-pressed={i === pick.active}
                 onClick={() => pick.select(i)}
               >
-                {i + 1}
-                {variant === "outline" && <span>{r.title}</span>}
+                {i + 1} {variant === "outline" && <span>{r.title}</span>}
               </button>
             ))}
           </div>

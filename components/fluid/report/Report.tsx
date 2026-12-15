@@ -1,8 +1,9 @@
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Waves } from "lucide-react";
 import { styleNames } from "@/lib/fluid/directions";
 import type { Design } from "@/lib/fluid/design";
 import type { Receipt } from "@/lib/fluid/usage";
+import { comparisonPath, initialComparison, type Comparison } from "@/lib/fluid/report/links";
 import Architecture from "./Architecture";
 import Builders from "./Builders";
 import Models from "./Models";
@@ -12,12 +13,21 @@ const chapters = ["Overview", "Architecture", "Models & costs", "Comparisons"];
 
 export default function Report({
   design,
+  comparison,
   receipts,
 }: {
   design: Design | null;
+  comparison: Comparison | null;
   receipts?: (Receipt | null)[];
 }) {
-  const [chapter, select] = useState(0);
+  const [chapter, select] = useState(comparison ? 3 : 0);
+  const [selection, setSelection] = useState(comparison ?? initialComparison);
+  useEffect(() => {
+    if (comparison && window.location.pathname === "/fluid/demo/club") {
+      const hash = new URL(comparisonPath(selection), location.origin).hash;
+      if (hash !== location.hash) window.history.replaceState(window.history.state, "", hash);
+    }
+  }, [comparison, selection]);
   const pane = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   const prefix = useId();
@@ -79,7 +89,7 @@ export default function Report({
         </div>
         {chapter === 1 && <Architecture />}
         {chapter === 2 && <Models receipts={receipts} />}
-        {chapter === 3 && <Builders />}
+        {chapter === 3 && <Builders selection={selection} change={setSelection} />}
       </div>
     </>
   );

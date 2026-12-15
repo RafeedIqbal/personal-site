@@ -2,6 +2,8 @@
 
 Open [the local editor](http://localhost:3000/fluid). The canvas starts blank. Type an idea, press ↓ in the empty prompt, click **Fluid**, or type `/` to explore. The browser offers completions locally. ↑ and ↓ move through results. Highlight a theme, palette or cover to preview it on the canvas. Enter applies a visible preview or sends an unselected prompt. Tab fills in the text for further editing. Shift + Enter inserts a line break. Escape closes the list and cancels the preview. Choosing a card in Explore puts an editable prompt in the composer. Try `/piano` to find the playable instrument, a photo and starter themes together. Enter chooses a unique exact match. Selecting a category restricts the search.
 
+After the first edit, minimize the floating prompt to use the full canvas. The **Edit** button stays above the page beside **How it works**. A shared design shows **Remix** in the same spot.
+
 ## Change the interface while you work
 
 Choose **Try live demo** or visit [Night Market](http://localhost:3000/fluid/demo) directly. This presentation link starts a fresh working example without adding a draft to History. Ordinary in-app interactions keep the demo address. The first edit from the composer saves a personal copy at `/fluid`. Add a task, select its due day and mark it complete. Type “Show team workload” and apply the preview. Select your bar to see your tasks. Click the title of the task to reassign it and watch both counts change. Try “Chart tasks by day”, “Switch to calendar view”, “Show one task at a time” and “Make it easier to read”. The board, chart, list, calendar and focus view use the same task records. Cancel a preview to keep the current layout. These commands run locally.
@@ -26,7 +28,7 @@ Switch between the phone and desktop previews before applying. For a photograph,
 
 ## How it works
 
-Open the button at the top right of `/fluid` to explore the architecture, use the interactive example, compare models and see the screenshots, costs and timing notes for nine products. The report follows the current theme. The [evaluation guide](fluid-evaluation.md) includes the exact prompts, click-through captures and an offline way to check the measurements.
+Choose **How it works** at the top right of `/fluid` to explore the architecture, use the interactive example, compare models and see the screenshots, costs and timing notes for nine products. The report follows the current theme. The [evaluation guide](fluid-evaluation.md) includes the exact prompts, click-through captures and an offline way to check the measurements.
 
 The [North Loop example](http://localhost:3000/fluid/demo/club) uses a later generation of the cycling brief. Bookmark Park Loop, expand an answer, then use the two suggested commands. Inspect the five bars, pin a bin, try the table and return to the rides. The example demonstrates which state belongs to the visitor and which belongs to the design. Opening it does not generate a new page or spend credits.
 
@@ -135,7 +137,7 @@ See the [Claude Code review and fixes](fluid-cli-review.md) and [earlier review 
 
 Run `npm run test:dependencies`, `npm run test:fluid`, `npm run lint`, `npm run typecheck`, `npm audit --audit-level=moderate` and `npm run test:ui`. The browser suite builds the site and owns port 3035. Install Chromium once with `npx playwright install chromium`. Routine tests make no AI calls.
 
-For a complete catalog check, serve the current production build on localhost and run the following. The runner intercepts edits in a disposable browser. It checks the rendered component and variant, control size and horizontal overflow at six viewport widths. Add a space-separated list of groups after `--` to narrow the run, for example `-- lab sound covers`.
+For a complete catalog check, serve the current production build on localhost and run the following. The runner intercepts edits in a disposable browser. It checks the rendered component and variant, control size, horizontal overflow and unintended breaks inside words at six viewport widths. Add a space-separated list of groups after `--` to narrow the run, for example `-- lab sound covers`.
 
 ```bash
 FLUID_LOCAL=http://127.0.0.1:3000 FLUID_AXE=1 npm run test:fluid:catalog
@@ -143,6 +145,8 @@ FLUID_LOCAL=http://127.0.0.1:3000 FLUID_ENGINE=firefox npm run test:fluid:catalo
 FLUID_LOCAL=http://127.0.0.1:3000 FLUID_ENGINE=webkit npm run test:fluid:catalog
 FLUID_LOCAL=http://127.0.0.1:3000 npm run test:fluid:catalog -- controls
 ```
+
+With `FLUID_AXE=1`, the runner checks [visible labels against accessible names](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html) and [pointer target size and spacing](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) on the canvas at each width. At 1440px it scans the whole page with the WCAG 2.0, 2.1 and 2.2 A and AA rules available in axe. The interaction suite also checks controls after a change, such as a [toggle button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) for saving an event. Automated scans help catch regressions. Keyboard use, touch, contrast over artwork and the result of each action also need hands-on testing.
 
 The `controls` check starts in each view with an editable field, changes a representative value using Playwright, switches through the other views, changes the theme and viewport width, then returns to the original view. It compares the actual visible value. Set `FLUID_ENGINE=firefox` or `FLUID_ENGINE=webkit` to repeat it in those engines. Button-driven tools, the local app demos and shared snapshots have separate behavioral tests in `sections/FluidAdaptive.test.ts`.
 

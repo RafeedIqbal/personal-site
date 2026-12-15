@@ -472,10 +472,67 @@ test("the all-outputs gallery keeps the selected prompt and cycles only through 
   await expect(zoom.locator("img")).toHaveAttribute("src", /fluid-2\.jpg/);
   await page.keyboard.press("Escape");
   await expect(open).toBeFocused();
-  await grid.getByRole("button", { name: "Compare Fluid with Airtable Omni" }).click();
+  await grid.getByRole("button", { name: "Compare with Fluid · Airtable Omni" }).click();
   await expect(grid).toHaveCount(0);
   await expect(dialog.getByRole("combobox", { name: "Compare Fluid with" })).toBeFocused();
   await expect(stages.getByRole("button", { name: "Add histogram" })).toHaveAttribute("aria-pressed", "true");
   await expect(dialog.getByRole("region", { name: "Separate Airtable test" })).toBeVisible();
   await fits(page);
+});
+
+test("a comparison link opens the exact peer and step without copying the current page or sending a prompt", async ({
+  page,
+}) => {
+  const calls: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/fluid/")) calls.push(request.method());
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (value: string) => sessionStorage.setItem("copy", value) },
+    });
+  });
+  await page.goto("/fluid?draft=local-only");
+  await opener(page).click();
+  const dialog = report(page);
+  const tab = (name: string) => dialog.getByRole("tab", { name });
+  const button = (name: string) => dialog.getByRole("button", { name, exact: true });
+  await tab("Comparisons").click();
+  await dialog.getByLabel("Compare Fluid with").selectOption("v0");
+  await button("Change headline").click();
+  await tab("Architecture").click();
+  await tab("Comparisons").click();
+  await button("Copy link").click();
+  await expect(button("Copied")).toBeVisible();
+  const copied = await page.evaluate(() => sessionStorage.getItem("copy"));
+  const target = new URL("/fluid/demo/club#compare/v0/headline", page.url());
+  expect(copied).toBe(target.href);
+  await page.goto(target.href);
+  await expect(tab("Comparisons")).toHaveAttribute("aria-selected", "true");
+  await expect(dialog.getByLabel("Compare Fluid with")).toHaveValue("v0");
+  await expect(dialog.locator(".fr-brief blockquote")).toHaveText(prompts[1]);
+  await expect(dialog.locator(".fr-shot img").last()).toHaveAttribute("src", "/fluid/benchmarks/v0-2.jpg");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await button("All outputs").click();
+  await button("Add histogram").click();
+  await expect(page).toHaveURL(/\/fluid\/demo\/club#compare\/all\/histogram$/);
+  await expect(dialog.locator(".fr-grid img")).toHaveCount(7);
+  await fits(page);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  await button("Copy link").click();
+  await expect(dialog.getByRole("link", { name: /copy its address/ })).toHaveAttribute(
+    "href",
+    "/fluid/demo/club#compare/all/histogram",
+  );
+  await fits(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(opener(page)).toBeFocused();
+  await expect(page).toHaveURL(/\/fluid\/demo\/club$/);
+  await opener(page).click();
+  await expect(tab("Overview")).toHaveAttribute("aria-selected", "true");
+  expect(calls).toEqual([]);
 });

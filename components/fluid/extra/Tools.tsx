@@ -558,11 +558,13 @@ function Keyboard({ ready, variant }: { ready: () => AudioContext | undefined; v
       {pitches.map((name, i) => {
         const sharp = name.includes("sharp");
         const letter = shortcuts[i];
-        const label = "Play " + name + (sharp ? " " : "") + (i === 12 ? "5" : "4");
+        const octave = i === 12 ? "5" : "4";
+        const pitch = name[0] + (sharp ? "♯" : "") + octave;
+        const label = "Play " + name + (sharp ? " " : "") + octave;
         return (
           <button
             key={i}
-            aria-label={label}
+            aria-label={"Play " + pitch + " · " + letter + " key"}
             title={label + " · " + letter}
             aria-keyshortcuts={letter}
             data-sharp={sharp}
@@ -576,7 +578,9 @@ function Keyboard({ ready, variant }: { ready: () => AudioContext | undefined; v
             }
             onClick={() => play(i)}
           >
-            {sharp ? (variant === "pads" || variant === "bars" ? name[0] + "♯" : null) : name}
+            {(!sharp || variant === "pads" || variant === "bars") && (
+              <span className="fx-pitch">{pitch}</span>
+            )}{" "}
             <kbd aria-hidden="true">{letter}</kbd>
           </button>
         );

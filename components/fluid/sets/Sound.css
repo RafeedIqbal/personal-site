@@ -1048,6 +1048,11 @@
 }
 
 /* Chords by degree, and rows of small labeled steps. */
+/* The chord grid shares its row with a second panel at wide sizes.
+   Size the cards against the instrument face, even on a wide page. */
+.snd-arp:has(> .snd-cards) {
+  container-type: inline-size;
+}
 .snd-cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

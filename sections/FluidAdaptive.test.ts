@@ -69,7 +69,7 @@ test("an existing bag follows a new checkout, independent of its layout", async 
   });
   await page.goto("/fluid");
   await prompt(page, "Add a product grid");
-  await press(page, "Add Wave study to bag");
+  await press(page, "Add to bag · Wave study");
   await prompt(page, "Add a coupon");
   await press(page, "Reveal code");
   await press(page, "Apply to bag");
@@ -95,15 +95,15 @@ test("an existing bag follows a new checkout, independent of its layout", async 
   await expect(checkout).not.toContainText("$0.00");
   await press(page, "Browse products");
   await expect(products).toBeFocused();
-  await press(page, "Add Red bloom to bag");
-  await press(page, "Add Wave study to bag");
+  await press(page, "Add to bag · Red bloom");
+  await press(page, "Add to bag · Wave study");
   await press(page, "View bag");
   await page.getByRole("button", { name: "Decrease checkout Wave study" }).press("Enter");
   await expect(page.getByRole("button", { name: "Decrease checkout Red bloom" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Browse products" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await press(page, "Add Red bloom to bag");
+  await press(page, "Add to bag · Red bloom");
   await prompt(page, "Duplicate the product grid");
   await expect(products).toHaveCount(2);
   await expect(products.first()).toContainText("Shopping bag · 1 item");
@@ -301,11 +301,11 @@ test("a broad search pages through the complete catalog without losing keyboard 
   page,
 }) => {
   await page.goto("/fluid");
-  await press(page, "Explore ideas and elements");
+  await press(page, "Fluid · Explore ideas and elements");
   const modal = page.getByRole("dialog", { name: "Explore Fluid" });
   const search = modal.getByRole("searchbox");
   await search.fill("a");
-  const results = modal.locator(".fluid-browser > button");
+  const results = modal.locator(".fluid-browser button");
   await expect(results).toHaveCount(61);
   const more = modal.getByRole("button", { name: /Show more results/ });
   await more.press("Enter");
@@ -332,14 +332,14 @@ test("Explore offers tools in different views, then changes the existing section
   await page.goto("/fluid");
   const modal = page.getByRole("dialog", { name: "Explore Fluid" });
   const box = composer(page);
-  await press(page, "Explore ideas and elements");
+  await press(page, "Fluid · Explore ideas and elements");
   await press(page, "Elements");
   await press(page, "Variants");
   const previews = modal.locator("[data-preview=variants]");
   await expect(previews).toHaveCount(900);
   await expect(previews.first()).toHaveCSS("background-image", /variants-0\.webp/);
   await expect(previews.last()).toHaveCSS("background-image", "none");
-  await modal.locator(".fluid-browser > button").last().focus();
+  await modal.locator(".fluid-browser button").last().focus();
   await expect(previews.last()).toBeInViewport();
   await expect(previews.last()).toHaveCSS("background-image", /variants-74\.webp/);
   await expect(modal.getByRole("button", { name: "Button · Jump" })).toBeDisabled();
@@ -387,12 +387,12 @@ test("a replacement starts empty, while undo and a newly linked ticket restore t
   await prompt(page, "Add a navbar");
   await prompt(page, "Add a product grid");
   const grid = section(page, "products");
-  await press(page, "Add Wave study to bag");
+  await press(page, "Add to bag · Wave study");
   await prompt(page, "Remove the product grid");
   await expect(grid).toHaveCount(0);
   await prompt(page, "Add a product grid");
   await expect(grid).toContainText("Shopping bag · 0 items");
-  await press(page, "Add Red bloom to bag");
+  await press(page, "Add to bag · Red bloom");
   await press(page, "Undo");
   await expect(grid).toHaveCount(0);
   await press(page, "Undo");
@@ -510,7 +510,7 @@ test("Explore opens a local app where a visitor can try a layout without exposin
     return route.abort();
   });
   await page.goto("/fluid");
-  await press(page, "Explore ideas and elements");
+  await press(page, "Fluid · Explore ideas and elements");
   await page.getByRole("combobox", { name: "Filter ideas by group" }).selectOption("Live apps");
   await press(page, "A quiet draft");
   await expect(composer(page)).toHaveValue("Open a writing desk");
@@ -1238,7 +1238,7 @@ test("renaming source text preserves the current selection in a cart, checklist 
   });
   await page.goto("/fluid/demo");
   async function rename(id: string, title: string) {
-    await press(page, "Pick a section");
+    await page.getByRole("button", { name: /^Pick a section\b/ }).click();
     await page.getByLabel("Choose a section").selectOption(id);
     await press(page, "Edit text");
     const dialog = page.getByRole("dialog", { name: "Edit section text" });
@@ -1263,7 +1263,7 @@ test("renaming source text preserves the current selection in a cart, checklist 
   await prompt(page, "Add a product grid");
   const products = section(page, "products");
   await products
-    .getByRole("button", { name: /^Add .+ to bag$/ })
+    .getByRole("button", { name: /^Add to bag · .+$/ })
     .first()
     .click();
   await rename("products", "Wave print");
@@ -1397,11 +1397,12 @@ test("a selected photograph stays in view when the filmstrip changes width and l
   const film = section(page, "filmstrip");
   const strip = film.locator(".fd-swipe");
   const photo = film.locator(".fx-negatives button").nth(2);
-  const title = await photo.getAttribute("aria-label");
+  const title = "Incoming tide";
+  await expect(photo).toHaveAccessibleName("№ 3 · " + title);
   await photo.click();
   const samePhoto = async () => {
     await expect(photo).toHaveAttribute("aria-pressed", "true");
-    await expect(film.locator("h3")).toHaveText(title!);
+    await expect(film.locator("h3")).toHaveText(title);
     await expect
       .poll(() =>
         strip.evaluate((el) =>

@@ -12,6 +12,8 @@ The two local commands were developed with the sample task in mind. We checked h
 
 ## One brief across nine tools
 
+[See all the builds](http://localhost:3000/fluid/demo/club#compare/all/build), [compare headline changes](http://localhost:3000/fluid/demo/club#compare/all/headline) or [compare histograms](http://localhost:3000/fluid/demo/club#compare/all/histogram). Choose **Copy link** to share the selected tool and step. The link opens the report over the public North Loop example and includes no draft, seed, prompt log or session data.
+
 In **Comparisons**, use **All outputs** to see every tool on the current step. Open a screenshot and use the left and right arrows to cycle through the completed previews. The controls below the image switch between the original build, the headline edit and the chart. Select **Compare with Fluid** below a thumbnail to read both sets of observations.
 
 To repeat the test, start an empty project. Submit the first prompt. Wait for a rendered preview, try the FAQ, then submit the second and third prompts in order. Capture each output and keep the app open between changes. The [recorded prompts and observations](../public/fluid/benchmarks/builders.json) include exact wording, timestamps, plans, costs, screenshot references and notes about interactions outside a crop.

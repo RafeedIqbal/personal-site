@@ -75,9 +75,14 @@
   }
 }
 @media (max-width: 380px) {
-  .fluid-tools .fluid-demo > span > span,
+  .fluid-dock[data-floating="false"] {
+    width: calc(100% - 18px);
+  }
   .fluid-tools .fluid-demo svg {
     display: none;
+  }
+  .fluid-tools .fluid-demo {
+    padding-inline: 7px;
   }
   .fluid-dock[data-floating="false"] .fluid-tools {
     gap: 0;
@@ -91,6 +96,7 @@
   .fluid-dock[data-floating="false"] .fluid-identity {
     padding-right: 5px;
     gap: 5px;
+    font-size: 15px;
   }
   .fluid-section-tools {
     padding: 2px;
@@ -162,7 +168,7 @@
 }
 
 /* The prompts are part of the editor. They disappear when it is minimized. */
-.fluid-editor:has(.fluid-dock[data-collapsed="true"]) .fd-experiment {
+.fluid-editor[data-minimized] .fd-experiment {
   display: none;
 }
 .fd-experiment,

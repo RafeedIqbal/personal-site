@@ -302,12 +302,12 @@
 }
 .fd-navbar[data-sticky="true"] {
   position: sticky;
-  top: 0;
+  top: var(--fluid-bar, 0px);
   z-index: 4;
   background-color: var(--paper);
 }
 .fd-navbar[data-sticky="true"][data-variant="pill"] {
-  top: 12px;
+  top: calc(var(--fluid-bar, 0px) + 12px);
 }
 .fd-navbar .fd-brand {
   flex-shrink: 0;
@@ -339,8 +339,8 @@
 @container fd-viewport (min-width: 851px) {
   .fd-sidebar[data-sticky="true"] .fd-nav-content {
     position: sticky;
-    top: var(--nav-offset, 0px);
-    max-height: calc(100dvh - var(--nav-offset, 0px) - var(--dock-height) - 30px);
+    top: calc(var(--fluid-bar, 0px) + var(--nav-offset, 0px));
+    max-height: calc(100dvh - var(--fluid-bar, 0px) - var(--nav-offset, 0px) - var(--dock-height) - 30px);
     overflow: auto;
   }
 }
@@ -380,8 +380,11 @@
   border-bottom: 1px solid var(--rule);
   min-height: 52px;
 }
+.fd-page {
+  scroll-margin-top: var(--fluid-bar, 0px);
+}
 .fd-section {
-  scroll-margin-top: calc(12px + var(--nav-offset, 0px));
+  scroll-margin-top: calc(var(--fluid-bar, 0px) + 12px + var(--nav-offset, 0px));
 }
 .fd-inner {
   width: min(var(--limit), 100% - 2 * var(--gutter));

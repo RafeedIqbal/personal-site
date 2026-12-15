@@ -243,6 +243,9 @@
   gap: var(--space);
   text-align: start;
 }
+.fi-toc-2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em + 2 * var(--space)), 1fr));
+}
 .fi-toc-2 a {
   flex-direction: column;
   align-items: start;

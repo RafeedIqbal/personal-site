@@ -42,7 +42,7 @@ export default function PromptTools({
       {!floating && (
         <button
           type="button"
-          aria-label="Explore ideas and elements"
+          aria-label="Fluid · Explore ideas and elements"
           title="Explore ideas and elements (/)"
           aria-haspopup="dialog"
           disabled={!hydrated || busy}
@@ -73,9 +73,7 @@ export default function PromptTools({
           title="Switch views while you work on the same project"
         >
           <Play size={13} aria-hidden fill="currentColor" />
-          <span>
-            Try <span>live </span>demo
-          </span>
+          <span>Try live demo</span>
         </button>
       )}
       {floating && (

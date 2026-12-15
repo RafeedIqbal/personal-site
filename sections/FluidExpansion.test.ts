@@ -15,7 +15,9 @@ const send = async (p: Page, text: string) => {
   await expect(button(p, "Send prompt")).toBeVisible();
 };
 async function accessible(page: Page) {
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
   expect(result.violations.map((v) => [v.id, v.nodes.map((a) => [a.target, a.failureSummary])])).toEqual([]);
 }
 
@@ -285,7 +287,7 @@ for (const group of new Set(extraKinds.map((k) => elements[k].group))) {
         break;
       }
       case "shop": {
-        await get("products", "Add Wave study to bag").click();
+        await get("products", "Add to bag · Wave study").click();
         await get("products", "Increase Wave study quantity").click();
         await expect(part(page, "products")).toContainText("$48.00");
         await get("products", "Review").click();
@@ -325,13 +327,13 @@ for (const group of new Set(extraKinds.map((k) => elements[k].group))) {
       case "tools": {
         const keys = part(page, "piano").getByRole("button");
         await expect(keys).toHaveCount(13);
-        const sharp = get("piano", "Play C sharp 4");
+        const sharp = get("piano", "Play C♯4 · W key");
         await sharp.click();
-        await get("piano", "Play C4").focus();
+        await get("piano", "Play C4 · A key").focus();
         await page.keyboard.down("w");
         await expect(sharp).toHaveAttribute("data-held", "true");
         await page.keyboard.down("s");
-        await expect(get("piano", "Play D4")).toHaveAttribute("data-held", "true");
+        await expect(get("piano", "Play D4 · S key")).toHaveAttribute("data-held", "true");
         await page.keyboard.up("s");
         await expect(sharp).toHaveAttribute("data-held", "true");
         await page.keyboard.up("w");
@@ -355,7 +357,7 @@ for (const group of new Set(extraKinds.map((k) => elements[k].group))) {
         await expect(part(page, "quiz")).toContainText("Correct!");
         await get("recipe", "Increase Servings").click();
         await expect(part(page, "recipe")).toContainText("6 tbsp");
-        await get("map", "Botanical garden").click();
+        await get("map", "2 · Botanical garden").click();
         await expect(part(page, "map").locator(".fx-panel")).toContainText("Botanical garden");
         await get("weather", "°F").click();
         await expect(part(page, "weather")).toContainText("75°");
@@ -367,7 +369,7 @@ for (const group of new Set(extraKinds.map((k) => elements[k].group))) {
       case "print": {
         await get("scratch", "Reveal message").press("Enter");
         await expect(part(page, "scratch")).toContainText("Revealed");
-        await get("orbit", "Earth").click();
+        await get("orbit", "3 · Earth").click();
         await expect(part(page, "orbit")).toContainText("Our blue planet.");
         await part(page, "envelope").locator("button").click();
         await expect(part(page, "envelope")).toContainText("garden on Saturday");
@@ -456,14 +458,21 @@ test("Explore lets visitors search and preview ideas, components, colors and cov
   await expect(modal.getByRole("searchbox")).toBeFocused();
   await expect(button(page, "After hours")).toBeVisible();
   await accessible(page);
-  await button(page, "The greenhouse").click();
+  const card = modal.locator(".fluid-sample-card").filter({ has: button(page, "The greenhouse") });
+  await card.scrollIntoViewIfNeeded();
+  const preview = await card.locator(".fluid-sample").boundingBox();
+  // A click on the artwork should select the named button, too.
+  await page.mouse.click(preview!.x + preview!.width / 2, preview!.y + preview!.height / 2);
   await expect(input).toHaveValue(/reading circle/);
   await expect(input).toBeFocused();
-  await button(page, "Explore ideas and elements").click();
+  await button(page, "Fluid · Explore ideas and elements").click();
   await button(page, "Elements").click();
-  await expect(modal.locator(".fluid-browser > button")).toHaveCount(kinds.length);
+  await expect(modal.locator(".fluid-browser button")).toHaveCount(kinds.length);
   const group = modal.getByRole("combobox", { name: "Filter elements by group" });
-  const piano = button(page, "Piano").locator("[data-preview]");
+  const piano = modal
+    .locator(".fluid-sample-card")
+    .filter({ has: button(page, "Piano") })
+    .locator("[data-preview]");
   await page.setViewportSize({ width: 320, height: 560 });
   await expect.poll(() => modal.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   await expect(modal.getByRole("searchbox")).toHaveAttribute("placeholder", "Search " + kinds.length);
@@ -516,4 +525,67 @@ test("Explore lets visitors search and preview ideas, components, colors and cov
   await page.keyboard.press("Escape");
   await expect(modal).toHaveCount(0);
   await expect(input).toBeFocused();
+});
+
+test("minimizing the prompt leaves controls clear and keeps their visible labels usable", async ({
+  page,
+}) => {
+  const d = start("Saturday market", "studio");
+  insert(d, "navbar", { settings: { sticky: true } });
+  insert(d, "reactions", { settings: { variant: "tally" } });
+  for (const kind of [
+    "townhall",
+    "volunteer",
+    "fieldguide",
+    "bookmarks",
+    "customizer",
+    "availability",
+    "schedule",
+  ] as const)
+    insert(d, kind);
+  const calls = await load(page, d);
+  const edit = button(page, "Edit");
+  await expect(edit).toBeFocused();
+  const actions = [
+    ["Love 0", "Love 1"],
+    ["Upvote How do you choose a paper? · 0 votes", "Upvote How do you choose a paper? · 1 vote"],
+    ["Join shift · Set up", "Leave shift · Set up"],
+    ["Mark seen · Daisy", "Spotted · Daisy"],
+    ["Mark read · Trace", "Finished · Trace"],
+    ["Include · Coffee", "Included · Coffee"],
+    ["Mon · Open · Studio A", "Mon · Open · Studio A"],
+    ["Save Lemon Club", "Save Lemon Club"],
+  ];
+  for (const [before, after] of actions) {
+    await button(page, before).click();
+    await expect(button(page, after)).toHaveAttribute("aria-pressed", "true");
+  }
+  for (const width of [1440, 320, 390, 768]) {
+    await fits(page, width);
+    const report = button(page, "How it works");
+    await expect(edit).toBeInViewport({ ratio: 1 });
+    await expect(report).toBeInViewport({ ratio: 1 });
+    const bar = await edit.boundingBox();
+    expect(bar!.x + bar!.width).toBeLessThanOrEqual((await report.boundingBox())!.x);
+    expect(bar!.y + bar!.height).toBeLessThanOrEqual((await part(page, "navbar").boundingBox())!.y);
+    // Check the active controls from the top, without clipping a preceding
+    // section halfway through a row underneath the visitor's sticky navbar.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await accessible(page);
+    await button(page, "Sun · Open · Darkroom").click({ trial: true });
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+  }
+  await page.keyboard.press("Tab");
+  await button(page, "Love 1").focus();
+  await expect(button(page, "Love 1")).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(async () => {
+      const box = await part(page, "navbar").boundingBox();
+      return (await button(page, "Love 1").boundingBox())!.y >= box!.y + box!.height;
+    })
+    .toBe(true);
+  await edit.click();
+  await expect(field(page)).toBeFocused();
+  for (const [, after] of actions) await expect(button(page, after)).toHaveAttribute("aria-pressed", "true");
+  expect(calls()).toBe(1);
 });

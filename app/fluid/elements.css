@@ -1068,6 +1068,11 @@
   z-index: 1;
   border-radius: 0 0 4px 4px;
 }
+.fx-pitch {
+  font-size: clamp(12px, 3.4cqi, 1em);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .fx-piano kbd {
   font:
     600 12px/1.2 ui-monospace,

@@ -51,7 +51,7 @@ function Wishlist({ part, index }: ViewProps) {
                 onClick={() => toggle(i)}
               >
                 <Heart size={17} fill={liked ? "currentColor" : "none"} />
-                {index === 0 ? "" : liked ? "Saved" : "Save"}
+                {index !== 0 && "Save"}
               </button>
             </div>
           ))}
@@ -569,7 +569,7 @@ function Availability({ part, index }: ViewProps) {
                 return (
                   <button
                     key={n}
-                    aria-label={p.title + " on " + day}
+                    aria-label={day + (free ? " · Open" : " · Full") + " · " + p.title}
                     aria-pressed={current === i && date === n}
                     disabled={!free}
                     onClick={() => {

@@ -245,19 +245,15 @@ html:has(.fluid-shell dialog:modal) {
   background: #36433e;
   color: #c4d8ce;
 }
-.fluid-dock[data-collapsed="true"] {
-  width: max-content;
-}
 .fluid-edit {
   border: 1px solid #ffffff40;
   background: #19221f;
   color: white;
-  padding: 11px 20px;
-  gap: 9px;
-  font-size: 15px;
-  font-weight: 550;
+  padding: 0 14px;
+  min-height: 36px;
+  gap: 6px;
+  font: 600 13px/1.2 var(--fluid-font);
   border-radius: 32px;
-  box-shadow: 0 6px 24px #0002;
 }
 .fluid-edit:hover {
   background: #2b4138;
@@ -499,9 +495,6 @@ html:has(.fluid-shell dialog:modal) {
   .fluid-dock[data-floating="true"] {
     width: calc(100% - 18px);
     bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--fluid-keyboard));
-  }
-  .fluid-dock[data-collapsed="true"] {
-    width: max-content;
   }
   .fluid-dock[data-floating="true"] .fluid-composer {
     border-radius: 22px;

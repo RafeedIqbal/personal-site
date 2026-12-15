@@ -56,6 +56,7 @@ import { markTextEdit, SessionActivity, TaskFilters, type TaskOptions } from "./
 import { taskScopeHint } from "@/lib/fluid/workspace";
 import Dialog from "./Dialog";
 import ReportEntry from "./report/ReportEntry";
+import { readComparison, type Comparison } from "@/lib/fluid/report/links";
 import { History, Share as ShareDialog } from "./Library";
 import {
   Conflict,
@@ -132,6 +133,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   const [modal, setModal] = useState<
     "history" | "share" | "unsaved" | "explore" | "usage" | "copy" | "report" | null
   >(null);
+  const [linkedComparison, setLinkedComparison] = useState<Comparison | null>(null);
   const [exploreQuery, setExploreQuery] = useState("");
   const [pending, setPending] = useState<Draft | null>(null);
   const [collapsed, setCollapsed] = useState(shared);
@@ -360,6 +362,25 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     return () => abort.abort();
   }, [shared, attempt]);
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (demo?.id !== "club-v1") return;
+    const visit = () => {
+      const link = readComparison(window.location);
+      if (!link || !root.current || root.current.hasAttribute("data-visual")) return;
+      const trigger = root.current.querySelector<HTMLButtonElement>(".fr-learn");
+      if (!trigger || document.querySelector("dialog[open]:not(.fr-dialog)")) return;
+      // Closing a linked report should return to the demo's report button.
+      trigger.focus({ preventScroll: true });
+      setLinkedComparison(link);
+      setModal("report");
+    };
+    const frame = requestAnimationFrame(visit);
+    window.addEventListener("hashchange", visit);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", visit);
+    };
+  }, [demo?.id]);
   useLayoutEffect(() => {
     const el = field.current;
     if (!el) return;
@@ -961,9 +982,22 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     });
     reopen.current?.focus({ preventScroll: true });
   };
+  const editButton = collapsed && (
+    <button
+      className="fluid-edit"
+      onClick={openPrompt}
+      aria-label={(seed ? "Remix" : "Edit") + (error || !saved ? " · Update available" : "")}
+      ref={reopen}
+    >
+      {busy ? <LoaderCircle size={17} className="fluid-spin" /> : <PenLine size={17} />}{" "}
+      {seed ? "Remix" : "Edit"}
+      {(error || !saved) && <span className="fluid-dot" aria-hidden />}
+    </button>
+  );
   return (
     <main
       className="fluid-editor"
+      data-minimized={collapsed && !visual ? "" : undefined}
       data-blank={!design}
       data-previewing={previewing}
       data-device={device}
@@ -997,11 +1031,18 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     >
       {!visual && (
         <ReportEntry
+          editButton={editButton}
           design={rendered}
           receipts={draft?.receipts}
           open={modal === "report"}
+          comparison={linkedComparison}
           show={() => setModal("report")}
-          close={() => setModal(null)}
+          close={() => {
+            if (linkedComparison && readComparison(window.location))
+              window.history.replaceState(window.history.state, "", location.pathname + location.search);
+            setLinkedComparison(null);
+            setModal(null);
+          }}
         />
       )}
       {rendered && (
@@ -1088,13 +1129,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
         />
       )}
       {comparing && timeline.past.length > 0 && <Compare design={timeline.past.at(-1)!.design} />}
-      <div
-        hidden={visual}
-        ref={dock}
-        className="fluid-dock"
-        data-floating={!!design}
-        data-collapsed={collapsed}
-      >
+      <div hidden={visual || collapsed} ref={dock} className="fluid-dock" data-floating={!!design}>
         <Notice
           phase={phase}
           hidden={collapsed || showing || picking || !!previewDesign}
@@ -1112,18 +1147,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
           retry={retrySave}
           info={() => setModal("usage")}
         />
-        {collapsed ? (
-          <button
-            className="fluid-edit"
-            onClick={openPrompt}
-            aria-label={(seed ? "Remix" : "Edit") + (error || !saved ? " · Update available" : "")}
-            ref={reopen}
-          >
-            {busy ? <LoaderCircle size={17} className="fluid-spin" /> : <PenLine size={17} />}{" "}
-            {seed ? "Remix" : "Edit"}
-            {(error || !saved) && <span className="fluid-dot" aria-hidden />}
-          </button>
-        ) : (
+        {!collapsed && (
           <>
             {!!examples?.length && (
               <div className="fluid-demo-edits" role="group" aria-label="Try a comparison prompt">

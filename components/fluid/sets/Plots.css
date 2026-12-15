@@ -117,7 +117,7 @@
   gap: 0;
 }
 .fg-mini-2 > div {
-  grid-template-columns: 1fr minmax(0, 5fr) 1fr;
+  grid-template-columns: minmax(min(28%, 3.4em), 1fr) minmax(0, 5fr) minmax(min(22%, 3em), 1fr);
   border-radius: 0;
 }
 .fg-mini-2 svg,

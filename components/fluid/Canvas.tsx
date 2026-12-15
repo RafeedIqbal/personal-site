@@ -285,7 +285,7 @@ function Navigation({ part }: { part: Part }) {
         <button
           className="fd-menu"
           type="button"
-          aria-label={"Open " + name.toLowerCase()}
+          aria-label={side ? label + " · Open sidebar" : "Open navigation"}
           aria-expanded={open}
           onClick={() => setOpen(true)}
         >

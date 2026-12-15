@@ -107,7 +107,10 @@ function Calendar({
                 data-event={events(i + 1).length > 0}
                 aria-pressed={i + 1 === selected}
                 onClick={() => pick(i + 1)}
-                aria-label={format(i + 1) + (events(i + 1).length ? " with events" : "")}
+                aria-label={
+                  new Date(year, m, i + 1).toLocaleDateString("en-GB", { dateStyle: "long" }) +
+                  (events(i + 1).length ? " with events" : "")
+                }
               >
                 {i + 1}
               </button>

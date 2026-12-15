@@ -26,7 +26,9 @@ async function preview(page: Page, design: Design) {
   await expect(page.locator(".fx-placeholder")).toHaveCount(0);
 }
 async function accessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
   expect(violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual([]);
 }
 function requests(page: Page) {
@@ -40,7 +42,7 @@ function requests(page: Page) {
 test("theme cards start free working examples and restyle an existing draft in place", async ({ page }) => {
   const seen = requests(page);
   await page.goto("/fluid");
-  await button(page, "Explore ideas and elements").click();
+  await button(page, "Fluid · Explore ideas and elements").click();
   await button(page, "Themes").click();
   await page.getByRole("searchbox").fill("piano afterglow");
   await expect(button(page, "Vaporwave")).toHaveAccessibleDescription("Afterglow");
@@ -146,7 +148,7 @@ test("section targeting, keyboard selection and long-page reveal support duplica
   await preview(page, d);
   await send(page, "Add a guestbook");
   await expect(section(page, "guestbook")).toBeInViewport();
-  await button(page, "Pick a section").click();
+  await page.getByRole("button", { name: /^Pick a section\b/ }).click();
   await section(page, "gallery-2").click({ position: { x: 50, y: 50 } });
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(field(page)).toBeFocused();
@@ -154,7 +156,7 @@ test("section targeting, keyboard selection and long-page reveal support duplica
   expect(seen.length).toBe(1); // Only the initial design fixture hit the API.
   await expect(section(page, "gallery-2")).toHaveCSS("background-color", "rgb(0, 0, 128)");
   await expect(section(page, "gallery")).not.toHaveCSS("background-color", "rgb(0, 0, 128)");
-  await button(page, "Pick a section").click();
+  await page.getByRole("button", { name: /^Pick a section\b/ }).click();
   await page.getByLabel("Choose a section").selectOption("hero");
   await send(page, "Center it on mobile");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -548,12 +550,12 @@ test("currency-sensitive carts and monthly prices work without fabricating a mis
   });
   await preview(page, d);
   const total = page.locator(".fx-number");
-  await button(page, "Add Tea to bag").click();
+  await button(page, "Add to bag · Tea").click();
   await button(page, "Increase Tea quantity").click();
   await expect(total).toHaveText("¥960");
-  await button(page, "Add Cup to bag").click();
+  await button(page, "Add to bag · Cup").click();
   await expect(total).toHaveText("¥960 + €12.50");
-  await button(page, "Add Custom print to bag").click();
+  await button(page, "Add to bag · Custom print").click();
   await expect(total).toHaveText("—");
   await button(page, "Annually").click();
   await expect(section(page, "pricing")).toContainText("144 kr / year");
@@ -588,7 +590,7 @@ test("product rows keep their accent, aligned prices, inline controls and focus 
   });
   await preview(page, d);
   const products = section(page, "products");
-  const add = button(page, "Add Track runner to bag");
+  const add = button(page, "Add to bag · Track runner");
   await expect(add).toHaveCSS("background-color", "rgb(8, 71, 204)");
   await expect(products.locator(".fd-choices button[aria-pressed=true]")).toHaveCSS(
     "background-color",
@@ -842,8 +844,8 @@ test("a revealed coupon adjusts the bag and chosen seats appear on the same page
   });
   const received = requests(page);
   await preview(page, d);
-  await button(page, "Add Matinee to bag").click();
-  await button(page, "Add Child pass to bag").click();
+  await button(page, "Add to bag · Matinee").click();
+  await button(page, "Add to bag · Child pass").click();
   const total = section(page, "products").locator(".fx-number");
   await expect(total).toHaveText("$20.00 USD + €10.00");
   await button(page, "Reveal code").click();
@@ -935,7 +937,7 @@ test("the picker uses small local previews including on high density screens", a
     if (/\/fluid\/v1\/.+\.(webp|jpg)/.test(r.url())) photos.push(new URL(r.url()).pathname);
   });
   await page.goto("/fluid");
-  await button(page, "Explore ideas and elements").click();
+  await button(page, "Fluid · Explore ideas and elements").click();
   await button(page, "Images").click();
   await expect.poll(() => photos.length).toBeGreaterThan(2);
   expect(photos.every((src) => src.startsWith("/fluid/v1/240/"))).toBe(true);
@@ -992,7 +994,7 @@ test("section controls edit copy by clicking, move and duplicate sections, and u
   await page.goto("/fluid");
   await send(page, "Add a hero; then add a gallery; then add a guestbook");
   const pick = async (id: string) => {
-    await button(page, "Pick a section").click();
+    await page.getByRole("button", { name: /^Pick a section\b/ }).click();
     await page.getByLabel("Choose a section").selectOption(id);
     await expect(page.getByRole("group", { name: "Section actions" })).toBeVisible();
   };
@@ -1092,7 +1094,7 @@ test("section moves retain the same toolbar, pointer position and keyboard focus
     insert(d, kind);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await preview(page, d);
-  await button(page, "Pick a section").click();
+  await page.getByRole("button", { name: /^Pick a section\b/ }).click();
   await page.getByLabel("Choose a section").selectOption("hero");
   const down = button(page, "Move section down");
   await expect(down).toBeEnabled();
@@ -1206,7 +1208,7 @@ test("dragging across a picked title selects text without opening the copy edito
   await send(page, "Add a hero; then change the headline to Opening evening");
   const title = section(page, "hero").getByRole("heading");
   await expect(title).toHaveText("Opening evening");
-  await button(page, "Pick a section").click();
+  await page.getByRole("button", { name: /^Pick a section\b/ }).click();
   await page.getByLabel("Choose a section").selectOption("hero");
   await expect(section(page, "hero")).toHaveAttribute("data-picked", "true");
   await title.scrollIntoViewIfNeeded();
@@ -1234,7 +1236,7 @@ test("a section picked and removed before the next paint leaves keyboard focus o
   await page.clock.install({ time: start });
   await page.goto("/fluid");
   await send(page, "Add a hero; then add a contact form");
-  await button(page, "Pick a section").click();
+  await page.getByRole("button", { name: /^Pick a section\b/ }).click();
   await page.clock.pauseAt(new Date(start.getTime() + 60_000));
   await page.getByLabel("Choose a section").selectOption("form");
   await expect(field(page)).toBeFocused();
@@ -1258,7 +1260,7 @@ test("Undo restores a removed contact form in memory without saving entries or f
   const email = form.getByLabel("Email", { exact: true });
   await message.fill("private-letter-817");
   await email.fill("draft-817@");
-  await button(page, "Pick a section").click();
+  await page.getByRole("button", { name: /^Pick a section\b/ }).click();
   await page.getByLabel("Choose a section").selectOption("form");
   await button(page, "Remove section").focus();
   await page.keyboard.press("Enter");

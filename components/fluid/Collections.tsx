@@ -152,11 +152,11 @@ export function Collection({ part }: { part: Part }) {
       className="fd-tile"
       data-source-row={items.indexOf(item)}
       type="button"
-      aria-label={(item.image ? "View " : "Read ") + item.title}
+      aria-haspopup="dialog"
       onClick={() => setZoom(i)}
     >
       {item.image && (
-        <span className="fd-art">
+        <span className="fd-art" aria-hidden="true">
           <Picture image={item.image} />
           <Expand size={17} />
         </span>
@@ -450,7 +450,7 @@ function Schedule({ part }: { part: Part }) {
                 }}
               >
                 {marked ? <Check size={19} aria-hidden /> : <Bookmark size={18} aria-hidden />}
-                <span aria-hidden>{marked ? "Saved" : "Save"}</span>
+                <span aria-hidden>Save</span>
               </button>
             </li>
           );

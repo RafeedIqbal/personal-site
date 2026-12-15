@@ -69,9 +69,16 @@ export function revealControl(event: FocusEvent<HTMLDivElement>) {
     if (viewport && viewport.scale !== 1) return;
     const box = control.getBoundingClientRect();
     const menu = page.querySelector<HTMLElement>(".fd-navbar[data-sticky=true]");
-    const dock = page.closest(".fluid-editor")?.querySelector(".fluid-dock")?.getBoundingClientRect();
+    const editor = page.closest(".fluid-editor");
+    const dock = editor?.querySelector(".fluid-dock:not([hidden])")?.getBoundingClientRect();
+    const header = editor?.querySelector("[data-minimized] > .fr-entry");
     const pinned = menu && getComputedStyle(menu).position === "sticky";
-    const top = (pinned ? menu.getBoundingClientRect().bottom : (viewport?.offsetTop ?? 0)) + 10;
+    const top =
+      Math.max(
+        viewport?.offsetTop ?? 0,
+        header?.getBoundingClientRect().bottom ?? 0,
+        pinned ? menu.getBoundingClientRect().bottom : 0,
+      ) + 10;
     const covers = dock && box.right > dock.left && box.left < dock.right;
     const bottom = (covers ? dock.top : viewport ? viewport.offsetTop + viewport.height : innerHeight) - 10;
     if (bottom <= top) return;

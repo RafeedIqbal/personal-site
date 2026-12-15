@@ -132,7 +132,8 @@ export function revealWorkspace(root: HTMLElement | null, before: Design | null,
     const element = section?.querySelector(selector) ?? section?.querySelector(".fw-bar");
     if (!element) continue;
     const box = element.getBoundingClientRect();
-    const toolbar = root.querySelector(".fluid-live-preview") ?? root.querySelector(".fluid-dock");
+    const toolbar =
+      root.querySelector(".fluid-live-preview") ?? root.querySelector(".fluid-dock:not([hidden])");
     const pinned = root.querySelector(".fd-navbar[data-sticky=true]");
     const top =
       (pinned && getComputedStyle(pinned).position === "sticky" ? pinned.getBoundingClientRect().bottom : 0) +
@@ -148,7 +149,7 @@ export function revealEdit(root: HTMLElement | null, edit: Edit) {
   if (!root || edit.focus === "page") return;
   const section = root.querySelector<HTMLElement>('[data-id="' + edit.focus + '"]');
   if (!section) return;
-  const dock = root.querySelector(".fluid-dock")?.getBoundingClientRect();
+  const dock = root.querySelector(".fluid-dock:not([hidden])")?.getBoundingClientRect();
   const pinned = root.querySelector<HTMLElement>(".fd-navbar[data-sticky=true]");
   const top =
     (pinned && getComputedStyle(pinned).position === "sticky" && section !== pinned

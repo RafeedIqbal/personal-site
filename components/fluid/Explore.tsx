@@ -78,7 +78,7 @@ function sample(set: "elements" | "themes" | "covers" | "variants" | "trials", i
       data-preview={set}
       style={
         {
-          "--sheet-image": "url(/fluid/previews/" + set + "-" + sheet + ".webp?v=3)",
+          "--sheet-image": "url(/fluid/previews/" + set + "-" + sheet + ".webp?v=4)",
           backgroundPosition: (index % 4) * (100 / 3) + "% " + row * 50 + "%",
         } as CSSProperties
       }
@@ -346,21 +346,22 @@ export default function Explore({ design, target, initialQuery, close, choose }:
   function more() {
     setLimit(limit + searchBatch);
     requestAnimationFrame(() => {
-      const next = list.current?.children[limit];
-      if (next instanceof HTMLButtonElement) next.focus();
+      list.current?.querySelectorAll("button")[limit]?.focus();
     });
   }
   // Some engines still download every CSS background in a skipped subtree.
-  // Observe the outer button so a new row is ready just before it scrolls in.
+  // Observe the card so a new row is ready just before it scrolls in.
   // Keep all labels, filters and keyboard targets in the accessibility tree.
   useEffect(() => {
     const root = list.current;
     if (!root) return;
-    const buttons = root.querySelectorAll<HTMLButtonElement>("button:not([data-near]):has(.fluid-example)");
-    if (!buttons.length) return;
+    const cards = root.querySelectorAll<HTMLElement>(
+      ".fluid-sample-card:not([data-near]):has(.fluid-example)",
+    );
+    if (!cards.length) return;
     if (typeof IntersectionObserver === "undefined") {
-      buttons.forEach((button) => {
-        button.dataset.near = "";
+      cards.forEach((card) => {
+        card.dataset.near = "";
       });
       return;
     }
@@ -374,7 +375,7 @@ export default function Explore({ design, target, initialQuery, close, choose }:
       },
       { root, rootMargin: "180px 0px" },
     );
-    buttons.forEach((button) => observer.observe(button));
+    cards.forEach((card) => observer.observe(card));
     return () => observer.disconnect();
   }, [items, term, group, limit]);
   const uniqueMatch =
@@ -447,13 +448,7 @@ export default function Explore({ design, target, initialQuery, close, choose }:
             data-initial-focus
             ref={search}
             aria-label={!category ? "Search all categories" : "Search " + section.toLowerCase()}
-            placeholder={
-              !category
-                ? "Search all categories"
-                : section === "Elements"
-                  ? `Search ${entries.length}`
-                  : `Search ${entries.length} ${section.toLowerCase()}`
-            }
+            placeholder={category ? `Search ${entries.length}` : "Search all"}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -523,33 +518,31 @@ export default function Explore({ design, target, initialQuery, close, choose }:
           const button = (e.target as Element).closest("button");
           if (!button) return;
           e.preventDefault();
-          if (e.key === "ArrowUp") {
-            if (button.previousElementSibling instanceof HTMLButtonElement)
-              button.previousElementSibling.focus();
-            else search.current?.focus();
-          } else if (button.nextElementSibling instanceof HTMLButtonElement)
-            button.nextElementSibling.focus();
+          const buttons = Array.from(e.currentTarget.querySelectorAll("button"));
+          const next = buttons.indexOf(button) + (e.key === "ArrowUp" ? -1 : 1);
+          if (next < 0) search.current?.focus();
+          else buttons[next]?.focus();
         }}
       >
         {shown.map(({ name, prompt, preview, detail, disabled }, index) => (
-          <button
-            type="button"
-            key={prompt}
-            aria-disabled={disabled || undefined}
-            onClick={() => !disabled && choose(prompt)}
-            aria-label={name}
-            aria-describedby={detail ? `fluid-description-${index}` : undefined}
-            title={disabled ? detail : prompt}
-          >
+          <div className="fluid-sample-card" key={prompt}>
             <span className="fluid-sample" aria-hidden>
               {preview}
             </span>
             <span className="fluid-sample-caption">
-              <b>{name}</b>
+              <button
+                type="button"
+                aria-disabled={disabled || undefined}
+                onClick={() => !disabled && choose(prompt)}
+                aria-describedby={detail ? `fluid-description-${index}` : undefined}
+                title={disabled ? detail : prompt}
+              >
+                {name}
+              </button>
               {detail && <small id={`fluid-description-${index}`}>{detail}</small>}
             </span>
             <ArrowUpLeft size={16} aria-hidden />
-          </button>
+          </div>
         ))}
         {found.length > shown.length && (
           <button className="fluid-more-results" type="button" onClick={more}>

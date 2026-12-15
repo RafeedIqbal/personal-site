@@ -10,6 +10,32 @@
   border-bottom: 1px solid var(--fr-rule);
   line-height: 1.45;
 }
+/* Minimizing the prompt frees the entire page for the working app.
+   Reserve this strip above any navigation pinned by the visitor. */
+.fluid-editor[data-minimized] {
+  --fluid-bar: calc(43px + env(safe-area-inset-top, 0px));
+}
+.fluid-editor[data-minimized] > .fr-entry {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: var(--fluid-bar);
+  padding-top: calc(2px + env(safe-area-inset-top, 0px));
+  background: var(--paper);
+  gap: 8px;
+}
+.fluid-editor[data-minimized] .fr-brand {
+  margin-right: auto;
+}
+@media (max-width: 365px) {
+  .fluid-editor[data-minimized] > .fr-entry {
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+    gap: 4px;
+  }
+  .fluid-editor[data-minimized] .fr-entry .fr-learn {
+    padding-inline: 6px;
+  }
+}
 .fr-entry[data-created="false"] {
   position: absolute;
   z-index: 3;
@@ -18,7 +44,7 @@
   border: none;
 }
 .fr-brand,
-.fr-open,
+.fr-learn,
 .fr-head,
 .fr-head > span,
 .fr-button,
@@ -34,7 +60,7 @@
   gap: 8px;
 }
 .fr-brand,
-.fr-open {
+.fr-learn {
   font: 600 13px/1.2 var(--fluid-font);
   letter-spacing: -0.018em;
 }
@@ -47,19 +73,19 @@
   font-size: 14px;
   letter-spacing: -0.04em;
 }
-.fr-open {
+.fr-learn {
   color: inherit;
   min-height: 38px;
   border-radius: 40px;
   padding: 0 12px;
 }
-.fr-entry[data-created="false"] .fr-open {
+.fr-entry[data-created="false"] .fr-learn {
   border: 1px solid var(--fr-rule);
   min-height: 42px;
   padding: 0 16px;
   background: white;
 }
-.fr-entry .fr-open:hover {
+.fr-entry .fr-learn:hover {
   background: var(--soft);
 }
 .fr-dialog,
@@ -962,9 +988,13 @@
   padding: 14px;
 }
 @container fluid-report (max-width: 480px) {
+  .fr-display {
+    column-gap: 6px;
+  }
   .fr-view-mode {
-    flex: 1;
+    flex: 1 0 auto;
     justify-content: center;
+    padding-inline: 7px;
   }
 }
 .fr-selector {
@@ -1281,7 +1311,7 @@
 /* On the shortest phones, fit the report beside the task heading so
    the first complete card sits above the prompt and selection controls. */
 @media (max-height: 735px) and (max-width: 640px) {
-  .fr-entry[data-task-app="true"] {
+  .fluid-editor:not([data-minimized]) .fr-entry[data-task-app="true"] {
     position: absolute;
     top: max(6px, env(safe-area-inset-top));
     right: max(12px, env(safe-area-inset-right));
@@ -1289,10 +1319,10 @@
     padding: 0;
     border: 0;
   }
-  .fr-entry[data-task-app="true"] .fr-brand {
+  .fluid-editor:not([data-minimized]) .fr-entry[data-task-app="true"] .fr-brand {
     display: none;
   }
-  .fr-entry[data-task-app="true"] .fr-open {
+  .fluid-editor:not([data-minimized]) .fr-entry[data-task-app="true"] .fr-learn {
     min-height: 44px;
     width: 44px;
     padding: 0;
@@ -1302,11 +1332,11 @@
     font-size: 0;
     background: var(--paper);
   }
-  .fr-entry[data-task-app="true"] .fr-open svg {
+  .fluid-editor:not([data-minimized]) .fr-entry[data-task-app="true"] .fr-learn svg {
     width: 19px;
     height: 19px;
   }
-  .fr-entry + .fluid-stage [data-part="workspace"]:only-child .fd-intro {
+  .fluid-editor:not([data-minimized]) .fr-entry + .fluid-stage [data-part="workspace"]:only-child .fd-intro {
     padding-right: max(50px, calc(44px + env(safe-area-inset-right)));
   }
 }

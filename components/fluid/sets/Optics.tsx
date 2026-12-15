@@ -127,7 +127,7 @@ function Slices({ part, index, motion }: ViewProps) {
           <button
             key={i}
             type="button"
-            aria-label={p.title}
+            aria-label={String(i + 1).padStart(2, "0") + " · " + p.title}
             aria-pressed={active === i}
             onClick={() => select(i)}
           >

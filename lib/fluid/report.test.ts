@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { comparisonPath, initialComparison, readComparison } from "./report/links.ts";
 import { metrics, percentile, ranked, tasks, type Study } from "./report/metrics.ts";
 import {
   prompts,
@@ -277,4 +278,26 @@ test("published experiment costs reconcile across all five sources without start
     unknownOutputs: 0,
     nanoUSD: 229253022,
   });
+});
+
+test("comparison links address only known report outputs on the club example", () => {
+  const url = (path: string) => new URL(path, "https://example.org");
+  for (const step of [0, 1, 2] as const) {
+    for (const other of Object.keys(services) as Service[]) {
+      if (other === "fluid") continue;
+      const view = { step, other, all: false } as const;
+      assert.deepEqual(readComparison(url(comparisonPath(view))), view);
+    }
+    const gallery = { ...initialComparison, step, all: true };
+    assert.deepEqual(readComparison(url(comparisonPath(gallery))), gallery);
+  }
+  for (const path of [
+    "/fluid#compare/all/build",
+    "/fluid/s/00000000000000000000000000000000#compare/all/build",
+    "/fluid/demo/club#compare/fluid/build",
+    "/fluid/demo/club#compare/toString/headline",
+    "/fluid/demo/club#compare/all/other",
+    "/fluid/demo/club#compare/all/histogram/private",
+  ])
+    assert.equal(readComparison(url(path)), null);
 });

@@ -75,7 +75,7 @@ export default function Inspector({
         )}
         <button
           type="button"
-          aria-label="Pick a section"
+          aria-label={part && !picking ? "Pick a section · " + label : "Pick a section"}
           title={part ? "Editing " + label + " · Pick a section" : "Pick a section"}
           disabled={busy}
           aria-pressed={picking}
@@ -124,13 +124,15 @@ export default function Inspector({
                 const { background, ink } = readableTheme(theme);
                 const accent = visibleAccent(background, ink, theme.accent ?? palette(theme)[2]);
                 const label = styleNames[theme.style];
+                const words = label.split(" ");
+                const initials = words.length > 1 ? words[0][0] + words[1][0] : label.slice(0, 2);
                 const active =
                   theme.style === design.theme.style && background === readableTheme(design.theme).background;
                 return (
                   <button
                     key={theme.style}
                     type="button"
-                    aria-label={"Use " + label + " look"}
+                    aria-label={initials + " · Use " + label + " look"}
                     aria-pressed={active}
                     data-name={label}
                     title={label + " · Apply look"}
@@ -150,13 +152,7 @@ export default function Inspector({
                         fontFamily: faces[theme.heading ?? palette(theme)[3]],
                       }}
                     >
-                      {label.split(" ").length > 1
-                        ? label
-                            .split(" ")
-                            .slice(0, 2)
-                            .map((word) => word[0])
-                            .join("")
-                        : label.slice(0, 2)}
+                      {initials}
                     </span>
                   </button>
                 );

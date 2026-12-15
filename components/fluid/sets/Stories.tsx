@@ -174,7 +174,7 @@ function Bookmarks({ part, index }: ViewProps) {
               <div className="fa-flex">
                 <button
                   className="fa-key"
-                  aria-label={"Finished " + p.title}
+                  aria-label={(read.values.includes(i) ? "Finished" : "Mark read") + " · " + p.title}
                   aria-pressed={read.values.includes(i)}
                   onClick={() => read.toggle(i)}
                 >

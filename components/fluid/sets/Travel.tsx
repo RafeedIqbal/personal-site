@@ -850,7 +850,7 @@ function Guide({ part, index }: ViewProps) {
               </details>
               <button
                 className="fa-key"
-                aria-label={"Spotted " + p.title}
+                aria-label={(sightings.values.includes(i) ? "Spotted" : "Mark seen") + " · " + p.title}
                 aria-pressed={sightings.values.includes(i)}
                 onClick={() => sightings.toggle(i)}
               >

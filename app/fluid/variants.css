@@ -2181,6 +2181,18 @@
   position: relative;
   background: var(--paper);
 }
+/* Keep all bars on the same scale, even when a label needs its own line. */
+@container fd-measure (max-width: 36rem) {
+  .fv-stream > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    gap: 3px 12px;
+  }
+  .fv-stream > div > div {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 20px;
+  }
+}
 .fv-stream i {
   position: absolute;
   height: 100%;

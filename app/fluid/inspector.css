@@ -192,14 +192,6 @@
 .fluid-dock[data-floating="true"] {
   width: min(760px, calc(100% - 28px));
 }
-@media (min-width: 768px) {
-  .fluid-dock[data-collapsed="true"] {
-    left: auto;
-    right: 22px;
-    transform: none;
-    width: max-content;
-  }
-}
 @media (max-width: 879px) {
   .fluid-devices {
     display: none;
@@ -254,9 +246,6 @@
     min-width: 30px;
     padding-inline: 6px;
   }
-}
-.fluid-dock[data-collapsed="true"] {
-  width: max-content;
 }
 .fluid-editor[data-short] .fluid-status {
   max-height: 24dvh;

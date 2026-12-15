@@ -392,7 +392,7 @@ export function Playlist({ part }: Props) {
         <button
           key={i}
           aria-pressed={active === i}
-          aria-label={(active === i ? "Pause " : "Play ") + item.title}
+          aria-label={(active === i ? "Pause " : "Play ") + [item.title, item.tag].filter(Boolean).join(" ")}
           onClick={() => {
             try {
               audio.current ??= new AudioContext();
@@ -404,8 +404,7 @@ export function Playlist({ part }: Props) {
           }}
         >
           {item.image && <Picture image={item.image} />}
-          <strong>{item.title}</strong>
-          <small>{item.tag}</small>
+          <strong>{item.title}</strong> <small>{item.tag}</small>
           {active === i ? <Pause size={20} /> : <Play size={20} />}
         </button>
       ))}

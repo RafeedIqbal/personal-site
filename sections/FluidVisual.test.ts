@@ -140,7 +140,9 @@ test("visual editor is accessible and a small screen can edit, preview and disca
   await open(page);
   await button(page, "Visual edits").click();
   await expect(properties(page)).toBeVisible();
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
   expect(violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual([]);
   for (const width of [1024, 960, 900, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 760 });

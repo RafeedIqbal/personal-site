@@ -70,7 +70,7 @@ function Hotspots({
             type="button"
             key={i}
             aria-pressed={r === item}
-            aria-label={r.title}
+            aria-label={i + 1 + " · " + r.title}
             style={{
               left: [22, 56, 81, 43, 20, 78, 51, 73][i] + "%",
               top: [31, 60, 26, 20, 77, 78, 84, 50][i] + "%",
@@ -386,7 +386,12 @@ function Viewer({ part: { kind, items, title }, motion }: Props) {
       {kind === "filmstrip" && (
         <div className="fx-negatives">
           {items.map((r, i) => (
-            <button aria-label={r.title} onClick={() => select(i)} key={i} aria-pressed={i === active}>
+            <button
+              aria-label={"№ " + (i + 1) + " · " + r.title}
+              onClick={() => select(i)}
+              key={i}
+              aria-pressed={i === active}
+            >
               <Picture image={art(i)} />
               <span>№ {i + 1}</span>
             </button>

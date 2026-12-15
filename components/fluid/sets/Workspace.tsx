@@ -290,7 +290,7 @@ export default function Workspace({ part, mode }: ViewProps) {
     // result into view without opening a card or replacing an existing draft.
     requestAnimationFrame(() => {
       const note = surface.current?.querySelector(".fw-action");
-      const dock = surface.current?.closest(".fluid-editor")?.querySelector(".fluid-dock");
+      const dock = surface.current?.closest(".fluid-editor")?.querySelector(".fluid-dock:not([hidden])");
       if (!note || !dock) return;
       const box = note.getBoundingClientRect();
       const limit = dock.getBoundingClientRect().top - 100;

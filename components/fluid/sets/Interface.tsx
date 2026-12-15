@@ -656,12 +656,11 @@ function ProgressForm({ part, index }: ViewProps) {
         {part.items.map((q, i) => (
           <button
             key={i}
-            aria-label={"Question " + (i + 1) + ", " + q.title}
+            aria-label={"Question " + (i + 1) + " " + q.title}
             aria-current={at === i ? "step" : undefined}
             onClick={() => go(i)}
           >
-            <span>{answers[i] ? <Check size={18} /> : i + 1}</span>
-            {index === 1 && q.title}
+            <span>{answers[i] ? <Check size={18} /> : i + 1}</span> {index === 1 && q.title}
           </button>
         ))}
       </div>
@@ -804,12 +803,7 @@ function AlertCenter({ part, index }: ViewProps) {
       <div className={index === 2 ? "fa-columns" : "fa-list"}>
         {visible.map(({ p, i }) => (
           <div key={i} className="fa-spread">
-            <button
-              className="fa-grow"
-              aria-pressed={read.values.includes(i)}
-              aria-label={"Read " + p.title}
-              onClick={() => read.toggle(i)}
-            >
+            <button className="fa-grow" aria-pressed={read.values.includes(i)} onClick={() => read.toggle(i)}>
               <span className="fa-quiet">
                 {p.tag} {p.meta}
               </span>

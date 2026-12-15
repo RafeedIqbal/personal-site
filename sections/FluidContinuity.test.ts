@@ -215,11 +215,11 @@ test("adding a live bag after choosing an item reflects private quantities witho
     ],
   });
   const { bodies, errors } = await setup(page, design);
-  await button(page, "Add Apricots to bag").click();
+  await button(page, "Add to bag · Apricots").click();
   await send(page, "Show the shopping bag in the hero");
   const region = page.getByRole("group", { name: "Shopping bag preview" });
   await expect(region).toContainText("1 item · $12");
-  await button(page, "Add Almonds to bag").click();
+  await button(page, "Add to bag · Almonds").click();
   await expect(region).toContainText("2 items · $20");
   await button(page, "Visual edits").click();
   await page.getByLabel("Selected section").selectOption("hero");
@@ -403,7 +403,7 @@ test("undo of a removed schedule keeps its filter and bookmarks, without copying
   await page.goto("/fluid/demo/club");
   await button(page, "Bookmark Park Loop").click();
   await button(page, "Saved only (1)").click();
-  await button(page, "Pick a section").click();
+  await page.getByRole("button", { name: /^Pick a section\b/ }).click();
   await page.getByLabel("Choose a section").selectOption("schedule");
   await button(page, "Remove section").click();
   await expect(page.locator(".fd-programme")).toHaveCount(0);

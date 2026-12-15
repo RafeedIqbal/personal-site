@@ -110,6 +110,34 @@ async function inspect(page: Page) {
       if (width < 23.99 || height < 23.99)
         issues.add(name + " small control " + Math.round(width) + "×" + Math.round(height));
     }
+    // A grid cell can fit while breaking even a short word in two. In
+    // these fixed examples normal words should stay intact. Multiple
+    // fragments on one line (for example bidi runs) are fine.
+    const text = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = text.nextNode(); node; node = text.nextNode()) {
+      const value = node.nodeValue;
+      const el = node.parentElement;
+      if (
+        !value ||
+        !el ||
+        !/\p{L}[\p{L}\p{N}]{2,}/u.test(value) ||
+        el.closest("svg,select,script,style,dialog:not([open]),[hidden],[inert],.sr-only") ||
+        el.offsetWidth < 2
+      )
+        continue;
+      const part = el.closest<HTMLElement>("[data-id]")?.dataset.part;
+      if (!part) continue;
+      range.selectNodeContents(node);
+      if (range.getClientRects().length < 2) continue;
+      for (const match of value.matchAll(/\p{L}[\p{L}\p{N}]{2,}/gu)) {
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        const rects = Array.from(range.getClientRects()).filter((r) => r.width > 1 && r.height > 1);
+        if (rects.length > 1 && Math.abs(rects.at(-1)!.top - rects[0].top) > rects[0].height * 0.7)
+          issues.add(part + " split word “" + match[0] + "”");
+      }
+    }
     return [...issues];
   });
 }
@@ -161,22 +189,21 @@ try {
       await waitForCanvasMedia(page, name);
       const bad = await inspect(page);
       if (bad.length) issues.push(name + " at " + width + "px — " + bad.slice(0, 4).join(", "));
-    }
-    if (process.env.FLUID_AXE === "1") {
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-        .analyze();
-      for (const v of violations)
-        issues.push(
-          name +
-            " " +
-            v.id +
-            " " +
-            v.nodes
-              .slice(0, 2)
-              .map((n) => n.target.join(" "))
-              .join(", "),
-        );
+      if (process.env.FLUID_AXE === "1") {
+        // The same button can lose its text or be covered by a neighbour
+        // at a breakpoint even if its own bounding box stays large enough.
+        const audit = new AxeBuilder({ page });
+        if (width === widths.at(-1)) {
+          audit.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]);
+        } else {
+          audit.include(".fd-page").withRules(["label-content-name-mismatch", "target-size"]);
+        }
+        const { violations } = await audit.analyze();
+        for (const violation of violations) {
+          const targets = violation.nodes.slice(0, 2).map((node) => node.target.join(" "));
+          issues.push(name + " at " + width + "px — " + violation.id + " " + targets.join(", "));
+        }
+      }
     }
     if (n % 25 === 0) console.log(engine, n, "of", cases.size);
   }
