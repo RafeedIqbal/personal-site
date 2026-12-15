@@ -1,3 +1,4 @@
+import { literalHeadline } from "./literal.ts";
 import { positionChart } from "./chartPlacement.ts";
 import { featureRequest, featureSource } from "./feature.ts";
 import { distributionRequest, mentionsDistribution, setDistribution } from "./distribution.ts";
@@ -519,6 +520,15 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
   };
   if (!s) throw new FluidError("Describe a website or an edit first.");
   if (prior) {
+    const heading = prior.parts.some((p) => p.kind === "hero") && literalHeadline(raw);
+    if (heading) {
+      const hero = pick(design, "hero", focus);
+      if (!hero || (heading.previous !== undefined && heading.previous !== hero.title)) return null;
+      if (heading.value.length > 90)
+        throw new FluidError("That headline is too long. Try a shorter one.");
+      hero.title = heading.value;
+      return done(hero.id);
+    }
     const feature = featureRequest(raw);
     if (feature) {
       const hero = pick(design, "hero");
@@ -553,7 +563,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
   if (mentionsDistribution(s)) {
     const spec = distributionRequest(raw);
     if (spec.simple && (spec.data || spec.title || spec.count !== undefined)) {
-      const adding = /^(?:add|insert|create|draw|plot)\b/.test(s);
+      const adding = spec.adding || /^plot\b/.test(s);
       const current = !adding && prior ? pick(design, "histogram", focus) : undefined;
       if (!current && !spec.named) return null;
       if (!prior) design.theme.style = starterStyle("histogram");
@@ -639,11 +649,11 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
           : main || /headline|subtitle|subhead|tagline/.test(key)
             ? (pick(design, "hero") ?? pick(design, "masthead") ?? selected)
             : (selected ?? pick(design, "hero"));
-      const quoted = /^(?:["“]([^"”]+)["”]|['‘]([\s\S]+)['’])[.!?]?$/.exec(copy);
+      const quoted = /^(?:["“]([^"”]+)["”]|['‘]((?:[^’']|[’'](?=\p{L}))+)[’'])[.!?]?$/u.exec(copy);
       const value = (quoted?.[1] ?? quoted?.[2] ?? copy).trim();
       const ambiguous =
         !quoted &&
-        (/^["“]/.test(copy) ||
+        (/^["“‘']/.test(copy) ||
           // A request for a rewrite describes the intent, not replacement
           // text. Quoting a literal like “Less” still opts in.
           /^(?:some(?:thing)?|anything|a little|an? (?:little|more|less|new|different|better|funnier|shorter|longer|catchy|punchier|friendlier|similar)|more|less|shorter|longer|bolder|lighter|simpler|clearer|friendlier|better|punchier|catchier|different|whatever|how|why|when|what|where)\b/i.test(

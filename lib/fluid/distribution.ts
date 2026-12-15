@@ -1,8 +1,23 @@
+import { quotedCommand } from "./literal.ts";
 import { FluidError, type Item, type Part } from "./design.ts";
 
 // Each v1 row can hold a single observation or a delimited group. Accept older
 // designs that put the data in the body or the title. Never invent a zero.
-const observation = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+const numberSource = /[+\-−]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/.source;
+const observation = new RegExp("^" + numberSource + "$", "i");
+// Do not mistake the punctuation left by two adjacent directives for
+// measurements. Require a number at every position, including the first.
+const sequence = new RegExp(
+  /(?:^|[\s:[(])/.source +
+    "(" +
+    numberSource +
+    "(?:" +
+    /(?:\s*[,;|]\s*|\s+)/.source +
+    numberSource +
+    ")+)" +
+    /(?=$|[\s)\],;.!?%])/.source,
+  "iu",
+);
 const bound = 1e12;
 export const maxSamples = 512;
 export const maxBins = 20;
@@ -88,7 +103,7 @@ const binName = "(?:bins?|buckets?|intervals?|ranges?)";
 const binsPattern = new RegExp(
   "\\b" +
     amount +
-    "[ -](?:(?:equal(?:-width| width)?|even|class|value|age|time|price|distance|score|size) )?" +
+    "[ -](?:(?:equal(?:-width| width| size|ly sized|[- ]sized)?|even(?:ly sized)?|class|value|age|time|price|distance|score|size) )?" +
     binName +
     "\\b|\\b(?:" +
     binName +
@@ -115,23 +130,57 @@ const generic =
 const directive =
   /\b(?:and|but|or|where|then|except|without|from|use|show|plot|create|add|change|set|make|compare|vs|highlight|below|above|next|after|before|bright|dark|light|red|teal|blue|orange|green|black|white|pink|purple|style|color|colou?red|bars|buckets?|bins?|chart|graph|histogram|stacked|cumulative|logarithmic|horizontal|vertical|weighted|relative|log|normalized|normalised|density|labelled|labeled)\b/i;
 const unitsPattern =
-  /(?:\b(?:km\/h|m\/s|km|cm|mm|kg|lbs?|mph|miles?|minutes?|mins?|seconds?|secs?|hours?|hrs?|meters?|metres?|days?|years?|ms|g|m|s|ft|kwh|bpm|fps|percent|usd|gbp|eur)\b|°[FC]\b|%)/i;
+  /(?:^|(?<!['’])\b)(?:km\/h|m\/s|kilomet(?:er|re)s?|km|cm|mm|kg|lbs?|mph|miles?|minutes?|mins?|seconds?|secs?|hours?|hrs?|meters?|metres?|days?|years?|ms|g|m|s|ft|kwh|bpm|fps|percent|usd|gbp|eur)\b|°[FC]\b|%/i;
 
 function remove(text: string, match: RegExpExecArray) {
   return text.slice(0, match.index) + " " + text.slice(match.index + match[0].length);
 }
 
+function chartFraming(command: string, title: string) {
+  const subject = new Set(title.toLowerCase().split(/\s+/));
+  return (
+    command
+      .replace(
+        /\b(?:would it be possible to|(?:can|would|could|will) (?:you|we)|i(?:['’]d| would) like|i want|let['’]s|thank you|thanks|on here|(?:on|to) (?:the|this) (?:page|site)|for you|here (?:are|is)|got some|turn (?:it|them|these) into|one (?:new )?(?:thing|chart|section))\b/gi,
+        " ",
+      )
+      // Only consume a measurement prefix that repeats the chart subject.
+      // Leave additional verbs, constraints or unknown words for the planner.
+      .replace(
+        /\b([a-z-]{2,18}) (?=(?:distances?|durations?|weights?|heights?|lengths?|speeds?|times?|scores?|temperatures?|measurements?|data|values?)\b)/gi,
+        (text, word: string) => (subject.has(word.toLowerCase()) && !directive.test(word) ? " " : text),
+      )
+      .replace(
+        /\b(?:distances?|durations?|weights?|heights?|lengths?|speeds?|times?|scores?|temperatures?|include|get|put|they|them|we|on|some)\b/gi,
+        " ",
+      )
+      .replace(/\b(?:a|the) new (?=histogram\b)/gi, " ")
+  );
+}
+
 export function distributionRequest(raw: string) {
-  const named = chartKind.test(raw) || (chartVerb.test(raw) && mentionsDistribution(raw));
   let text = raw.trim().replace(/[.?!]+$/, "");
-  const quoted = /\b(?:titled|named|called|with (?:the )?title)\s+["“‘']([^"”’']{1,90})["”’']/i.exec(text);
+  const markup = quotedCommand(text);
+  const quoted =
+    markup?.literals.length === 1 && markup.literals[0].length <= 90
+      ? /\b(?:titled|named|called|(?:with )?(?:the )?title(?: it)?|(?:call|name) it)(?: (?:should be|is|as|to|of))?\s*[:=]?\s*⟦0⟧/i.exec(
+          markup.command,
+        )
+      : null;
   const plain =
     /\b(?:titled|named|called)\s+([\p{L}][\p{L}\p{M} \-]{0,68}?)(?=\s+(?:with|using|from|for|in)\b|[:;,\n]|$)/iu.exec(
       text,
     );
-  const caption =
-    quoted ?? (plain && !/\b(?:and|then|but|above|below|before|after)\b/i.test(plain[1]) ? plain : undefined);
-  if (caption) text = remove(text, caption);
+  const caption = quoted
+    ? markup?.literals[0]
+    : plain && !/\b(?:and|then|but|above|below|before|after)\b/i.test(plain[1])
+      ? plain[1].trim()
+      : undefined;
+  if (quoted && markup) text = remove(markup.command, quoted);
+  else if (caption && plain) text = remove(text, plain);
+  const namedChart = chartKind.test(text);
+  const distribution = chartVerb.test(text) && mentionsDistribution(text);
+  const adding = /\b(?:add|insert|create|draw|include)\b/i.test(text);
   const binMatch = binsPattern.exec(text);
   const countText = binMatch && (binMatch[1] ?? binMatch[2]).toLowerCase();
   const count = countText
@@ -141,16 +190,14 @@ export function distributionRequest(raw: string) {
     : undefined;
   if (binMatch) text = remove(text, binMatch);
 
-  const list =
-    /(?:^|[\s:[(])([+\-−.\d][+\-−.\deE]*(?:(?:\s*[,;|]\s*|\s+)[+\-−.\deE]*)+)(?=$|[\s)\],;.!?%])/u.exec(
-      text,
-    )?.[1] ?? /(?:^|[:[(])\s*([+\-−.\d][+\-−.\deE]*)\s*[\])]?$/u.exec(text)?.[1];
+  const list = sequence.exec(text)?.[1] ?? /(?:^|[:[(])\s*([+\-−.\d][+\-−.\deE]*)\s*[\])]?$/u.exec(text)?.[1];
   const data = list ? observations(list) : undefined;
   // Preserve a delimiter so “of 1, 2, 3 with four bins” doesn't turn
   // into a chart with the title “With”.
   if (list) text = text.replace(list, ":");
-  const unit = unitsPattern.exec(text)?.[0];
-  if (unit) text = text.replace(unit, " ");
+  const units = unitsPattern.exec(text);
+  const unit = units && /^kilomet/i.test(units[0]) ? "km" : units?.[0];
+  if (units) text = remove(text, units);
   const measurement = measureName.exec(text);
   // A request for counts in equal numeric ranges describes a histogram
   // even if the writer calls it a bar chart.
@@ -164,23 +211,28 @@ export function distributionRequest(raw: string) {
   const name = phrase?.[1].trim();
   const label = name && data && !directive.test(name) && !generic.test(name) ? name : undefined;
   if (label && phrase) text = remove(text, phrase);
-  const rest = text
+  // If the user supplied all the chart fields explicitly, a short
+  // measurement label and conversational framing are redundant. Only
+  // remove them from the command, never from the supplied title or data.
+  const framing = quoted && caption && data && binMatch && namedChart ? chartFraming(text, caption) : text;
+  const rest = framing
     .replace(
       /\b(?:histogram|frequency chart|frequency plot|frequency distribution|distribution plot|distribution chart|distribution graph|distribution|add|plot|graph|chart|create|make|draw|insert|show|change|set|update|replace|use|using|from|into|with|these|this|that|a|an|please|the|and|to|my|our|it|its|for|in|of|raw|samples?|data|values?|series|observations?|measurements?|points?|numbers?|list|following|as|me|here|is|are|interactive|visuali[zs]e|group|divide)\b/gi,
       " ",
     )
     .replace(/[\s.?!;:,[\]()=]/g, "");
   return {
-    named: named && (chartKind.test(raw) || !!data),
+    named: namedChart || (distribution && !!data),
     data,
     count,
     unit,
-    title: caption?.[1].trim() || (label && label[0].toUpperCase() + label.slice(1)),
+    title: caption || (label && label[0].toUpperCase() + label.slice(1)),
+    adding,
     simple:
       !rest &&
       (!list || !!data) &&
       !/\b(?:and|then) (?:add|change|set|make|remove|style|plot|graph|chart|create|show|draw|edit)\b/i.test(
-        raw,
+        text.replace(/\band (?:plot|graph|chart|show) (?:these|the|this)\b/gi, ""),
       ),
   };
 }

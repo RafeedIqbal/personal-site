@@ -186,3 +186,98 @@ test("chained photo commands fill only the newly created section unless a separa
   }
   assert.equal(directEdit("Add a hero then add an image section", null)!.design.parts.length, 2);
 });
+
+test("literal heading changes validate the old copy and leave extra requests to the planner", () => {
+  const { design } = directEdit("Add a hero then add an FAQ", null)!;
+  const initial = design.parts[0];
+  initial.title = "Begin here";
+  for (const [request, wanted] of [
+    ["New hero headline: “A brighter start!”", "A brighter start!"],
+    [
+      "Hey, could the main heading in the hero read ‘An artist’s world’ instead of ‘Begin here’?",
+      "An artist’s world",
+    ],
+    ['Replace "Begin here" with "Begin in red" in the hero.', "Begin in red"],
+    ['The main title now says "Begin here". Please change it to "It’s easy!"', "It’s easy!"],
+    ["Please update the h1 so it says 'Let's go!'", "Let's go!"],
+    [
+      'Change the hero heading from "Begin here" to "Blue, red, and then green."',
+      "Blue, red, and then green.",
+    ],
+  ]) {
+    const result = directEdit(request, design, design.parts[1].id);
+    assert.equal(result?.design.parts[0].title, wanted, request);
+    assert.deepEqual(result.design.parts.slice(1), design.parts.slice(1));
+    assert.deepEqual(result.design.theme, design.theme);
+  }
+  for (const input of [
+    'Replace "Different" with "Changed" in the hero',
+    'Could the hero title say "New" instead of "Wrong"?',
+    "Set the hero headline to 'Around the world' then change the FAQ to 'Other'",
+    "Change the main title to 'Go' and also make the FAQ blue.",
+    'Do not make the headline "Settings".',
+    'Change the hero headline to "Go" or "Now".',
+    'Make the first two hero titles "Go!"',
+    'For the hero title can you give me a variation of "Go"?',
+    'New hero headline: "Today" and add pricing.',
+  ])
+    assert.equal(directEdit(input, design), null, input);
+  assert.equal(initial.title, "Begin here");
+});
+
+test("histogram facts can come before or after the numbers without eating prose or extra edits", () => {
+  for (const [prompt, title, unit] of [
+    [
+      "Let's add a histogram. Title: “Time at sea”. Bins: 3. Values in minutes: 1, 2, 3, 5.",
+      "Time at sea",
+      "minutes",
+    ],
+    [
+      "Here are the distances in kilometers: [1, 2, 3, 5]. Could you show them as a histogram with 3 bins and the title ‘Train travel’?",
+      "Train travel",
+      "km",
+    ],
+    [
+      "Would you please include a histogram? Title it 'The bus driver’s log'. Use three equal-width bins, plot these speeds in km/h: 1, 2, 3, 5. Thanks!",
+      "The bus driver’s log",
+      "km/h",
+    ],
+    [
+      'Add a histogram named "3 bins in m" with three buckets for data in seconds: 1, 2, 3, 5.',
+      "3 bins in m",
+      "seconds",
+    ],
+    [
+      'Add a histogram. The title should be "Earnings in USD". 3 equal bins. Data in EUR: 1,2,3,5.',
+      "Earnings in USD",
+      "EUR",
+    ],
+  ]) {
+    const part = directEdit(prompt, null)?.design.parts[0];
+    assert(part, prompt);
+    assert.equal(part.kind, "histogram");
+    assert.equal(part.title, title);
+    assert.equal(part.settings.bins, 3);
+    assert.equal(part.settings.unit, unit);
+    assert.deepEqual(fromRows(part.items).values, [1, 2, 3, 5]);
+  }
+  const brief = "Add a histogram. Title: “Queue times”. Bins: 3. Times in seconds: 1,2,3,5.";
+  const existing = directEdit(brief, null)!.design;
+  const page = directEdit("Could you please " + brief, existing, "histogram")!.design;
+  assert.equal(page.parts.length, 2);
+  assert.deepEqual(page.parts[0], existing.parts[0]);
+  for (const prompt of [
+    brief + " Remove outliers.",
+    brief + " Make the bars red.",
+    brief + " Then add a pie chart.",
+    brief + " Also put it below the FAQ.",
+    brief.replace("Times", "Exclude times"),
+    brief.replace("1,2,3,5", "1,2,two,5"),
+    brief.replace("1,2,3,5", "1,2,3,5. And 7,8,9"),
+    brief.replace("seconds", "seconds and hours"),
+    brief.replace("3.", "3. Use four bins."),
+    brief.replace("Add", "Don't add"),
+    "Create a chart of waiting times for bins 2024 and 2025 with comparisons.",
+  ])
+    assert.equal(directEdit(prompt, existing), null, prompt);
+});
