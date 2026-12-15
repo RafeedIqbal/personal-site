@@ -123,6 +123,34 @@ test("a move in a light puzzle survives a new view, a theme and undo", async ({ 
   expect(await pattern()).toEqual(after);
 });
 
+test("a 90s restyle keeps the visitor's page and guestbook draft without a model request", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  await page.route("**/api/fluid/**", (route) => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto("/fluid");
+  await prompt(page, "add navbar");
+  await prompt(page, "add a sidebar");
+  await prompt(page, "Add a guestbook");
+  const message = section(page, "guestbook").locator("textarea").first();
+  await message.fill("Save my place");
+  await prompt(page, "Make it 90s");
+  await expect(page.locator(".fd-page")).toHaveAttribute("data-style", "orbital");
+  await expect(section(page, "navbar")).toHaveCount(1);
+  await expect(section(page, "sidebar")).toHaveCount(1);
+  await expect(message).toHaveValue("Save my place");
+  await prompt(page, "Make this feel more minimalist");
+  await expect(page.locator(".fd-page")).toHaveAttribute("data-style", "index");
+  await expect(message).toHaveValue("Save my place");
+  await press(page, "Undo");
+  await expect(page.locator(".fd-page")).toHaveAttribute("data-style", "orbital");
+  await expect(message).toHaveValue("Save my place");
+  expect(requests).toEqual([]);
+});
+
 test("private writing survives layout previews, sidebar changes and section moves", async ({ page }) => {
   await page.goto("/fluid");
   await prompt(page, "Add a writing desk");

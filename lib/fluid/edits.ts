@@ -568,7 +568,17 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
       /^(?:make (?:it|this|the (?:page|site|app)) (?:look|feel) like|style it like) (?:an? |the )?(.+)$/.exec(
         s,
       );
-    const informal = /^make (?:it|this) (?:more )?playful$/.test(s) ? "memphis" : likeness?.[1];
+    // Restyle an existing app without regenerating its content. Require a
+    // complete request so a longer brief can still describe other changes.
+    const mood =
+      /^(?:make (?:it|this|the (?:page|site|app|website))(?: (?:look|feel)(?: like)?)?|give me|use|apply|switch to) (?:more )?(?:an? |the )?('?(?:19)?90'?s|nineties|retro|geocities|web 1\.0|y2k|vaporwave|synthwave|cyberpunk|brutalist|art deco|minimalist|editorial|monochrome|bauhaus)(?:[- ]esque)?(?: (?:theme|style|look|feel|aesthetic|vibe|page|site|website))?$/.exec(
+        s,
+      );
+    const informal = mood
+      ? detectStyle(mood[1])
+      : /^make (?:it|this) (?:more )?playful$/.test(s)
+        ? "memphis"
+        : likeness?.[1];
     const named =
       /^(?:use|apply|try|switch to|change to|make it|set|give me) (?:the |a |an )?(.+?) (theme|style|look|aesthetic|palette|colors)$/.exec(
         informal ? "use the " + informal + " theme" : s,
@@ -632,7 +642,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
           mobilealign: design.theme.mobilealign,
           ...(motion === undefined ? {} : { motion }),
         };
-        return done("page");
+        return done("page", undefined, true);
       }
     }
     const chosenPattern = patterns.find((p) => new RegExp("\\b" + p + " (?:pattern|background)$").test(s));

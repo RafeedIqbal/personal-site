@@ -2,6 +2,8 @@
 
 Start on [a blank canvas](http://localhost:3000/fluid) and choose **Try live demo**, or [open the demo directly](http://localhost:3000/fluid/demo). Add a task to Night Market. Type **Show team workload** and apply the preview. Click your bar to narrow the board, then finish the task. The chart updates from the same records. Ask for **Chart tasks by day** and move the task to another day. Try **Switch to calendar view** or **Show one task at a time**. Change the theme. You should still find your task on the right day with its completion state intact.
 
+To change a whole site, start with **Add a navbar**, **Add a sidebar** and **Add a guestbook**. Type a message in the guestbook. Ask **Make it 90s**, then **Make it more minimalist**. Both changes run locally and keep the draft. A longer request such as “Make a neighborhood site with a gig calendar and a guestbook” can use the online planner.
+
 This is a local experiment in how software can adapt to a person. Each prompt can change a view, add a control or change the way information is presented. The person can continue the same activity. The editor starts with just a prompt and also accepts a whole single-page website brief.
 
 ### Add a capability while you work

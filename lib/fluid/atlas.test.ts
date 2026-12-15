@@ -274,6 +274,26 @@ test("workload projections and filters change presentation without rewriting the
   assert.equal(readDesign(plain), null);
 });
 
+test("short aesthetic requests keep the app and leave longer briefs for the planner", () => {
+  const page = directEdit("Add a navbar then add a sidebar then add a guestbook", null)!.design;
+  for (const [command, style] of [
+    ["Give me a 90s-esque website", "orbital"],
+    ["Make it ’90s", "orbital"],
+    ["Make it look like the nineties", "orbital"],
+    ["Make it retro", "orbital"],
+    ["Make this feel more minimalist", "index"],
+    ["Make the app cyberpunk", "cyber"],
+    ["Give me an art deco feel", "gold"],
+    ["Use a synthwave style", "vapor"],
+  ]) {
+    const changed = directEdit(command, page)!.design;
+    assert.equal(changed.theme.style, style, command);
+    assert.deepEqual(changed.parts, page.parts);
+  }
+  assert.equal(directEdit("Make it 90s and add a wall of photographs", page), null);
+  assert.equal(directEdit("Give me a 90s-esque website for a community garden", null), null);
+});
+
 test("a prompt can add a private measure and reproject the same tasks without replacing data", () => {
   const base = directEdit("Try the live demo", null)!.design;
   for (const [prompt, measure] of [
