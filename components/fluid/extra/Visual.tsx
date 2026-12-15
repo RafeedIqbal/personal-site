@@ -1,3 +1,4 @@
+import { useRowIndex } from "../RowState";
 import { useEffect, useState, useRef, type PointerEvent } from "react";
 import { Pause, Play, Undo2, Trash2 } from "lucide-react";
 import { type Props, CopyText, usePick, Switcher } from "./common";
@@ -58,7 +59,7 @@ function Hotspots({
     settings: { variant },
   },
 }: Props) {
-  const [index, set] = useState(0);
+  const [index, set] = useRowIndex(0);
   const item = items[index % items.length];
   return (
     <div className="fx-pins">
@@ -101,7 +102,8 @@ function Hotspots({
 function Specimen({ part }: Props) {
   const [size, set] = useState(58),
     [font, setFont] = useState<Font>("fine");
-  const [sample, setText] = useState(part.text ?? "");
+  const [draft, setDraft] = useState<{ source?: string; text: string }>();
+  const sample = draft && draft.source === part.text ? draft.text : (part.text ?? "");
   return (
     <div className="fx-stack">
       <div className="fx-grid">
@@ -132,7 +134,7 @@ function Specimen({ part }: Props) {
         value={sample}
         placeholder="Try your own words"
         style={{ fontFamily: faces[font], fontSize: size }}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => setDraft({ source: part.text, text: e.target.value })}
       />
       {part.settings.variant === "scale" && (
         <div className="fv-scale" style={{ fontFamily: faces[font] }}>
@@ -157,6 +159,8 @@ function Drawing() {
   const [paths, set] = useState<Stroke[]>([]);
   const [ink, pick] = useState(colors[0]);
   const drawing = useRef<number | null>(null);
+  const [cursor, move] = useState({ x: 400, y: 215 });
+  const [pen, lower] = useState(false);
   function point(e: PointerEvent<SVGSVGElement>) {
     const box = e.currentTarget.getBoundingClientRect();
     return (
@@ -185,14 +189,40 @@ function Drawing() {
           <Trash2 size={18} />
         </button>
       </div>
+      <small>Draw with the pointer or use the arrow keys. Press Space to lower or lift the pencil.</small>
       <svg
         className="fx-draw"
-        role="img"
-        aria-label="Freehand drawing area"
+        tabIndex={0}
+        role="application"
+        aria-label="Freehand drawing area. Move with the arrow keys. Space toggles the pencil."
+        onBlur={() => lower(false)}
+        onKeyDown={(e) => {
+          const { x, y } = cursor;
+          const step = e.shiftKey ? 40 : 10;
+          const dx = e.key === "ArrowRight" ? step : e.key === "ArrowLeft" ? -step : 0;
+          const dy = e.key === "ArrowDown" ? step : e.key === "ArrowUp" ? -step : 0;
+          if (!dx && !dy && ![" ", "Enter"].includes(e.key)) return;
+          e.preventDefault();
+          if (!dx && !dy) {
+            if (e.repeat) return;
+            if (!pen) set((p) => [...p.slice(-199), { d: "M" + x + " " + y + "l.1 .1", color: ink }]);
+            lower(!pen);
+            return;
+          }
+          const next = { x: Math.max(0, Math.min(800, x + dx)), y: Math.max(0, Math.min(430, y + dy)) };
+          move(next);
+          if (pen)
+            set((p) => {
+              const last = p.at(-1);
+              if (!last || last.d.length > 60000) return p;
+              return [...p.slice(0, -1), { ...last, d: last.d + "L" + next.x + " " + next.y }];
+            });
+        }}
         viewBox="0 0 800 430"
         preserveAspectRatio="none"
         onPointerDown={(e) => {
           if (drawing.current !== null) return;
+          lower(false);
           drawing.current = e.pointerId;
           e.currentTarget.setPointerCapture(e.pointerId);
           const d = "M" + point(e) + "l.1 .1";
@@ -224,12 +254,21 @@ function Drawing() {
             strokeLinejoin="round"
           />
         ))}
+        <circle
+          className="fx-pencil"
+          cx={cursor.x}
+          cy={cursor.y}
+          r={pen ? 7 : 11}
+          fill={pen ? ink : "white"}
+          stroke="#161616"
+          strokeWidth="3"
+        />
       </svg>
     </div>
   );
 }
 function Swatches({ part: { items } }: Props) {
-  const [at, pick] = useState(0);
+  const [at, pick] = useRowIndex(0);
   const tones = items.map((r, i) =>
     /^#[0-9a-f]{6}$/i.test(r.meta ?? "") ? r.meta! : colors[i % colors.length],
   );

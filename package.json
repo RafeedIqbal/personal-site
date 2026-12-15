@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:dependencies": "node --test scripts/dependencies.test.mjs",
+    "eval:fluid": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-provider-bench.mts",
     "test:fluid:catalog": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-catalog.mts",
     "test:fluid": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/fluid/*.test.ts",
     "test:ui": "npm run build && playwright test",

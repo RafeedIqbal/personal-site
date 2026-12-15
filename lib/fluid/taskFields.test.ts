@@ -81,6 +81,12 @@ test("generated rows keep their original work through rewrites and reject invali
   assert.ok(readDesign(before));
   const converted = patch(before, ["sources=2,1,0"], rows);
   assert.equal(mapRows(converted.parts[0].items, 2, mapRows(before.parts[0].items, 1)).keys[0], base.keys[1]);
+  const mixed = structuredClone(d);
+  mixed.parts[0].items.unshift({ title: "Prepare spare badges" });
+  assert.ok(readDesign(mixed));
+  const mapped = mapRows(mixed.parts[0].items, 3, base);
+  assert.equal(new Set(mapped.sources).size, mapped.sources.length);
+  assert.deepEqual(mapped.keys.slice(1), base.keys);
   const invalid = structuredClone(d);
   invalid.parts[0].items[1].rowId = source[0].rowId;
   assert.equal(readDesign(invalid), null);

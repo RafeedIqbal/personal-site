@@ -157,11 +157,11 @@ test("themes, cover layouts, patterns and responsive photographs are real choice
   for (const layout of heroLayouts)
     assert.equal(run("Make the hero layout " + layout, design).parts[0].settings.variant, layout);
   for (const name of patterns) assert.equal(run("Use a " + name + " pattern", design).theme.pattern, name);
-  assert.ok(assetIds.length >= 112);
+  assert.ok(assetIds.length >= 256);
   for (const id of assetIds) {
     const file = images[id].src;
-    if (file.endsWith(".jpg")) {
-      assert.ok(existsSync("public" + file.replace("/v1/", "/v1/small/")), id);
+    if (file.endsWith(".jpg")) assert.ok(existsSync("public" + file.replace("/v1/", "/v1/small/")), id);
+    if (!file.endsWith(".svg")) {
       for (const width of photoWidths)
         assert.ok(existsSync("public" + rendition(id, width)), id + " " + width);
     }

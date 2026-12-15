@@ -1,5 +1,5 @@
 import { applicationExample, communityExample, nameStarter, starterBrief } from "./starter.ts";
-import { setShopContent } from "../showcase.ts";
+import { setShopContent, showcase } from "../showcase.ts";
 import { insert, start, music } from "../catalog.ts";
 import { FluidError, validateEdit, type Design, type Style, type Kind } from "../design.ts";
 import type { ImageId } from "../images.ts";
@@ -77,14 +77,15 @@ function makeExample(prompt: string, prior: Design | null): Design {
       insert(d, "dashboard");
       insert(d, "table");
       return d;
+    case "y2k":
+      return showcase("y2k");
     case "orbital":
       d.name = "Planet Nova";
       if (/\b(navbar|nav bar|navigation)\b/.test(s)) nav();
       insert(d, "hero", {
         title: "Planet Nova",
         text: "College radio for the night shift. Find us at 91.7 FM, every night from nine until sunrise.",
-        image: "saturn",
-        settings: { variant: "center" },
+        image: "nightwave",
       });
       insert(d, "gallery", {
         title: "On the dial",

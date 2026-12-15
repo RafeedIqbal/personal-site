@@ -1,15 +1,17 @@
+import { useRowFields, useRowIndex, useRowSet } from "../RowState";
 import { useEffect, useState } from "react";
 import { Cloud, CloudRain, Sun, Wind, Star, Heart, Flame, PartyPopper, ThumbsUp } from "lucide-react";
 import { rowKeys } from "@/lib/fluid/rowKeys";
 import { Choices } from "../Collections";
 import { type Props, Stepper, Switcher, usePick, useSet, limit, numeric, Bar } from "./common";
 
-function Quiz({ part: { items } }: Props) {
-  const [n, next] = useState(0),
-    [answers, save] = useState<string[]>([]);
+function Quiz({ part }: Props) {
+  const { items } = part;
+  const [n, next] = useRowIndex(0);
+  const [answers, save] = useRowFields<string>(part, "answers");
   const question = items[n];
   const restart = () => {
-    save([]);
+    save({});
     next(0);
   };
   const score = items.filter((r, i) => answers[i] && r.text === answers[i]).length;
@@ -27,7 +29,8 @@ function Quiz({ part: { items } }: Props) {
       </div>
     );
   const options = [...new Set([question.tag, question.meta, question.text].filter((s): s is string => !!s))];
-  const selected = answers[n];
+  const selected = options.includes(answers[n]) ? answers[n] : undefined;
+  const pending = items.findIndex((_, i) => i !== n && !answers[i]);
   return (
     <div className="fx-panel fx-stack">
       <span>
@@ -43,7 +46,7 @@ function Quiz({ part: { items } }: Props) {
               key={value}
               aria-pressed={selected === value}
               onClick={() => {
-                if (!selected) save([...answers, value]);
+                if (!selected) save({ ...answers, [n]: value });
               }}
             >
               {value}
@@ -56,22 +59,21 @@ function Quiz({ part: { items } }: Props) {
           <span role="status">
             {selected === question.text ? "Correct!" : "The answer is " + question.text + "."}
           </span>
-          <button className="fd-button" onClick={() => next(n + 1)}>
-            {n === items.length - 1 ? "Show score" : "Next question"}
+          <button className="fd-button" onClick={() => next(pending < 0 ? items.length : pending)}>
+            {pending < 0 ? "Show score" : "Next question"}
           </button>
         </div>
       )}
     </div>
   );
 }
-function Survey({
-  part: {
+function Survey({ part }: Props) {
+  const {
     items,
     settings: { variant },
-  },
-}: Props) {
-  const [n, next] = useState(0),
-    [values, save] = useState<Record<number, string>>({});
+  } = part;
+  const [n, next] = useRowIndex(0);
+  const [values, save] = useRowFields<string>(part, "responses");
   return (
     <div className="fx-panel fx-stack">
       <small>Local preview only. Your answers stay in this tab.</small>
@@ -316,7 +318,7 @@ function Rating({
   },
 }: Props) {
   const [stars, rate] = useState(0);
-  const { values, toggle } = useSet<number>();
+  const { values, toggle } = useRowSet();
   if (kind === "reactions")
     return (
       <div className="fx-actions">
@@ -429,7 +431,7 @@ function Trip({
   const tags = Array.from(new Set(items.map((r) => r.tag ?? "")));
   const selected = tags.includes(day) ? day : tags[0];
   const stops = kind === "map" ? items.slice(0, 8) : items.filter((r) => (r.tag ?? "") === selected);
-  const { active, select } = usePick(stops.length);
+  const { active, select } = usePick(stops.length, stops);
   const stop = stops[active];
   const points = [
     [12, 74],

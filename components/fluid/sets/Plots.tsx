@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Table2, ChartNoAxesColumn } from "lucide-react";
 import type { plots } from "@/lib/fluid/sets/plots";
-import { bins, extent, flowBands, quartiles, sum, tileAreas, units100 } from "@/lib/fluid/series";
+import Histogram from "./Histogram";
+import { extent, flowBands, quartiles, sum, tileAreas, units100 } from "@/lib/fluid/series";
 import { limit, numeric, usePick } from "../extra/common";
 import { collection, Slider, type ViewProps } from "./common";
 import { point, polar, spread, sweep } from "./geometry";
@@ -289,61 +290,6 @@ function Stacks(props: ViewProps) {
               </g>
             );
           })}
-        </svg>
-      )}
-    </Chart>
-  );
-}
-function Histogram(props: ViewProps) {
-  const [count, set] = useState(6);
-  const data = bins(
-    read(props).map((row) => row.b),
-    count,
-  );
-  const max = Math.max(1, ...data.map((row) => row.count));
-  const step = 470 / data.length;
-  return (
-    <Chart
-      {...props}
-      rows={data.map(({ from, to, count }, i) => ({
-        name: round(from) + (from !== to ? (i === data.length - 1 ? " – " : " to <") + round(to) : ""),
-        value: count + " observations",
-      }))}
-      control={<Slider name="Bins" min={2} max={12} value={count} set={set} />}
-    >
-      {(active, choose) => (
-        <svg viewBox="0 0 500 300">
-          {data.map((r, i) => {
-            const x = 15 + i * step,
-              h = (248 * r.count) / max;
-            return (
-              <g key={i} onPointerUp={() => choose(i)} fill={active === i ? "var(--strong)" : "var(--field)"}>
-                {props.index === 2 ? (
-                  Array.from({ length: r.count }, (_, j) => (
-                    <circle
-                      cx={x + step / 2}
-                      cy={280 - ((j + 0.5) * 248) / max}
-                      r={Math.min(step * 0.4, 100 / max, 18)}
-                      key={j}
-                    />
-                  ))
-                ) : props.index === 1 ? (
-                  <path
-                    d={"M" + x + " 280v-" + h + "h" + step + "v" + h}
-                    fill="var(--wash)"
-                    stroke={wash(i)}
-                    strokeWidth="3"
-                  />
-                ) : (
-                  <rect x={x + 1} y={280 - h} width={step - 2} height={h} />
-                )}
-                <text x={x + step / 2} y={270 - h}>
-                  {r.count}
-                </text>
-              </g>
-            );
-          })}
-          <path d="M12 281H488" stroke="var(--field)" />
         </svg>
       )}
     </Chart>

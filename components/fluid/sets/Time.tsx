@@ -1,3 +1,4 @@
+import { useRowFields, useRowIndex, useRowKeys, useRowOrder } from "../RowState";
 import { useEffect, useState, type CSSProperties } from "react";
 import { AlarmClock, ArrowDown, ArrowUp, Check, Clock3, Minus, Plus, RotateCcw } from "lucide-react";
 import type { time } from "@/lib/fluid/sets/time";
@@ -28,7 +29,7 @@ function useElapsed(maximum: number) {
   useEffect(() => {
     if (start === null) return;
     const tick = () => {
-      const now = base + Math.max(0, Math.floor((Date.now() - start) / 1000));
+      const now = Math.floor(base + Math.max(0, (Date.now() - start) / 1000));
       change(Math.min(now, maximum));
       if (now >= maximum) {
         setStart(null);
@@ -44,7 +45,9 @@ function useElapsed(maximum: number) {
     toggle: () => {
       if (start === null) setStart(Date.now());
       else {
-        remember(elapsed);
+        const precise = Math.min(maximum, base + Math.max(0, (Date.now() - start) / 1000));
+        remember(precise);
+        change(Math.floor(precise));
         setStart(null);
       }
     },
@@ -114,16 +117,28 @@ function Agenda({ part, index }: ViewProps) {
   );
 }
 function Priority({ part, index }: ViewProps) {
-  const [order, reorder] = useScratch(
+  const [order, reorder] = useRowOrder(
     part,
     "order",
     part.items.map((_, i) => i),
   );
-  const [duel, round] = useState(1);
+  // Insert each challenger into the already ranked prefix. Comparing only
+  // against the current winner would leave the rest of the list unsorted.
+  const reset = { ranked: 1, from: 0, to: 1 };
+  const [duel, round] = useState(reset);
   const ord = order
     .filter((i) => part.items[i])
     .concat(part.items.map((_, i) => i).filter((i) => !order.includes(i)));
-  const [a, b] = [ord[0], ord[duel]];
+  const mid = Math.floor((duel.from + duel.to) / 2);
+  const [a, b] = [ord[mid], ord[duel.ranked]];
+  function compare(challenger: boolean) {
+    const from = challenger ? duel.from : mid + 1;
+    const to = challenger ? mid : duel.to;
+    if (from < to) return round({ ...duel, from, to });
+    const ranked = duel.ranked + 1;
+    reorder([...ord.slice(0, from), b, ...ord.slice(from, duel.ranked), ...ord.slice(ranked)]);
+    round({ ranked, from: 0, to: ranked });
+  }
   return (
     <div className="fa-stack">
       {index === 2 && (
@@ -133,15 +148,7 @@ function Priority({ part, index }: ViewProps) {
               <b>Which matters more?</b>
               <div className="fa-columns">
                 {[a, b].map((n) => (
-                  <button
-                    key={n}
-                    className="fd-button"
-                    type="button"
-                    onClick={() => {
-                      if (n !== a) reorder([b, ...ord.filter((i) => i !== b)]);
-                      round(duel + 1);
-                    }}
-                  >
+                  <button key={n} className="fd-button" type="button" onClick={() => compare(n === b)}>
                     {part.items[n].title}
                   </button>
                 ))}
@@ -149,8 +156,8 @@ function Priority({ part, index }: ViewProps) {
             </>
           ) : (
             <div className="fa-spread">
-              First priority · {part.items[a].title}
-              <button className="fa-key" onClick={() => round(1)}>
+              First priority · {part.items[ord[0]].title}
+              <button className="fa-key" onClick={() => round(reset)}>
                 Compare again
               </button>
             </div>
@@ -180,7 +187,10 @@ function Priority({ part, index }: ViewProps) {
                   key={dir}
                   disabled={ord[k + dir] === undefined}
                   aria-label={(dir < 0 ? "Raise " : "Lower ") + part.items[i].title}
-                  onClick={() => reorder(swap(ord, k, k + dir))}
+                  onClick={() => {
+                    reorder(swap(ord, k, k + dir));
+                    round(reset);
+                  }}
                 >
                   {dir < 0 ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
                 </button>
@@ -193,7 +203,7 @@ function Priority({ part, index }: ViewProps) {
   );
 }
 function Weekly({ part, index }: ViewProps) {
-  const [places, set] = useScratch<Record<number, number>>(part, "week", {});
+  const [places, set] = useRowFields<number>(part, "week", {});
   const entries = days.map((day, i) => ({
     day,
     items: part.items
@@ -236,7 +246,7 @@ function Weekly({ part, index }: ViewProps) {
 }
 function Daybook({ part, index }: ViewProps) {
   const [start, begin] = useState(540);
-  const [values, update] = useScratch<Record<number, number>>(part, "spans", {});
+  const [values, update] = useRowFields<number>(part, "spans", {});
   const times = numberList(part, 30).map((n, i) => values[i] ?? limit(n, 5, 240));
   const from = start + sum(times);
   const stops = times.map((n, i) => {
@@ -304,10 +314,10 @@ function Daybook({ part, index }: ViewProps) {
   );
 }
 function Timesheet({ part, index }: ViewProps) {
-  const [hours, record] = useScratch<Record<number, number>>(part, "hours", { 0: 3, 1: 5, 2: 2 });
+  const [hours, record] = useRowFields<number>(part, "hours", { 0: 3, 1: 5, 2: 2 });
   const values = part.items.map((_, i) => hours[i] ?? 0);
   const total = sum(values);
-  const [project, set] = useState(0);
+  const [project, set] = useRowIndex(0);
   return (
     <div className="fa-stack">
       <div className="fa-spread">
@@ -344,8 +354,11 @@ function Timesheet({ part, index }: ViewProps) {
 }
 function Meeting({ part, index }: ViewProps) {
   const options = ["10:00", "13:00", "16:00"];
-  const [votes, select] = useScratch<Record<string, boolean>>(part, "votes", {});
-  const chosen = (i: number, j: number) => votes[i + "-" + j] ?? (i + j) % 3 !== 0;
+  const keys = useRowKeys();
+  const [votes, select] = useScratch<Record<string, boolean>>(part, "votes", () =>
+    Object.fromEntries(keys.flatMap((key, i) => options.map((_, j) => [key + "-" + j, (i + j) % 3 !== 0]))),
+  );
+  const chosen = (i: number, j: number) => votes[keys[i] + "-" + j] ?? false;
   const totals = options.map((_, j) => part.items.filter((p, i) => chosen(i, j)).length);
   const best = Math.max(...totals);
   const choice = (i: number, j: number, caption: string) => (
@@ -354,7 +367,7 @@ function Meeting({ part, index }: ViewProps) {
       className="fa-key"
       aria-label={part.items[i].title + " at " + options[j]}
       aria-pressed={chosen(i, j)}
-      onClick={() => select({ ...votes, [i + "-" + j]: !chosen(i, j) })}
+      onClick={() => select({ ...votes, [keys[i] + "-" + j]: !chosen(i, j) })}
     >
       {chosen(i, j) && <Check size={15} />}
       {caption}
@@ -619,7 +632,7 @@ function Hourglass({ index }: ViewProps) {
   );
 }
 function Counters({ part, index }: ViewProps) {
-  const [counts, set] = useScratch<Record<number, number>>(part, "tallies", {});
+  const [counts, set] = useRowFields<number>(part, "tallies", {});
   const total = sum(part.items.map((_, i) => counts[i] ?? 0));
   return (
     <div className="fa-stack">
@@ -673,7 +686,7 @@ function Counters({ part, index }: ViewProps) {
   );
 }
 function Goals({ part, index }: ViewProps) {
-  const [done, set] = useScratch<Record<number, number>>(part, "progress", {});
+  const [done, set] = useRowFields<number>(part, "progress", {});
   return (
     <div className={index === 1 ? "fa-columns" : "fa-stack"}>
       {part.items.map((p, i) => {
@@ -713,8 +726,12 @@ function Goals({ part, index }: ViewProps) {
   );
 }
 function Routine({ part, index }: ViewProps) {
-  const [completed, complete] = useScratch<number[]>(part, "finished", []);
-  const [order, reorder] = useState(part.items.map((_, i) => i));
+  const [completed, complete] = useRowOrder(part, "finished", []);
+  const [order, reorder] = useRowOrder(
+    part,
+    "sequence",
+    part.items.map((_, i) => i),
+  );
   const list = [...new Set([...order, ...part.items.map((_, i) => i)])].filter((i) => part.items[i]);
   const next = list.find((i) => !completed.includes(i));
   return (
@@ -802,7 +819,7 @@ function Rotation({ part, index }: ViewProps) {
 }
 function TimeBudget({ part, index }: ViewProps) {
   const base = numberList(part, 1);
-  const [edits, set] = useScratch<Record<number, number>>(part, "allocations", {});
+  const [edits, set] = useRowFields<number>(part, "allocations", {});
   const hours = base.map((n, i) => edits[i] ?? Math.floor((n * 24) / Math.max(sum(base), 24)));
   const used = sum(hours);
   return (

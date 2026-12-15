@@ -1,3 +1,6 @@
+import { useRowFields, useRowKeys, useRowOrder } from "../RowState";
+import { usePulse } from "../usePulse";
+import { useScratch } from "../Interactions";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Pause, Play, Plus, X } from "lucide-react";
 import { Choices } from "../Collections";
@@ -27,6 +30,7 @@ function Timer({ countdown, variant }: { countdown: boolean; variant?: string })
   }
   function toggle() {
     if (running) {
+      setSpent(Math.min(max, (performance.now() - start.current) / 1000));
       run(false);
       return;
     }
@@ -231,7 +235,7 @@ function Converter() {
       <div className="fx-row">
         <output className="fx-number">
           {Number.isFinite(result) && value !== ""
-            ? result.toLocaleString("en-US", { maximumFractionDigits: 6 }) + " " + b
+            ? result.toLocaleString("en-US", { maximumSignificantDigits: 9 }) + " " + b
             : "—"}
         </output>
         <button
@@ -280,9 +284,10 @@ function Tip() {
   );
 }
 
-function Notes({ part: { items } }: Props) {
-  const [extras, add] = useState<string[]>([]),
-    [hidden, remove] = useState<number[]>([]);
+function Notes({ part }: Props) {
+  const { items } = part;
+  const [extras, add] = useScratch<string[]>(part, "extras", []);
+  const [hidden, remove] = useRowOrder(part, "hidden");
   const [value, write] = useState("");
   const data = [
     ...items.map((r) => ({ title: r.title, body: r.text })),
@@ -337,6 +342,7 @@ function Habits({
     settings: { variant },
   },
 }: Props) {
+  const keys = useRowKeys();
   const [list, set] = useState<Record<string, boolean>>({});
   return (
     <div className="fx-stack">
@@ -346,13 +352,13 @@ function Habits({
           {variant === "streaks" && (
             <progress
               max={7}
-              value={Array.from({ length: 7 }, (_, j) => list[i + "-" + j]).filter(Boolean).length}
+              value={Array.from({ length: 7 }, (_, j) => list[keys[i] + "-" + j]).filter(Boolean).length}
               aria-label={r.title + " this week"}
             />
           )}
           <div className="fx-week">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, j) => {
-              const key = i + "-" + j;
+              const key = keys[i] + "-" + j;
               return (
                 <button
                   aria-pressed={!!list[key]}
@@ -370,9 +376,10 @@ function Habits({
     </div>
   );
 }
-function Board({ part: { items } }: Props) {
-  const [positions, set] = useState<Record<number, number>>({});
-  const [newTasks, create] = useState<string[]>([]),
+function Board({ part }: Props) {
+  const { items } = part;
+  const [positions, set] = useRowFields<number>(part, "positions");
+  const [newTasks, create] = useScratch<string[]>(part, "new cards", []),
     [title, setTitle] = useState("");
   const stages = ["To do", "Doing", "Done"];
   const cards = [...items, ...newTasks.map((title) => ({ title, text: "", tag: "To do" }))].map((r, i) => ({
@@ -442,13 +449,12 @@ function Board({ part: { items } }: Props) {
     </div>
   );
 }
-function Budget({
-  part: {
+function Budget({ part }: Props) {
+  const {
     items,
     settings: { variant },
-  },
-}: Props) {
-  const [edits, set] = useState<Record<number, string>>({});
+  } = part;
+  const [edits, set] = useRowFields<string>(part, "amounts");
   const v = items.map((r, i) => edits[i] ?? String(numeric(r.meta)));
   const high = Math.max(1, ...v.map((n) => Math.abs(Number(n))));
   return (
@@ -591,10 +597,6 @@ function Instrument({
     [bpm, tempo] = useState(96);
   const [notes, set] = useState([0, 4, 10, 14, 16, 17, 19, 21, 23]);
   const tracks = ["Kick", "Clap", "Hat"];
-  const pattern = useRef(notes);
-  useEffect(() => {
-    pattern.current = notes;
-  }, [notes]);
   useEffect(
     () => () => {
       void audio.current?.close().catch(() => {});
@@ -613,20 +615,20 @@ function Instrument({
       fail(true);
     }
   }
-  useEffect(() => {
-    const ctx = audio.current;
-    if (!playing || !ctx) return;
-    let index = 0;
-    const next = () => {
-      const n = index++ % 8;
+  usePulse(
+    playing,
+    30000 / bpm,
+    (index) => {
+      const ctx = audio.current;
+      if (!ctx) return;
+      const n = index % 8;
       tick(n);
       [136, 440, 1400].forEach((f, i) => {
-        if (pattern.current.includes(i * 8 + n)) tone(ctx, f, [0.21, 0.1, 0.06][i], true);
+        if (notes.includes(i * 8 + n)) tone(ctx, f, [0.21, 0.1, 0.06][i], true);
       });
-    };
-    const handle = window.setInterval(next, 30000 / bpm);
-    return () => clearInterval(handle);
-  }, [playing, bpm]);
+    },
+    true,
+  );
   if (error) return <p role="status">Audio isn’t available in this browser.</p>;
   if (kind === "piano") return <Keyboard ready={ready} variant={variant} />;
   return (

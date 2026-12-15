@@ -1,5 +1,16 @@
+import { useRowIndex, useRowKeys, useRowSet } from "./RowState";
 import { useState, type CSSProperties } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Expand, Search, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Bookmark,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Expand,
+  Search,
+  X,
+} from "lucide-react";
 import type { Part } from "@/lib/fluid/design";
 import { images, photoWidths, rendition, type ImageId } from "@/lib/fluid/images";
 import Dialog from "./Dialog";
@@ -17,19 +28,20 @@ export function Picture({
   className?: string;
 }) {
   const photo = images[image];
-  const small = thumbnail && photo.src.endsWith(".jpg");
+  const scalable = photo.src.endsWith(".svg");
+  const small = thumbnail && !scalable;
   // These files are pre-sized and local. No generated value ever becomes a URL.
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={small ? rendition(image, 240) : photo.src}
       srcSet={
-        !small && photo.src.endsWith(".jpg")
+        !small && !scalable
           ? photoWidths.map((w) => rendition(image, w) + " " + Math.min(w, photo.width) + "w").join(", ")
           : undefined
       }
       sizes={
-        !small && photo.src.endsWith(".jpg")
+        !small && !scalable
           ? priority
             ? "100vw"
             : "auto, (max-width: 680px) 100vw, (max-width: 1150px) 50vw, 33vw"
@@ -107,8 +119,6 @@ export function Collection({ part }: { part: Part }) {
   const { items, settings: s, kind } = part;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
-  const [index, setIndex] = useState(0);
-  const [zoom, setZoom] = useState<number | null>(null);
   const tags = [...new Set(["All", ...items.map((item) => item.tag).filter((t): t is string => !!t)])];
   const tag = s.filter && tags.includes(filter) ? filter : "All";
   const visible = items.filter(
@@ -120,6 +130,8 @@ export function Collection({ part }: { part: Part }) {
           .toLowerCase()
           .includes(query.trim().toLowerCase())),
   );
+  const [index, setIndex, resetIndex] = useRowIndex(0, visible);
+  const [zoom, setZoom] = useRowIndex(null, visible);
   const slide = s.variant === "slider";
   const active = Math.min(index, visible.length - 1);
   const current = zoom !== null ? visible[zoom] : null;
@@ -127,6 +139,7 @@ export function Collection({ part }: { part: Part }) {
     <button
       key={item.title + ":" + i}
       className="fd-tile"
+      data-source-row={items.indexOf(item)}
       type="button"
       aria-label={(item.image ? "View " : "Read ") + item.title}
       onClick={() => setZoom(i)}
@@ -140,12 +153,16 @@ export function Collection({ part }: { part: Part }) {
       <span className="fd-tile-info">
         {(item.tag || item.meta) && (
           <span className="fd-meta">
-            <span>{item.tag}</span>
-            <span>{item.meta}</span>
+            <span data-edit-field="tag">{item.tag}</span>
+            <span data-edit-field="meta">{item.meta}</span>
           </span>
         )}
-        <strong>{item.title}</strong>
-        {(kind === "cards" || slide) && item.text && <span className="fd-description">{item.text}</span>}
+        <strong data-edit-field="title">{item.title}</strong>
+        {(kind === "cards" || slide) && item.text && (
+          <span className="fd-description" data-edit-field="text">
+            {item.text}
+          </span>
+        )}
       </span>
     </button>
   ));
@@ -153,7 +170,7 @@ export function Collection({ part }: { part: Part }) {
   const reset = () => {
     setQuery("");
     setFilter("All");
-    setIndex(0);
+    resetIndex();
   };
   return (
     <>
@@ -164,7 +181,7 @@ export function Collection({ part }: { part: Part }) {
               query={query}
               set={(q) => {
                 setQuery(q);
-                setIndex(0);
+                resetIndex();
               }}
               label={part.title}
             />
@@ -176,7 +193,7 @@ export function Collection({ part }: { part: Part }) {
               label={"Filter " + part.title}
               select={(f) => {
                 setFilter(f);
-                setIndex(0);
+                resetIndex();
               }}
             />
           )}
@@ -261,7 +278,7 @@ export function DataTable({ part }: { part: Part }) {
         </div>
         <ul className="fd-row-cards">
           {rows.map((r, i) => (
-            <li key={i}>
+            <li key={i} data-source-row={part.items.indexOf(r)}>
               <small>{r.tag}</small>
               <h3>{r.title}</h3>
               {r.text && <p>{r.text}</p>}
@@ -291,7 +308,7 @@ export function DataTable({ part }: { part: Part }) {
           </thead>
           <tbody>
             {rows.map((row, i) => (
-              <tr key={i}>
+              <tr key={i} data-source-row={part.items.indexOf(row)}>
                 <td>
                   {row.title}
                   {row.text && <small>{row.text}</small>}
@@ -308,35 +325,82 @@ export function DataTable({ part }: { part: Part }) {
   );
 }
 
-export function Panels({ part }: { part: Part }) {
-  const [index, setIndex] = useState(0);
-  const { items } = part;
-  const days = [...new Set(items.map((i) => i.tag || "Today"))];
-  const active = days[index] ?? days[0];
-  if (part.kind === "schedule")
-    return (
-      <>
-        {days.length > 1 && (
-          <Choices
-            label="Choose a day"
-            labels={days}
-            active={active}
-            select={(day) => setIndex(days.indexOf(day))}
-          />
-        )}
-        <ol className="fd-list" aria-live="polite">
-          {items
-            .filter((item) => (item.tag || "Today") === active)
-            .map((item, i) => (
-              <li key={i}>
-                <span>{item.meta}</span>
-                <strong>{item.title}</strong>
-                <span>{item.text}</span>
-              </li>
-            ))}
-        </ol>
-      </>
+// Keep the whole programme visible when each event has its own tag.
+// Repeated dates still make navigable day tabs, and repeated categories
+// can be filtered without losing the unfiltered schedule.
+function Schedule({ part }: { part: Part }) {
+  const [filter, choose] = useState("");
+  const keys = useRowKeys();
+  const saved = useRowSet();
+  const tags = [...new Set(part.items.flatMap((row) => (row.tag ? [row.tag] : [])))];
+  const grouped = tags.length > 1 && tags.length < part.items.length;
+  const daily =
+    grouped &&
+    part.items.every(
+      (item) =>
+        item.tag &&
+        /\b(?:(?:mon|tue|wed|thu|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?|day\s*\d+|today|tomorrow|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(
+          item.tag,
+        ),
     );
+  const choices = daily ? tags : ["All", ...tags.filter((t) => t !== "All")];
+  const active = choices.includes(filter) ? filter : choices[0];
+  return (
+    <>
+      {grouped && (
+        <Choices
+          label={daily ? "Choose a day" : "Filter events"}
+          labels={choices}
+          active={active}
+          select={choose}
+        />
+      )}
+      <ol className="fd-programme" aria-live="polite">
+        {part.items.map((item, i) => {
+          if (grouped && active !== "All" && item.tag !== active) return null;
+          const marked = saved.values.includes(i);
+          const label = item.meta || (!daily && item.tag) || String(i + 1).padStart(2, "0");
+          const split = label.match(
+            /^(.{1,24}?)(?:\s+[·|–—]\s+|,?\s+)(\d{1,2}:\d\d(?:\s?[ap]\.?m\.?)?(?:\s.*)?)$/i,
+          );
+          return (
+            <li key={keys[i]}>
+              <div className="fd-when">
+                <b>{split ? split[1] : label}</b>
+                {split && <span>{split[2]}</span>}
+              </div>
+              <div className="fd-event">
+                <h3>{item.title}</h3>
+                {item.text && <p>{item.text}</p>}
+              </div>
+              {item.tag && !daily && item.tag !== label && <span className="fd-ticket-tag">{item.tag}</span>}
+              <button
+                type="button"
+                className="fd-save-event"
+                title={marked ? "Remove from my schedule" : "Save in this tab"}
+                aria-label={"Save " + item.title}
+                aria-pressed={marked}
+                onClick={() => saved.toggle(i)}
+              >
+                {marked ? <Check size={19} aria-hidden /> : <Bookmark size={18} aria-hidden />}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {saved.values.length > 0 && (
+        <p className="fd-muted fd-saved-summary" role="status">
+          {saved.values.length} saved in this tab · {saved.values.map((i) => part.items[i].title).join(", ")}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function Panels({ part }: { part: Part }) {
+  const [index, setIndex] = useRowIndex(0);
+  const { items } = part;
+  if (part.kind === "schedule") return <Schedule part={part} />;
   const selected = items[index] ?? items[0];
   return (
     <>

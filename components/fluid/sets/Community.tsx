@@ -1,3 +1,4 @@
+import { useRowFields, useRowIndex, useRowKeys, useRowOrder, useRowSet } from "../RowState";
 import { useState } from "react";
 import {
   ArrowDown,
@@ -12,7 +13,7 @@ import {
 } from "lucide-react";
 import type { community } from "@/lib/fluid/sets/community";
 import { Picture } from "../Collections";
-import { Bar, Finder, limit, numeric, Stepper, Switcher, usePick, useSet } from "../extra/common";
+import { Bar, Finder, limit, numeric, Stepper, Switcher, usePick } from "../extra/common";
 import { Choices, collection, Metric, Select, shuffle, swap, useScratch, type ViewProps } from "./common";
 import "./Community.css";
 
@@ -58,7 +59,7 @@ function Compose({
 function TownHall({ part, index }: ViewProps) {
   const [local, post] = useScratch<string[]>(part, "questions", []);
   const [q, write] = useScratch(part, "question", "");
-  const votes = useSet<number>();
+  const votes = useRowSet();
   const entries = [...names(part), ...local]
     .map((s, i) => ({ s, i, n: Number(votes.values.includes(i)) }))
     .sort((a, b) => b.n - a.n || b.i - a.i);
@@ -86,8 +87,8 @@ function TownHall({ part, index }: ViewProps) {
   );
 }
 function Forum({ part, index }: ViewProps) {
-  const [posts, post] = useScratch<Record<number, string[]>>(part, "replies", {});
-  const [drafts, write] = useScratch<Record<number, string>>(part, "pending", {});
+  const [posts, post] = useRowFields<string[]>(part, "replies", {});
+  const [drafts, write] = useRowFields<string>(part, "pending", {});
   const { active, select } = usePick(part.items.length);
   const topic = part.items[active];
   const body = (
@@ -173,7 +174,7 @@ function Bulletin({ part, index }: ViewProps) {
   );
 }
 function Pets({ part, index }: ViewProps) {
-  const saved = useSet<number>(),
+  const saved = useRowSet(),
     [group, set] = useState(0);
   const filters = ["All", "Saved", ...new Set(part.items.map((p) => p.tag || "Other"))];
   const list = part.items
@@ -182,7 +183,10 @@ function Pets({ part, index }: ViewProps) {
       ({ p, i }) =>
         !group || (group === 1 ? saved.values.includes(i) : (p.tag || "Other") === filters[group]),
     );
-  const { active, step } = usePick(list.length);
+  const { active, step } = usePick(
+    list.length,
+    list.map(({ p }) => p),
+  );
   return (
     <div className={"fc-pets fa-stack fc-pets-" + index}>
       <Choices name="Animals" value={group} choose={set} options={filters} />
@@ -218,7 +222,7 @@ function Mentors({ part, index }: ViewProps) {
   const topics = [...new Set(part.items.map((p) => p.tag || "General"))];
   const [topic, set] = useState(0);
   const [q, write] = useState("");
-  const [shortlist, save] = useState<number | null>(null);
+  const [shortlist, save] = useRowIndex(null);
   const rows = part.items
     .map((p, i) => ({ p, i }))
     .filter(({ p }) =>
@@ -264,7 +268,7 @@ function Mentors({ part, index }: ViewProps) {
   );
 }
 function Volunteer({ part, index }: ViewProps) {
-  const { values, toggle, reset } = useSet<number>();
+  const { values, toggle, reset } = useRowSet();
   const selected = values.filter((i) => part.items[i]);
   return (
     <div className={"fc-shifts fc-shifts-" + index + " fa-stack"}>
@@ -310,7 +314,7 @@ function Volunteer({ part, index }: ViewProps) {
   );
 }
 function Attendance({ part, index }: ViewProps) {
-  const checked = useSet<number>();
+  const checked = useRowSet();
   const [filter, set] = useState(0);
   const rows = part.items.map((p, i) => ({ p, i, inRoom: checked.values.includes(i) }));
   const count = rows.filter((r) => r.inRoom).length;
@@ -346,7 +350,7 @@ function Attendance({ part, index }: ViewProps) {
   );
 }
 function Guests({ part, index }: ViewProps) {
-  const [guests, set] = useScratch<Record<number, number>>(part, "guests", {});
+  const [guests, set] = useRowFields<number>(part, "guests", {});
   const { active, step } = usePick(part.items.length);
   const count = part.items.reduce((s, _, i) => s + (guests[i] ?? 0), 0);
   return (
@@ -431,10 +435,11 @@ function Kudos({ part, index }: ViewProps) {
 const fields = ["Finished", "Next", "Blocked by"];
 function Standup({ part, index }: ViewProps) {
   const { active, step, select } = usePick(part.items.length);
+  const keys = useRowKeys();
   const [reports, set] = useScratch<Record<string, string>>(part, "updates", {});
   const rows = (n: number) =>
     fields.map((label, i) => {
-      const key = n + "-" + i;
+      const key = keys[n] + "-" + i;
       return (
         <label key={i}>
           {label}
@@ -486,7 +491,7 @@ function Standup({ part, index }: ViewProps) {
 }
 function Teams({ part, index }: ViewProps) {
   const [count, set] = useState(2);
-  const [mixed, sort] = useScratch<number[]>(part, "order", []);
+  const [mixed, sort] = useRowOrder(part, "order", []);
   const ids = [
     ...mixed.filter((i) => part.items[i]),
     ...part.items.flatMap((_, i) => (mixed.includes(i) ? [] : [i])),
@@ -525,7 +530,7 @@ function Teams({ part, index }: ViewProps) {
   );
 }
 function Ballot({ part, index }: ViewProps) {
-  const [order, change] = useScratch<number[]>(part, "rank", []);
+  const [order, change] = useRowOrder(part, "rank", []);
   const [locked, review] = useState(false);
   const ids = [
     ...order.filter((i) => part.items[i]),
@@ -572,8 +577,8 @@ function Ballot({ part, index }: ViewProps) {
 }
 function Tables({ part, index }: ViewProps) {
   const [count, set] = useState(3);
-  const [seats, assign] = useScratch<Record<number, number>>(part, "tables", {});
-  const [person, pick] = useState<number | null>(null);
+  const [seats, assign] = useRowFields<number>(part, "tables", {});
+  const [person, pick] = useRowIndex(null);
   const selected = person !== null && part.items[person] ? person : null;
   return (
     <div className={"fc-tables fa-stack fc-tables-" + index}>
@@ -620,7 +625,7 @@ function Tables({ part, index }: ViewProps) {
 }
 function Rules({ part, index }: ViewProps) {
   const { active, step } = usePick(part.items.length);
-  const { values, toggle, reset } = useSet<number>();
+  const { values, toggle, reset } = useRowSet();
   const [open, only] = useState(false);
   const left = part.items.filter((_, i) => !values.includes(i)).length;
   return (

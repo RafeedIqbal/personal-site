@@ -1,3 +1,5 @@
+import { finishComposition, pageGuidance, subscription } from "./composition.ts";
+import { distributionRequest, setDistribution } from "../distribution.ts";
 import { z } from "../schema.ts";
 import { linkRows, tracksRows } from "../rowKeys.ts";
 import { fieldPatch } from "../taskFields.ts";
@@ -17,6 +19,8 @@ import {
   type Theme,
   type Style,
 } from "../design.ts";
+import { relatedPictures } from "./imagery.ts";
+import { subjectImages } from "../subjects.ts";
 import { assetFor, detectStyle, hex, mentions } from "../edits.ts";
 import { parsePrice } from "../price.ts";
 import { assetIds, images, type ImageId } from "../images.ts";
@@ -24,6 +28,7 @@ import { assetIds, images, type ImageId } from "../images.ts";
 import {
   artDirection,
   colorIdea,
+  styleColors,
   componentBrief,
   assignedDirection,
   openingIdea,
@@ -37,6 +42,9 @@ import { isAddition } from "../sets/index.ts";
 export { shortlist } from "./brief.ts";
 
 const opNames = ["add", "edit", "remove", "move"] as const;
+// Some providers omit empty optional values. Treat a missing caption or
+// an omitted empty rows array like its wire equivalent. Never coerce a
+// supplied value, allow an unknown key or invent a title or action.
 const opSchema = z.strictObject({
   op: z.enum(opNames),
   target: z.string().min(1).max(28),
@@ -45,17 +53,18 @@ const opSchema = z.strictObject({
     .array(
       z.strictObject({
         title: z.string(),
-        text: z.string(),
-        tag: z.string(),
-        meta: z.string(),
-        image: z.string(),
+        text: z.string().default(""),
+        tag: z.string().default(""),
+        meta: z.string().default(""),
+        image: z.string().default(""),
       }),
     )
-    .max(32),
+    .max(32)
+    .default([]),
 });
 const patchSchema = z.strictObject({
   ops: z.array(opSchema).min(1).max(36),
-  note: z.string().max(1500),
+  note: z.string().max(1500).default(""),
 });
 
 // Keep the wire schema within the common subset of the two provider APIs.
@@ -86,54 +95,21 @@ export const responseSchema = object({
   note: str,
 });
 
-// Extract the subject from a brief even if it doesn't match an industry.
-// Common layout words carry little information about the desired photo.
-const genericWords = new Set(
-  "the and with for from site make create build add page website using like should style design image images photos photo background theme include features include about one short show look this header form stack above below letter text color colours colors left right black white white dark light blue large small clean".split(
-    " ",
-  ),
-);
-function subjectWords(value: string) {
-  return new Set(
-    value
-      .normalize("NFKD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .split(/[^a-z]+/)
-      .map((term) => (term.length > 4 ? term.replace(/(?<!s)s$/, "") : term))
-      .filter((term) => term.length > 2 && !genericWords.has(term)),
-  );
-}
-const vocabulary = assetIds.map((id) => ({
-  id,
-  tags: subjectWords(images[id].tags),
-  alt: subjectWords(images[id].alt),
-}));
-function relatedPictures(prompt: string) {
-  const terms = subjectWords(prompt);
-  const ranked = vocabulary.map(({ id, tags, alt }) => {
-    let score = terms.has(id) ? 12 : 0;
-    for (const term of terms) score += tags.has(term) ? 5 : alt.has(term) ? 2 : 0;
-    return { id, score };
-  });
-  return ranked
-    .filter((r) => r.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 6)
-    .map((r) => r.id);
-}
-
 function pictureOptions(prompt: string, design: Design | null) {
   // An inferred style (e.g. "coast" for photography) isn't an image subject.
   // Prioritize the brief and explicitly named assets before style fallbacks.
   const query = prompt.toLowerCase();
-  const selected = new Set<ImageId>(relatedPictures(prompt));
+  const matches = subjectImages(prompt);
+  if (/\by2k\b|early 2000s/.test(query)) matches.push("disc", "mirrorball");
+  if (/\b(?:19)?90.?s\b|nineties|geocities|web 1\.0/.test(query)) matches.push("nightwave", "saturn");
+  const words = relatedPictures(prompt);
+  const selected = new Set<ImageId>([...matches.slice(0, 4), ...words, ...matches]);
   for (const [match, names] of [
     [
       /\bdogs?\b|pupp|canine|doggo|walkers?|pet sit|vet\b|animals?|pets?\b/,
       ["dog", "puppy", "friends", "fetch", "walk", "sunny", "ride", "cat", "meadow"],
     ],
-    [/cat\b|kitten|feline/, ["cat", "friends"]],
+    [/cat\b|kitten|feline/, ["kitty", "cat", "shadow"]],
     [
       /baker|pastr|croissant|dessert|cake|pâtiss|patisserie|doughnut|cupcake/,
       ["butter", "pastry", "bakery", "croissant", "chocolate", "cupcakes", "cake", "latte"],
@@ -142,7 +118,7 @@ function pictureOptions(prompt: string, design: Design | null) {
       /coffee|café|cafe|tea\b|matcha|espresso|barista/,
       ["latte", "beans", "counter", "grinder", "iced", "matcha", "coffee", "cup", "lemonade", "croissant"],
     ],
-    [/cocktail|drink|juice|\bbar\b/, ["lemonade", "iced", "citrus", "bistro"]],
+    [/cocktail|drink|juice|wine bar|pub\b/, ["bar", "lemonade", "iced", "citrus", "bistro"]],
     [
       /recipe|cook|restaurant|sushi|bistro|kitchen|diner|dinner|food|pizza/,
       [
@@ -161,7 +137,19 @@ function pictureOptions(prompt: string, design: Design | null) {
     ],
     [
       /streetwear|sneaker|apparel|fashion|clothing|outfit|lookbook|wear\b|luxury|boutique/,
-      ["trainers", "jacket", "clothes", "bag", "denim", "shades", "rose"],
+      [
+        "trainers",
+        "sneaker",
+        "jacket",
+        "clothes",
+        "bag",
+        "denim",
+        "shades",
+        "boots",
+        "jeans",
+        "glasses",
+        "fabric",
+      ],
     ],
     [
       /concert|festival|perform|on stage|gig\b|live music/,
@@ -184,7 +172,10 @@ function pictureOptions(prompt: string, design: Design | null) {
         "pulse",
       ],
     ],
-    [/space|lunar|planet|cosmic|solar|astrono|observatory|galaxy/, ["saturn", "galaxy", "dome", "moon"]],
+    [
+      /space|lunar|planet|cosmic|solar|astrono|observatory|galaxy/,
+      ["orbit", "saturn", "galaxy", "dome", "moon", "crescent"],
+    ],
     [/weddi|bridal|anniversary|invit/, ["aisle", "bouquet", "rose", "candle", "blossom"]],
     [/cinema|movie|theat(er|re)|film festival/, ["cinema", "candle", "neon", "city"]],
     [
@@ -201,7 +192,7 @@ function pictureOptions(prompt: string, design: Design | null) {
     ],
     [
       /resort|\btrip\b|journey|coast|beach|travel|nautical|hotel|ocean/,
-      ["sail", "cove", "shades", "cliff", "dusk", "pool", "fjord", "swell", "city", "dunes", "alpine"],
+      ["sail", "cove", "lagoon", "cliff", "palms", "pool", "fjord", "swell", "paris", "tokyo", "alpine"],
     ],
     [
       /floral|florist|flower|petal|bouquet|botani/,
@@ -220,12 +211,12 @@ function pictureOptions(prompt: string, design: Design | null) {
       ["folio", "reading", "desk", "pages", "pen", "notebook", "coffee"],
     ],
     [
-      /90|music|radio|orbital|festival|record|vinyl|space|disco|playlist|album|retro|zine/,
+      /90|y2k|music|radio|orbital|festival|record|vinyl|space|disco|playlist|album|retro|zine/,
       ["saturn", "vinyl", "tape", "bloom", "rays", "pulse", "waves", "concert"],
     ],
     [
       /architect|building|city|urban|house|interior|structure/,
-      ["courtyard", "glass", "facade", "museum", "skyline", "studio"],
+      ["courtyard", "tower", "glass", "facade", "museum", "skyline", "station", "studio"],
     ],
     [
       /coast|ocean|\bsea\b|beach|wave|photo|travel|water/,
@@ -241,7 +232,7 @@ function pictureOptions(prompt: string, design: Design | null) {
     ],
     [
       /trek|outdoor|natur|mountain|snow|travel|forest/,
-      ["pines", "mist", "alpine", "meadow", "snow", "autumn", "hike"],
+      ["pines", "mist", "evergreen", "alpine", "glacial", "meadow", "snow", "autumn", "hike"],
     ],
     [
       /techn|engineer|office|work|writing|journal|literary|book|studio|portfolio/,
@@ -273,7 +264,8 @@ function pictureOptions(prompt: string, design: Design | null) {
     if (selected.size < 9) selected.add(id);
   }
   return [...selected]
-    .slice(0, 14)
+    .filter((id) => id !== "bakery")
+    .slice(0, 16)
     .map((id) => id + " (" + images[id].alt + ")")
     .join(", ");
 }
@@ -347,7 +339,11 @@ export function prepare(prompt: string, design: Design | null, focus: string, va
   };
   const exact = assignedDirection(prompt, design, variation);
   // Only a swatch travels to the model. The request ID stays private.
-  const color = !design ? colorIdea(prompt, variation) : undefined;
+  const color = !design
+    ? exact
+      ? styleColors(prompt, exact, variation)
+      : colorIdea(prompt, variation)
+    : undefined;
   const styles = exact ? [exact] : themeCandidates(prompt, design, variation);
   const menu = styles
     .map((key) => {
@@ -357,7 +353,8 @@ export function prepare(prompt: string, design: Design | null, focus: string, va
     .join("\n");
   const composition =
     !design ||
-    /reimagine|style|theme|mood|redesign|vibe|look|transform|turn.+into|appearance|make .+ (?:site|page)|convert/i.test(
+    !!exact ||
+    /reimagine|style|theme|mood|redesign|vibe|look|aesthetic|feel|transform|turn.+into|appearance|make .+ (?:site|page)|convert/i.test(
       prompt,
     );
   const imagesAllowed = choices.some(
@@ -396,30 +393,37 @@ Patch rules
 - rows=[] preserves existing items. Supply 3–4 original rows for new +rows components, cards/gallery/faq/poll/tabs/stats/schedule/table/timeline/pricing/playlist/dashboard, unless specified otherwise. Each row needs title. Use "" for unused fields, tag (max 45 chars) for groups, meta (max 65 chars) for numbers or times. Ingredients and instructions belong in text. Galleries need pictures and different tags. Article uses set title and text with paragraphs, rows=[]. No navigation or form rows.
 - Specific short titles and concrete, original copy. No filler, design jargon, text describing the prompt or generic marketing. Most rows under 15 words. Don't repeat content.
 - Automatically substitute the closest working option for an unsupported feature and explain only the substitution in note. Otherwise note="". Use sections for pages. Only local demos for transactions and forms. If impossible, return ops=[] and a reason.
-${design ? "Change ONLY what was requested. For a different view of the same data edit variant, density, scope, measure, grouping or breakdown in place, rows=[]. Keep existing IDs, copy, style, sections and interactions otherwise. Resolve pronouns using focus. For a transformation add the new subject's actual content." : 'Start with edit target "page", set=["name=Your short original name","style=chosenKey"], rows=[]. For a site compose 3–6 purposeful sections. A single-component request gets just that component. Start with the signature interaction, a masthead or a striking cover. A hero and navbar are optional.'}
+${design ? "Change ONLY what was requested. For a different view of the same data edit variant, density, scope, measure, grouping or breakdown in place, rows=[]. Keep existing IDs, copy, style, sections and interactions otherwise. Resolve pronouns using focus. For a transformation add the new subject's actual content." : 'Start with edit target "page", set=["name=Your short original name","style=chosenKey"], rows=[]. Compose purposeful sections. A single-component request gets just that component. Start apps with the working tool. Give sites a strong opening.'}
 ${
   composition
-    ? `Choose a listed style, starting with ${styles[0]}. ${exact ? "Set style=" + exact + " on the page. This art direction has already been selected." : ""} Give this brief a bespoke palette: include background, high-contrast ink and accent, each #rrggbb. Respect requested colors. ${color ? "For this version build from " + color.colors.join(", ") + " in that order. Adapt for legibility and subject." : ""} Let the chosen style supply fonts and cover layout unless the brief asks otherwise. Balance sections with auto alignment. Use different imagery and structure for each subject.
+    ? design &&
+      /\b(vibe|mood|style|theme|feel|aesthetic|look)\b/i.test(prompt) &&
+      !/\b(add|remove|replace|change the text|hero|layout|also|copy|content|images?)\b/i.test(prompt)
+      ? `Edit only the page theme. Preserve every section, image and word. Set style=${styles[0]} unless the user asked for another listed style. Clear the old background, ink, accent and pattern to use the new style's defaults unless the request specifies colors.
+${menu}`
+      : `Choose a listed style, starting with ${styles[0]}. ${exact ? "Set style=" + exact + " on the page. This art direction has already been selected." : ""} Give this brief a bespoke palette: include background, high-contrast ink and accent, each #rrggbb. Respect requested colors. ${color ? "For this version build from " + color.colors.join(", ") + " in that order. Adapt for legibility and subject." : ""} Let the chosen style supply fonts and cover layout unless the brief asks otherwise. Balance sections with auto alignment. Use different imagery and structure for each subject.
 ${menu}`
     : "Do not change the overall design unless requested."
 }
 ${artDirection(prompt, design)}
+${design ? "" : pageGuidance(prompt, choices)}
 ${design ? "" : openingIdea(prompt, variation)}
 Components
-${design?.parts.some((p) => tracksRows(p.kind)) ? "- If you rewrite or reorder rows in an existing workspace, tasks or products section, add a set entry like sources=2,1,0. One source position per returned row. Use 1-based positions before this edit, 0 for a new item. Never repeat a nonzero source. Preserve all rows unless asked to remove one." : " "}
+${design?.parts.some(tracksRows) ? "- If you rewrite or reorder rows in an existing section, add a set entry like sources=2,1,0. One source position per returned row. Use 1-based positions before this edit, 0 for a new item. Never repeat a nonzero source. Preserve all rows unless asked to remove one." : " "}
 ${choices.includes("workspace") || design?.parts.some((p) => p.kind === "workspace") ? "- A workspace has a focus view for one task at a time. Prefer its built-in measure hours/points/cost. To add a custom column, set field=choice|Priority|High|Medium|Low or field=checkbox|Approved. Other field types are text, number, date and time. One new field per op. Never put values in field names or request sensitive data. Use sort=due date or sort=Priority, removefield=Priority, and use existing choice or checkbox keys for grouping or breakdown." : ""}
 ${choices.map((k) => describe(k, prompt, styles, design)).join("\n")}
 ${imagesAllowed ? "- Only these local image IDs: " + pictureOptions(prompt, design) + ". Match the subject, use distinct artwork, prefer abstractions or typography if needed." : ""}`;
   return { instructions, input: JSON.stringify({ request: prompt, current }), choices };
 }
 
-const numbers = new Set(["size", "height", "width", "spacing", "radius", "columns", "mobile"]);
+const numbers = new Set(["bins", "size", "height", "width", "spacing", "radius", "columns", "mobile"]);
 const booleans = new Set(["motion", "filter", "search", "sticky"]);
 const colors = new Set(["ink", "accent", "background"]);
 const allowed = new Set([
   ...numbers,
   ...booleans,
   ...colors,
+  "unit",
   "variant",
   "density",
   "scope",
@@ -454,6 +458,7 @@ function invalid(): never {
   throw new FluidError("I couldn’t verify that edit. Try a more specific change.");
 }
 const limits: Record<string, [number, number]> = {
+  bins: [1, 20],
   size: [12, 160],
   height: [44, 960],
   width: [120, 2000],
@@ -613,9 +618,14 @@ function applyPart(
     if (["menu", "products", "cards", "gallery", "schedule"].includes(part.kind)) {
       let group = "";
       rows = rows.flatMap((row) => {
-        if (!row.title.trim() && row.tag && !row.text && !row.image && !row.meta) {
+        if (/^[.\s…-]*$/.test(row.title) && row.tag && !row.text && !row.image && !row.meta) {
           group = row.tag;
           return [];
+        }
+        if (/^[.\s…-]*$/.test(row.title) && !picture(row.image)) {
+          if (!row.text.trim()) return [];
+          const [title, ...rest] = row.text.trim().split(/(?<=[.!?])\s|\n/);
+          row = { ...row, title, text: rest.join(" ") };
         }
         if (row.tag) group = row.tag;
         return [group && !row.tag ? { ...row, tag: group } : row];
@@ -655,7 +665,14 @@ function applyPart(
             ? [measure[1], row.meta]
             : [row.meta, ""];
       return {
-        title: short(row.title, 160),
+        title: short(
+          ["products", "cards", "menu", "gallery"].includes(part.kind) &&
+            /^[.\s…-]*$/.test(row.title) &&
+            picture(row.image)
+            ? images[picture(row.image)!].alt
+            : row.title,
+          160,
+        ),
         text:
           short([bodyMeta ? meta : undefined, row.text, detail].filter(Boolean).join("\n\n"), 900) ||
           undefined,
@@ -682,6 +699,9 @@ export function applyOperations(
   if (checked.data.note) notes.add(checked.data.note);
   for (const { op, target: id, set, rows } of checked.data.ops) {
     const fields = settings(set);
+    // Only split literal paragraph escapes in long-form generated copy.
+    if (id === "article" && fields.has("text"))
+      fields.set("text", fields.get("text")!.replaceAll("\\n\\n", "\n\n"));
     if (op === "edit" && id === "page") {
       if (rows.length) invalid();
       // The page uses headingfont and bodyfont. A lone section-style
@@ -702,8 +722,45 @@ export function applyOperations(
       continue;
     }
     if (op === "add") {
-      const kind = choices.find((k) => k === id);
+      let kind = choices.find((k) => k === id);
       if (!kind) invalid();
+      // A recurring membership is not a shopping bag item. Preserve the
+      // stated billing period instead of losing the page to a price error.
+      if (
+        !prior &&
+        kind === "products" &&
+        subscription(prompt) &&
+        choices.includes("pricing") &&
+        rows.length &&
+        rows.every((row) => /(?:\/|per\s*)\s*(?:month|mo|year|yr)\b/i.test(row.meta))
+      ) {
+        kind = "pricing";
+        fields.delete("filter");
+        fields.delete("search");
+        fields.delete("crop");
+        fields.set("variant", rows.every((row) => /(?:year|yr)\b/i.test(row.meta)) ? "annual" : "monthly");
+      }
+      // On initial generation only, discard inapplicable presentation
+      // toggles borrowed from a neighbouring component. Keep edits strict,
+      // as ignoring an explicit change would report success for a no-op.
+      if (!prior && prompt) {
+        const drop = (key: string, options: string[]) => {
+          const setting = fields.get(key);
+          if (setting && options.includes(setting)) {
+            fields.delete(key);
+            if (setting !== "false" && (kind === "lightbox" || kind === "dashboard"))
+              notes.add("I used the built-in controls for this section.");
+          }
+        };
+        if (["lightbox", "workspace", "locations", "directory", "glossary"].includes(kind)) {
+          drop("search", ["true", "false"]);
+          drop("filter", ["true", "false"]);
+        }
+        if (kind === "dashboard") {
+          drop("scope", ["all"]);
+          drop("breakdown", ["day", "status", "owner"]);
+        }
+      }
       // insert returns the original singleton. Apply the supplied fields in place.
       const part = insert(design, kind);
       // An insertion may include a placement hint. Preserve response order
@@ -731,7 +788,7 @@ export function applyOperations(
     focus = part.id;
     if (op === "edit") {
       const sources = fields.get("sources");
-      if (sources !== undefined && (!tracksRows(part.kind) || !rows.length)) invalid();
+      if (sources !== undefined && (!tracksRows(part) || !rows.length)) invalid();
       fields.delete("sources");
       const priorRows = part.items;
       // A calendar or focus view still needs the assignment/status filter
@@ -741,7 +798,7 @@ export function applyOperations(
         if (scope) fields.set("scope", scope);
       }
       applyPart(part, fields, rows, notes);
-      if (rows.length && tracksRows(part.kind)) {
+      if (rows.length && tracksRows(part)) {
         const rename = /\b(?:rename|retitle|reword|change (?:the )?(?:name|title|wording))\b/i.test(prompt);
         if (!linkRows(priorRows, part.items, sources, rename)) invalid();
       }
@@ -761,6 +818,19 @@ export function applyOperations(
       design.parts.splice(design.parts.indexOf(destination) + Number(fields.has("after")), 0, part);
     } else focus = "page";
   }
+  // Keep the actual observations even if a planner summarized them into
+  // frequencies. Only do this for a single, unambiguous chart operation.
+  const histogram = design.parts.filter(
+    (p) =>
+      p.kind === "histogram" &&
+      (!prior?.parts.some((q) => q.id === p.id) ||
+        checked.data.ops.some((o) => o.op === "edit" && o.target === p.id)),
+  );
+  if (histogram.length === 1 && /\b(?:histogram|frequency chart|distribution plot)\b/i.test(prompt)) {
+    const spec = distributionRequest(prompt);
+    if (spec.simple && spec.data) setDistribution(histogram[0], spec);
+  }
+  if (!prior) finishComposition(design, prompt);
   const result = validateEdit(
     design,
     !prior && design.parts.length > 1 ? "page" : focus,

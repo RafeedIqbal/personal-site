@@ -50,6 +50,19 @@ export function parsePrice(meta?: string): Price | undefined {
     decimals: text.split(".")[1]?.length ?? 0,
   };
 }
+// Interpret a rate only in the control that knows its unit. A per-day
+// amount must never become a price per night or per kilogram by accident.
+const rateUnits = {
+  kg: /\s*(?:\/|per\s+)\s*(?:kgs?|kilograms?|kilos?)\.?$/i,
+  day: /\s*(?:(?:\/|per\s+)\s*days?|daily)\.?$/i,
+  night: /\s*(?:(?:\/|per\s+)\s*nights?|nightly)\.?$/i,
+};
+export function ratePrice(meta: string | undefined, unit: keyof typeof rateUnits) {
+  const value = meta?.trim().replace(rateUnits[unit], "").trim();
+  if (!value || /\/|\bper\b|\bmonthly\b/i.test(value)) return;
+  return parsePrice(value);
+}
+
 export function formatPrice(price: Price | undefined, quantity = 1, cart = false) {
   if (!price) return "—";
   const digits =
@@ -63,6 +76,19 @@ export function formatPrice(price: Price | undefined, quantity = 1, cart = false
     price.suffix
   );
 }
+// Keep the supplied term exact. Round only the alternate display, so
+// toggling monthly and yearly never turns $100 per year into $99.96.
+export function planPrice(raw: string | undefined, annual: boolean) {
+  const yearly = /\s*(?:(?:\/|per\s*)\s*(?:yr|year)|annually|yearly)\.?$/i;
+  const fromAnnual = yearly.test(raw ?? "");
+  const price = parsePrice(raw?.replace(yearly, ""));
+  if (!price) return raw || "—";
+  const convert = fromAnnual !== annual;
+  if (fromAnnual && convert && price.amount % 12) price.decimals = Math.max(price.decimals, 2);
+  const factor = convert ? (annual ? 12 : 1 / 12) : 1;
+  return formatPrice(price, factor) + (annual ? " / year" : " / month");
+}
+
 export function cartTotals(prices: (Price | undefined)[], quantities: Record<number, number>, discount = 0) {
   const totals = new Map<string, Price>();
   for (let i = 0; i < prices.length; i++) {

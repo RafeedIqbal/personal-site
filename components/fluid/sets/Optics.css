@@ -346,8 +346,11 @@
   margin-block: 6px;
 }
 .fo-print .fa-flex button[aria-pressed="true"] {
-  outline: 2px solid var(--ink);
-  outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);
+}
+.fo-print .fa-flex button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 6px;
 }
 .fo-print-1 svg {
   order: 2;

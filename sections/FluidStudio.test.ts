@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { assetIds } from "../lib/fluid/images";
 import { insert, start } from "../lib/fluid/catalog";
 import { type Design } from "../lib/fluid/design";
 import { type Receipt } from "../lib/fluid/usage";
@@ -808,7 +809,7 @@ test("image search previews local assets and applies only the selected placement
   await button(page, "Explore elements and styles").click();
   await button(page, "Images").click();
   const picker = page.getByRole("dialog");
-  await expect(picker.locator(".fluid-browser button")).toHaveCount(132);
+  await expect(picker.locator(".fluid-browser button")).toHaveCount(assetIds.length);
   await picker.getByRole("combobox", { name: "Placement" }).selectOption("gallery");
   await picker.getByRole("searchbox").fill("daisy");
   expect(await picker.evaluate((p) => p.scrollWidth - p.clientWidth)).toBeLessThanOrEqual(1);

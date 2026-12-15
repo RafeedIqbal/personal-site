@@ -47,7 +47,8 @@ test("blank composer, precise edits and a reachable drawer at all portfolio widt
   await page.goto("/fluid");
   await expect(prompt(page)).toBeVisible();
   await expect(page.locator(".fd-page,header,nav,.portfolio-fonts")).toHaveCount(0);
-  await expect(page.getByRole("button")).toHaveCount(4);
+  await expect(page.getByRole("button")).toHaveCount(5);
+  await expect(button(page, "How it works")).toBeVisible();
   await expect(button(page, "Try live demo")).toBeVisible();
   await expect(button(page, "Explore ideas and elements")).toBeVisible();
   await a11y(page);

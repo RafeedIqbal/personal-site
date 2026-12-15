@@ -1,8 +1,9 @@
+import { useRowKeys, useRowSet } from "../RowState";
 import { useState } from "react";
 import { ArrowUpRight, Bookmark, Check, Plus, Quote, Star } from "lucide-react";
 import Swipe from "../Swipe";
 import { Picture, Choices } from "../Collections";
-import { type Props, usePick, useSet, Switcher, numeric, limit, Finder } from "./common";
+import { type Props, usePick, Switcher, numeric, limit, Finder } from "./common";
 
 function Directory({
   part: {
@@ -15,7 +16,7 @@ function Directory({
   const [query, change] = useState(""),
     [filter, choose] = useState("All"),
     [savedOnly, only] = useState(false);
-  const saved = useSet<number>();
+  const saved = useRowSet();
   const group = (i: number) =>
     kind === "glossary" ? items[i].title.slice(0, 1).toUpperCase() : items[i].tag;
   const categories = [
@@ -138,6 +139,7 @@ export default function People(props: Props) {
     settings: { variant },
   } = props.part;
   const pick = usePick(items.length);
+  const keys = useRowKeys();
   const item = items[pick.active];
   switch (kind) {
     case "testimonials":
@@ -171,7 +173,7 @@ export default function People(props: Props) {
       return (
         <div className="fx-grid">
           {items.map((r, i) => (
-            <details key={i} className="fx-member">
+            <details key={keys[i]} className="fx-member">
               <summary>
                 {r.image ? (
                   <Picture image={r.image} />
@@ -256,7 +258,7 @@ export default function People(props: Props) {
       return (
         <div className="fx-press">
           {items.map((r, i) => (
-            <details className="fx-ruled" key={i}>
+            <details className="fx-ruled" key={keys[i]}>
               <summary className="fx-row">
                 <small>
                   {r.tag} · {r.meta}

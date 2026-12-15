@@ -1,4 +1,4 @@
-import { sourceId, tracksRows } from "./rowKeys.ts";
+import { sourceIds, tracksRows } from "./rowKeys.ts";
 import { collectionVariants } from "./sets/index.ts";
 import { taskSettings, validTaskSettings } from "./taskSchema.ts";
 import { z } from "./schema.ts";
@@ -108,6 +108,7 @@ const themeSchema = z.strictObject({
   ...colors,
   pattern: z.enum(patterns).optional(),
   heading: font.optional(),
+  headingColor: color.optional(),
   body: font.optional(),
   spacing: number(0, 144).optional(),
   radius: number(0, 64).optional(),
@@ -266,6 +267,8 @@ export const settingsSchema = z.strictObject({
   motion: z.boolean().optional(),
   icon: z.enum(["star", "disc", "flower", "waves", "bolt", "heart", "camera", "compass", "none"]).optional(),
   date: z.iso.date().optional(),
+  bins: number(1, 20).optional(),
+  unit: z.string().trim().min(1).max(22).optional(),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 const requiredItems = new Set<Kind>([
@@ -314,6 +317,8 @@ export const partSchema = z
       invalid("Task fields belong to a workspace.");
     if (settings.breakdown && kind !== "workspace") invalid("Only a workspace has a workload chart.");
     if (settings.scope && kind !== "workspace") invalid("Only a workspace has a task filter.");
+    if (kind !== "histogram" && (settings.bins !== undefined || settings.unit !== undefined))
+      invalid("These scale settings belong to a histogram.");
     if (settings.date && kind !== "countdown") invalid("Unknown date target.");
     if (settings.crop && !["hero", "article", "image", "gallery", "cards", "products"].includes(kind))
       invalid("This layout has no crop.");
@@ -326,8 +331,7 @@ export const partSchema = z
     if (kind === "tabs" && new Set(part.items.map((i) => i.title)).size !== part.items.length)
       invalid("Each tab needs a distinct title.");
     const ids = part.items.map((r) => r.rowId).filter(Boolean);
-    if (ids.length && (!tracksRows(kind) || new Set(ids).size !== ids.length))
-      invalid("Check row identifiers.");
+    if (new Set(ids).size !== ids.length) invalid("Check row identifiers.");
     if (isExtra(kind)) {
       const type = metadata[kind];
       if (type && part.items.some((row) => !validField(type, row.meta)))
@@ -412,13 +416,14 @@ export function validateEdit(design: Design, focus: string, note?: string, prior
   // Keys are scoped to a section. Leave existing v1 snapshots alone.
   for (const part of result.parts) {
     if (
-      tracksRows(part.kind) &&
+      tracksRows(part) &&
       !prior?.parts.some((p) => p.id === part.id) &&
       !part.items.some((row) => row.rowId)
     ) {
-      part.items.forEach((row, i) => {
-        row.rowId = sourceId(row, i);
-      });
+      const ids = sourceIds(part.items);
+      // Keep the schema's canonical property order so a second parse
+      // doesn't look like a change to the editor's undo stack.
+      part.items = part.items.map((row, i) => itemSchema.parse({ ...row, rowId: ids[i] }));
     }
   }
   // Preserve an explicit foreground-only edit by adjusting the paper. For
@@ -430,5 +435,6 @@ export function validateEdit(design: Design, focus: string, note?: string, prior
     } else result.theme.ink = color.ink;
     note = [note, "I adjusted the contrast to keep text readable."].filter(Boolean).join(" ");
   }
+  if (byteLength(result) > MAX_DESIGN_BYTES) throw new FluidError("That change made the design too large.");
   return { design: result, focus, note };
 }

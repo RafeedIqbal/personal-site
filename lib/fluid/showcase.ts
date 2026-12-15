@@ -22,6 +22,31 @@ export function showcase(style: Style) {
   for (const kind of sections) insert(page, kind);
   insert(page, "footer", { title: name });
   setShopContent(page, style);
+  if (style === "orbital" || style === "y2k") {
+    const playlist = page.parts.find((part) => part.kind === "playlist")!;
+    const candy = style === "y2k";
+    playlist.title = candy ? "The pocket mix" : "On the dial";
+    playlist.label = candy ? "Play mix" : "Tune in";
+    playlist.items = candy
+      ? [
+          { title: "Dial Tone", tag: "Bubble house", image: "club" },
+          { title: "Solar Crush", tag: "Disco edit", image: "mirrorball" },
+          { title: "Butterfly Loop", tag: "Synth pop", image: "bloom" },
+          { title: "See You Online", tag: "After hours", image: "dj" },
+        ]
+      : [
+          { title: "Parking Lot FM", tag: "Campus tape", image: "broadcast" },
+          { title: "Night Bus", tag: "Live session", image: "mixtape" },
+          { title: "Soft Orbit", tag: "Ambient", image: "galaxy" },
+          { title: "Long Distance", tag: "Studio cut", image: "soundroom" },
+        ];
+    const next = page.parts.find((part) => part.kind === (candy ? "scratch" : "poll"))!;
+    next.label = candy ? "Mystery sticker" : "Vote";
+    if (candy) {
+      next.title = "Mystery sticker";
+      next.text = "Backstage pass · 2000";
+    }
+  }
   const swatches = page.parts.find((part) => part.kind === "swatches");
   if (style === "desert" && swatches) {
     swatches.title = "Dune studies";

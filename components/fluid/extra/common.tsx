@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, Copy, Minus, Plus, Search } from "lucide-react";
-import type { Part, Theme } from "@/lib/fluid/design";
+import { useRowIndex } from "../RowState";
+import type { Item, Part, Theme } from "@/lib/fluid/design";
 export type Props = { part: Part; motion: boolean; primary: boolean; theme: Theme };
 export const limit = (n: number, low = 0, high = 100) => Math.max(low, Math.min(high, n));
 export function numeric(s?: string, fallback = 0) {
@@ -9,8 +10,8 @@ export function numeric(s?: string, fallback = 0) {
 }
 export const money = (n: number) =>
   "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
-export function usePick(size: number) {
-  const [index, set] = useState(0);
+export function usePick(size: number, subset?: Item[]) {
+  const [index, set] = useRowIndex(0, subset);
   const count = Math.max(1, size);
   const active = index % count;
   return { active, select: set, step: (dir: number) => set((n) => (n + dir + count) % count) };
@@ -62,8 +63,10 @@ export function Stepper({
       <button
         type="button"
         aria-label={"Decrease " + name}
-        disabled={value <= min}
-        onClick={() => onValue(value - 1)}
+        aria-disabled={value <= min}
+        onClick={() => {
+          if (value > min) onValue(value - 1);
+        }}
       >
         <Minus size={15} />
       </button>
@@ -71,8 +74,10 @@ export function Stepper({
       <button
         type="button"
         aria-label={"Increase " + name}
-        disabled={value >= max}
-        onClick={() => onValue(value + 1)}
+        aria-disabled={value >= max}
+        onClick={() => {
+          if (value < max) onValue(value + 1);
+        }}
       >
         <Plus size={15} />
       </button>

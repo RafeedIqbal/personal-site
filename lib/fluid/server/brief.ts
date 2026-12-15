@@ -1,3 +1,5 @@
+import { requestKind, eventListings, subscription } from "./composition.ts";
+import { freshColors } from "../colorways.ts";
 import { type Design, type Kind, type Style } from "../design.ts";
 import { families, seedFor, type Swatch } from "../palettes.ts";
 import { colorNames, detectStyle, mentions, namedStyle } from "../edits.ts";
@@ -70,7 +72,13 @@ const subjects: Subject[] = [
     "Use products for a shop or gallery with filter=true for an archive. Both need distinct genres as tags and cover art images.",
   ],
   [
-    /jazz|club\b|radio|music|dj\b|sound|podcast|mixtape|synth|beats?|studio jam|song/,
+    /\b(?:cycling|bik(?:e|ing)|bicycl\w*|running|jogging|runner\w*|swimming|climbing|hiking|walking|rowing|surfing|sailing|marathon)\b/,
+    ["alpine", "cycle", "varsity", "race", "coast", "summit"],
+    ["schedule", "map", "faq", "team", "reservation", "trailprofile", "calendar", "ranking"],
+    "For group outings use a schedule with concise route names, a weekday and start time in meta, difficulty in tag and distance, meeting place and terrain in text. Use a wide photo of people doing that sport.",
+  ],
+  [
+    /jazz|night ?club\b|radio|music|dj\b|sound|podcast|mixtape|synth|beats?|studio jam|song/,
     ["jazz", "disco", "vapor", "basement", "aurora"],
     ["playlist", "schedule", "guestbook", "ticker", "poll", "gallery", "piano", "sequencer", "ticket"],
     "Use playlist for playable loops. For show or album art use a filter=true gallery and genre tags.",
@@ -79,13 +87,19 @@ const subjects: Subject[] = [
     /1990|90'?s\b|nineties|geocities|fan ?site|retro|web 1\.0/,
     ["orbital", "arcade", "vapor", "y2k", "xerox"],
     ["ticker", "guestbook", "poll", "gallery", "polaroids", "orbit", "memory", "reactions"],
-    "Make a personal homepage of the era. For a fan site include a hero and guestbook. For orbital, use saturn art.",
+    "Make a personal homepage of the era. For a fan site include a hero and guestbook. Use nightwave art for a radio station or personal page. Match the requested subject otherwise.",
+  ],
+  [
+    /y2k|early 2000s/,
+    ["y2k", "vapor", "bubble", "aurora"],
+    ["playlist", "guestbook", "scratch", "gallery", "poll", "polaroids", "reactions"],
+    "Give the page a short, playful title. For music and fan pages use a disc cover with a playlist and a guestbook.",
   ],
   [
     /festival|timetable|schedule|workshop|conference|meetup|concert|event|gathering|lineup|party/,
     ["poster", "memphis", "pop", "disco", "construct", "basement"],
     ["schedule", "ticket", "countdown", "calendar", "seating", "ticker", "map", "faq"],
-    "Use schedule for timetables with times as meta and a distinct tag per day. Use two days unless asked otherwise.",
+    "For a multi-day festival, group a schedule by day in tag, with start times in meta.",
   ],
   [
     /travel|\btour\b|\btrip\b|journey|itinerary|vacation|hotel|resort|cruise|beach|island|sailing/,
@@ -251,7 +265,7 @@ const explicit: [RegExp, Style][] = [
   [/swiss|international typographic/, "swiss"],
   [/black ?letter|newsprint|newspaper/, "gazette"],
   [/pixel art|8.bit|pixel arcade/, "arcade"],
-  [/90'?s.*(?:geocities|home ?page)|geocities|web 1\.0/, "orbital"],
+  [/\b(?:19)?90'?s\b|nineties|geocities|web 1\.0/, "orbital"],
   [/neon.*futur|cyber|sci.fi/, "cyber"],
   [/art deco|gatsby/, "gold"],
   [/constructiv/, "construct"],
@@ -278,7 +292,7 @@ const explicit: [RegExp, Style][] = [
   [/handwrit.*recipe|recipe.*handwrit/, "kitchen"],
 ];
 const strongStyles =
-  /\b(?:swiss|art deco|phosphor|pixel arcade|wireframe|y2k|vaporwave|synthwave|brutalist|bauhaus|memphis|pop art|blueprint|art nouveau|cyberpunk|geocities|web 1\.0|photocopied|constructivist|film noir)\b/;
+  /\b(?:swiss|art deco|phosphor|pixel arcade|wireframe|y2k|vaporwave|synthwave|brutalist|bauhaus|memphis|pop art|blueprint|art nouveau|cyberpunk|(?:19)?90'?s|nineties|geocities|web 1\.0|photocopied|constructivist|film noir)\b/;
 export function namedDirection(request: string) {
   const text = normalize(request);
   const name = namedStyle(text);
@@ -339,9 +353,51 @@ const colorFamilies: [RegExp, (keyof typeof families)[]][] = [
     ["quiet", "sea", "dark"],
   ],
 ];
+// Named art directions still get a choice of ink and paper. Explicit
+// colors win, as do the colors of the design during unrelated edits.
+export function styleColors(request: string, style: Style, variation: string) {
+  if (!variation || colorWords.test(normalize(request))) return;
+  const { background, ink, accent } = freshColors(style, variation);
+  return { colors: [background, ink, accent] };
+}
+const naturalSwatches = [
+  "Clay f5eee4 341e18 944424",
+  "Bone f8f5ed 17342e 41644a",
+  "Woodsmoke 382720 faf1dc f7bc78",
+  "Flax eee6cd 2f2719 7c343c",
+  "Loam ece6db 3b271c 7f4c26",
+  "Biscuit f9efdc 421d1a 983b26",
+  "Parchment f8f2e9 392636 6b4253",
+  "Stone d9ded6 262c2e 414958",
+];
+const workSwatches = [
+  "Cobalt f3f5f9 1a2031 2452bd",
+  "Carbon 1c1f25 f6f8fb 8dacf8",
+  "Fog f7f8f9 19292b 076352",
+  "Skyline 0f2031 eef5fc 79d8ef",
+  "Thistle f5f3fa 231d34 6340ba",
+  "Cedar 172827 f2fff2 95e0b3",
+];
 export function colorIdea(request: string, salt = ""): Swatch | undefined {
   const s = normalize(request);
   if (colorWords.test(s) || namedDirection(request)) return;
+  const restrained =
+    /\b(?:chic|elegant|refined|sophisticated|understated|earthy|natural|artisan|handmade|ceramic\w*|potter\w*|clay|fine dining|fine art|boutique)\b/i.test(
+      s,
+    );
+  const professional =
+    wantsApp(s) &&
+    /\b(?:dashboards?|invoic\w*|revenue|bookkeeping|analytics|finance|tasks?|productivity|work ?spaces?|kanban|project (?:management|tracker))\b/.test(
+      s,
+    );
+  if (
+    (restrained || professional) &&
+    !/\b(?:dark|bright|saturated|pastel|bold|neon|night|psychedelic|loud)\b/.test(s)
+  ) {
+    const options = professional ? workSwatches : naturalSwatches;
+    const [label, ...values] = options[seedFor(s + salt) % options.length].split(" ");
+    return { label, colors: ["#" + values[0], "#" + values[1], "#" + values[2]] };
+  }
   const choice =
     colorFamilies.find(([pattern]) => pattern.test(s))?.[1] ??
     (Object.keys(families) as (keyof typeof families)[]);
@@ -414,6 +470,10 @@ export function themeCandidates(request: string, prior?: Design | null, variatio
     rangeForSubject ??
     matched[0]?.[1] ??
     (relatedStyles.length ? (["studio", "slate", "ink"] as Style[]) : fallback);
+  const app = wantsApp(prompt) && tools.kinds.includes("workspace");
+  if (app && !named && !prior && variation) {
+    styles.add(rotate<Style>(["slate", "studio", "lantern", "inbox", "cloud", "graphite"], seed)[0]);
+  }
   const range = rotate(rangeForSubject ?? [...new Set([...relatedStyles, ...group])], seed);
   if (!matched.length && !rangeForSubject && detected) styles.add(detected);
   styles.add(range[0]);
@@ -429,7 +489,7 @@ function requestedKinds(request: string) {
     /\b(?:newspaper|reportage|journalism|reported stories|print magazine|literary)\b/i.test(request) &&
     !/story viewer|photo stor|story slide|carousel|slideshow/i.test(request);
   return mentions(componentBrief(request)).map((m) =>
-    editorial && m.kind === "stories" ? ("article" as const) : m.kind,
+    editorial && m.kind === "stories" ? ("article" as const) : requestKind(m.kind, request),
   );
 }
 const core: Kind[] = ["navbar", "hero", "article", "gallery", "cards", "form", "footer"];
@@ -438,6 +498,9 @@ export function shortlist(request: string, design: Design | null): Kind[] {
   const matches = requestedKinds(request);
   const choices = new Set<Kind>(matches);
   const add = (items: Kind[]) => items.forEach((k) => choices.add(k));
+  if (eventListings(prompt)) choices.add("schedule");
+  if (/\b(?:favorites?|favourites?|vot(?:e|ing)|polling|ballot)\b/.test(prompt)) choices.add("poll");
+  if (subscription(prompt)) choices.add("pricing");
   if (/button|call.to.action|\bcta\b|reveal|dialog|popup|pop.up|modal/i.test(prompt)) choices.add("button");
   if (/links?|multi.?page/.test(prompt)) choices.add("links");
   if (/faq|question|help|support|accordion/.test(prompt)) choices.add("faq");
@@ -448,8 +511,33 @@ export function shortlist(request: string, design: Design | null): Kind[] {
     /add|create|insert|include|new|redesign|transform|into|convert|build|turn|append/.test(prompt)
   ) {
     const relevant = subjects.filter(([pattern]) => pattern.test(prompt));
-    add(core);
     const tools = toolsFor(prompt);
+    if (
+      !design &&
+      wantsApp(prompt) &&
+      tools.kinds.includes("workspace") &&
+      !/\b(?:alongside|separate|plus|include|also|add an?|combined with)\b/i.test(prompt)
+    ) {
+      // A project manager is a single data set. Avoid prompting the model
+      // with a wedding invitation or an agency landing page for its subject.
+      return [
+        ...new Set<Kind>([
+          "workspace",
+          ...matches,
+          "priority",
+          "weekly",
+          "calendar",
+          "tasks",
+          "board",
+          "notes",
+          "stats",
+          "dashboard",
+          "timesheet",
+          "table",
+        ]),
+      ];
+    }
+    add(core);
     for (const kind of tools.kinds) if (choices.size < 22) choices.add(kind);
     for (const [, , parts] of relevant) {
       for (const k of parts) if (choices.size < 28) choices.add(k);
@@ -474,6 +562,7 @@ export function shortlist(request: string, design: Design | null): Kind[] {
       ]);
     }
   }
+  if (!design && eventListings(prompt)) choices.delete("weekly");
   return [...choices];
 }
 export function artDirection(request: string, existing: Design | null) {
@@ -492,9 +581,18 @@ export function artDirection(request: string, existing: Design | null) {
     leads.unshift("Use retro artwork, a hero, a genre-filtered gallery and guestbook.");
   if (/brew|coffee|baker|pastry|cake|cake shop/.test(prompt))
     leads.unshift("Feature named items and pastry or drink pictures. Avoid generic covers.");
-  if (/floral|florist|flower|botani/.test(prompt))
+  if (/botanical garden|glasshouse|conservatory|arboretum/.test(prompt))
+    leads.unshift("Use greenhouse or gardenpath for the hero and avoid flower shop imagery.");
+  if (/floral|florist|flower shop/.test(prompt))
     leads.unshift("Match captions to the actual flowers in the library, e.g. daisy, blossom, rose and lily.");
   const { hint, kinds: tools } = toolsFor(prompt);
+  if (wantsApp(prompt)) {
+    leads.length = 0;
+    if (tools.includes("workspace"))
+      leads.push(
+        "Build the actual task app as one workspace with the requested views, owner, stage and weekday for each record. The UI already handles search, add, reassignment, reschedule, completion, hiding done, undo, views and task totals. Provide useful realistic records, not descriptions of features. Do not duplicate the same records in other sections.",
+      );
+  }
   if (hint) leads.unshift(hint);
   if (tools.length && wantsApp(prompt)) {
     leads.unshift(
@@ -513,7 +611,7 @@ export function artDirection(request: string, existing: Design | null) {
 // Change the shape of the opening as well as its palette. A request for a
 // specific section, sequence or alignment always takes precedence.
 export function openingIdea(request: string, variation: string) {
-  if (!variation || namedDirection(request)) return "";
+  if (!variation || namedDirection(request) || wantsApp(request)) return "";
   const text = normalize(request);
   if (
     !/\b(?:website|site|store|storefront|shop|portfolio|homepage|home page|landing page|cafe|café|bakery|restaurant|festival|club|brand)\b/.test(
@@ -525,10 +623,10 @@ export function openingIdea(request: string, variation: string) {
   )
     return "";
   const ideas = [
-    "Open with a compact navbar and the main interactive section, skipping a generic cover.",
+    "Use a compact split hero to bring the main interactive section into view early.",
     "Open with an image-led hero, with its short title beside the image. Then go straight to the main interaction.",
-    "Open with a short, oversized typographic hero without an image. Put pictures in the content below it.",
-    "Lead with the main collection or activity. Give it a distinctive brand title. Follow it with supporting content.",
+    "Give the hero an oversized title and a wide photo below it (variant=stack).",
+    "Place an inviting photo beside the opening title (variant=reverse). Emphasize the first activity.",
     "Start with a cinematic full-width photo hero (variant=cover) and a concise title over it.",
   ];
   const idea = ideas[seedFor("structure/" + text + variation) % ideas.length];

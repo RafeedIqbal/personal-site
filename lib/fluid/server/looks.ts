@@ -1,6 +1,6 @@
 import { readDesign, type Design, type Theme } from "../design.ts";
 import { palette, readableTheme } from "../colors.ts";
-import { colorIdea, themeCandidates } from "./brief.ts";
+import { colorIdea, styleColors, themeCandidates } from "./brief.ts";
 
 // Three art directions share one set of content. Returning the two small
 // alternatives avoids sending the full page twice or running another model.
@@ -16,7 +16,7 @@ export function alternateLooks(design: Design, prompt: string, variation: string
       mobilealign: design.theme.mobilealign,
       motion: design.theme.motion,
     };
-    let choice = colorIdea(prompt, variation + style);
+    let choice = colorIdea(prompt, variation + style) ?? styleColors(prompt, style, variation);
     if (!choice) {
       theme.background = design.theme.background ?? original[0];
       theme.ink = design.theme.ink ?? original[1];

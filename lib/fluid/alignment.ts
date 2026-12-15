@@ -9,6 +9,7 @@ const centralized = new Set([
   "quote",
   "countdown",
   "calculator",
+  "poll",
   "masthead",
   "ticket",
   "divider",
@@ -71,6 +72,12 @@ function placement(design: Design, part: Part): Edge {
   if (kind === "hero") {
     const layout = part.settings.variant ?? preferredCover(style, hasEdition(design));
     if (isComposition(layout)) return compositions[layout].desktop;
+    if (
+      hasEdition(design) &&
+      (part.text?.length ?? 0) > 125 &&
+      !["center", "frame", "monument", "panorama", "badge"].includes(layout ?? "")
+    )
+      return "left";
     if (layout === "cover")
       return style === "cinema" ? "center" : style === "kitchen" || style === "coast" ? "right" : "left";
     if (
@@ -105,9 +112,20 @@ function placement(design: Design, part: Part): Edge {
       return "center";
     return "left";
   }
+  if (design.parts.some((p) => p.kind === "dashboard") && kind !== "navbar") return "left";
   if (kind === "navbar")
     return ["organic", "classic", "soft"].includes(look?.treatment ?? "") ? "center" : "left";
   if (centralized.has(kind)) return "center";
+  if (hasEdition(design)) {
+    // Use a consistent reading edge for dense lists. A grid of artwork or
+    // plans can balance its heading over the full set of tracks.
+    if (["schedule", "menu", "hours", "table", "faq"].includes(kind)) return "left";
+    if (["team", "gallery", "products", "cards", "pricing"].includes(kind) && part.items.length > 1)
+      return part.settings.variant === "list" ||
+        ["press", "signal", "console"].includes(look?.treatment ?? "")
+        ? "left"
+        : "center";
+  }
   if (editorial.has(kind) || analytical.has(kind) || kind === "sidebar") return "left";
   if (["signal", "console", "frame", "press"].includes(look?.treatment ?? ""))
     return index % 3 === 2 ? "right" : "left";

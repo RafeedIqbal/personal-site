@@ -14,6 +14,7 @@ export function currentMode(design: Design, part: Part) {
   if (part.settings.variant) return part.settings.variant;
   const style = design.theme.style;
   const look = direction(style);
+  if (part.kind === "hero" && part.image === "nightwave" && style === "orbital") return "split";
   if (part.kind === "hero")
     return (
       preferredCover(style, hasEdition(design)) ??

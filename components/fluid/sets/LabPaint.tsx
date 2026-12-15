@@ -1,3 +1,4 @@
+import { usePulse } from "../usePulse";
 import {
   useEffect,
   useRef,
@@ -552,11 +553,7 @@ function Reel({
   page: number;
 }) {
   const [beat, setBeat] = useState(0);
-  useEffect(() => {
-    if (!active) return;
-    const timer = setInterval(() => setBeat((n) => n + 1), 1000 / speed);
-    return () => clearInterval(timer);
-  }, [active, speed]);
+  usePulse(active, 1000 / speed, () => setBeat((n) => n + 1));
   const shown = active ? beat % frames.length : page;
   return (
     <Thumb

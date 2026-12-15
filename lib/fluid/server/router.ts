@@ -20,21 +20,17 @@ import {
 } from "./providers.ts";
 import { Store, type Metrics } from "./storage.ts";
 
-// Initial milliseconds and costs (millionths of a dollar) measured with scripts/fluid-eval.mts.
-// Live results for this task and grant progressively outweigh the initial pair of samples.
-const baseline: Record<Task, Record<"claude" | "openai", [number, number]>> = {
-  build: { claude: [8768, 1055], openai: [7169, 496] },
-  photo: { claude: [7191, 884], openai: [6687, 518] },
-  data: { claude: [5443, 733], openai: [6491, 386] },
-  edit: { claude: [3293, 501], openai: [4041, 314] },
-  restyle: { claude: [1710, 338], openai: [1168, 194] },
-};
+import { policy } from "./policy.ts";
+
 function score(provider: "openai" | "claude", task: Task, m: Metrics & { limit: number }) {
-  const [ms, cost] = baseline[task][provider];
-  const accepted = m.successes + 2;
+  // Begin with the weight of two study attempts. The live store records
+  // successful validation, not the more stringent benchmark judgments.
+  const [ms, cost, passes] = policy[task][provider];
+  const prior = (2 * passes) / 12;
+  const accepted = m.successes + prior;
   const reliability = accepted / (m.count + 2);
-  const latency = (m.time + 2 * ms) / accepted;
-  const expense = (m.cost / 1000 + 2 * cost) / accepted;
+  const latency = (m.time + prior * ms) / accepted;
+  const expense = (m.cost + prior * cost) / (1000 * accepted);
   return (latency + expense * 1.7) / reliability + (500 * m.used) / Math.max(1, m.limit - m.used);
 }
 export async function generate(
@@ -46,7 +42,7 @@ export async function generate(
 ) {
   const { prompt, design, focus } = input;
   const calls: MeasuredCall[] = input.attempts ?? [];
-  const direct = input.planned ? null : directEdit(prompt, design, focus);
+  const direct = input.planned ? null : directEdit(prompt, design, focus, input.variation);
   if (direct) return { edit: direct, provider: "direct", calls } as const;
   const task = taskFor(prompt, design);
   const prepared = prepare(prompt, design, focus, input.variation);

@@ -52,7 +52,7 @@ export function markTextEdit(design: Design, id: string) {
 type Identity = { source: Part; rows?: RowMap };
 function identify(part: Part, revision: number, previous?: Identity): Identity {
   const prior = previous?.source.kind === part.kind ? previous : undefined;
-  if (!tracksRows(part.kind)) return prior ?? { source: part };
+  if (!tracksRows(part)) return prior ?? { source: part };
   return {
     source: prior?.source ?? part,
     rows: mapRows(part.items, revision, prior?.rows, retitled.has(part)),

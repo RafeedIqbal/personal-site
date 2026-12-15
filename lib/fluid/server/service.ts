@@ -92,7 +92,7 @@ export async function serve(
       if (!design && parsed.data.design !== null) invalid();
       if (focus && focus !== "page" && !design?.parts.some((p) => p.id === focus)) invalid();
       request.signal.throwIfAborted();
-      const direct = directEdit(prompt, design, focus);
+      const direct = directEdit(prompt, design, focus, id);
       // If a visitor edits a starter prompt, ground the change in the same
       // design shown on its card. The original prompt still identifies retries.
       const base = !design && !direct ? fromExample(prompt) : null;

@@ -25,7 +25,7 @@ History and shared links store the design, including the chosen views. The promp
 3. Start writing in the guestbook. Use the phone and tablet buttons on desktop. The actual canvas changes width, so the unfinished message survives. Removing the section and using Undo can also recover a contact form or guestbook in the same editor session. A new form starts empty. Minimize the composer to interact with the page.
 4. Pick a section with the pointer or the keyboard selector. Type “Make it navy”. Try “Right-align the hero on desktop and center it on mobile” or “Use automatic alignment”.
 5. With a section selected, try **Edit text** or click a heading to rewrite it. Move the section, duplicate it or remove it. The controls protect required parts and links. You can also type “Move the gallery up”, “Change the headline to Sound check” or “Make the text bigger”.
-6. Explore **Images**. Set the placement, pick a photo and send the prompt. A second gallery has its own destination. The 120 photos and 12 illustrations ship with the site. There are no uploads or external image lookups.
+6. Explore **Images**. Set the placement, pick a photo and send the prompt. A second gallery has its own destination. The 373 photos and 14 illustrations ship with the site. There are no uploads or external image lookups.
 7. Try “Add a product grid, then add a coupon”. Put an item in the bag, reveal the code and apply it. A single coupon with a simple percentage offer can change one bag. On a cinema page a single seat selector updates its companion ticket. These are local previews.
 8. Select a change summary to jump to the section. Hold **Undo** with the pointer or Space to compare with the previous design. Releasing the button brings back your work. Use **Undo** or **Redo** to revisit up to 20 changes while editing. The keyboard shortcuts are Cmd/Ctrl + Z and Cmd/Ctrl + Shift + Z when the prompt is empty. Standard undo inside a generated form stays with that field.
 9. Try **Four on the floor** in Explore. Start a beat, tap a white or black piano key, then use the letter shortcuts while the piano has focus. Hold several keys together to play a chord.
@@ -144,14 +144,14 @@ Optional `ONLY=claude`, `ONLY=openai`, `ONLY=jev` and comma-separated `CASES=rad
 
 ## Preview deployment
 
-The existing portfolio uses Vercel. Use `FLUID_PREVIEW_VERSION=atlas` for the `fluid-atlas-preview` Worker. The previous builds use `expanded` for `fluid-expanded-preview` and no version for `fluid-preview`. Each has its own relay key. They share the existing preview-only D1 database `fluid-preview` and its usage history. No bucket, Supabase project, custom DNS route or upload service is required.
+The existing portfolio uses Vercel. Use `FLUID_PREVIEW_VERSION=canvas` for the `fluid-canvas-preview` Worker. The previous builds use `atlas` for `fluid-atlas-preview`, `expanded` for `fluid-expanded-preview` and no version for `fluid-preview`. Each has its own relay key. They share the existing preview-only D1 database `fluid-preview` and its usage history. No bucket, Supabase project, custom DNS route or upload service is required.
 
 1. Install the root dependencies and run `npm ci --prefix worker --ignore-scripts`. The service pins the `cf` CLI locally. Confirm the target account with `worker/node_modules/.bin/cf --profile fluid-preview auth whoami`. Set `CLOUDFLARE_ACCOUNT_ID` for that account and `FLUID_D1_ID` to the ID of the existing preview database.
 2. For a new or existing preview database, the canonical schema is `initSQL` in `lib/fluid/server/storage.ts`. Initialize each statement once with the CLI. The statements are idempotent. Keep deletion records across deploys. Apply the additions before changing Worker traffic. These include `usage_samples`, `open_attempts`, `edit_replies`, `by_request` and `reply_cleanup`. Verify them against `sqlite_master` before testing recovery.
 3. Make a short-lived, owner-only JSON secrets file outside the checkout containing just the four Worker secret names from the table above and their values. Use a random 32-byte relay key encoded as hex. Set `FLUID_SECRETS_FILE` to the absolute file path. Confirm the preview binding during the dry run.
 
 ```bash
-export FLUID_PREVIEW_VERSION=atlas
+export FLUID_PREVIEW_VERSION=canvas
 npm run build --prefix worker
 npm audit --prefix worker --audit-level=moderate
 (

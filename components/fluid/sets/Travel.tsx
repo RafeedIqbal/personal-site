@@ -1,10 +1,11 @@
+import { useRowFields, useRowIndex, useRowKeys, useRowSet } from "../RowState";
 import { useState } from "react";
 import { ArrowRight, ArrowRightLeft, Check, MapPin, Plane, TrainFront, Wind } from "lucide-react";
 import type { travel } from "@/lib/fluid/sets/travel";
-import { formatPrice, parsePrice } from "@/lib/fluid/price";
+import { formatPrice, ratePrice } from "@/lib/fluid/price";
 import { Picture } from "../Collections";
-import { Bar, Finder, Stepper, Switcher, limit, numeric, usePick, useSet } from "../extra/common";
-import { Choices, collection, Metric, Select, Slider, useScratch, type ViewProps } from "./common";
+import { Bar, Finder, Stepper, Switcher, limit, numeric, usePick } from "../extra/common";
+import { Choices, collection, Metric, Select, Slider, type ViewProps } from "./common";
 import { point, polar, spread, sweep } from "./geometry";
 import "./Travel.css";
 
@@ -16,7 +17,7 @@ const hrs = (n: number) => pad(Math.floor(n / 60)) + ":" + pad(n % 60);
 function Rail({ part, index }: ViewProps) {
   const [filter, set] = useState(0);
   const services = ["All", ...new Set(part.items.map((p) => p.text || "Local"))];
-  const favorites = useSet<number>();
+  const favorites = useRowSet();
   return (
     <div className={"fv-rail fv-rail-" + index + " fa-stack"}>
       <div className="fa-spread">
@@ -64,8 +65,8 @@ function Rail({ part, index }: ViewProps) {
 }
 function Metro({ part, index }: ViewProps) {
   const stations = stops(part);
-  const [start, a] = useState(0),
-    [finish, b] = useState(stations.length - 1);
+  const [start, a] = useRowIndex(0),
+    [finish, b] = useRowIndex(stations.length - 1);
   const x = Math.min(stations.length - 1, start),
     y = Math.min(stations.length - 1, finish);
   const left = Math.min(x, y),
@@ -192,7 +193,7 @@ function Flight({ part, index }: ViewProps) {
   );
 }
 function Packing({ part, index }: ViewProps) {
-  const [weights, pack] = useScratch<Record<number, number>>(part, "bag", { 0: 1, 1: 1 });
+  const [weights, pack] = useRowFields<number>(part, "bag", { 0: 1, 1: 1 });
   const [max, set] = useState(5);
   const current = sum(values(part).map((v, i) => Math.max(0, v) * (weights[i] ?? 0))) / 1000;
   return (
@@ -342,7 +343,7 @@ function Compass({ part, index }: ViewProps) {
   );
 }
 function Passport({ part, index }: ViewProps) {
-  const { values, toggle, reset } = useSet<number>();
+  const { values, toggle, reset } = useRowSet();
   const count = part.items.filter((_, i) => values.includes(i)).length;
   return (
     <div className={"fv-stamps fv-stamps-" + index + " fa-stack"}>
@@ -375,7 +376,7 @@ function Phrasebook({ part, index }: ViewProps) {
   const entries = part.items.filter((p) =>
     [p.title, p.text, p.tag].join(" ").toLowerCase().includes(q.toLowerCase()),
   );
-  const { active, step } = usePick(entries.length);
+  const { active, step } = usePick(entries.length, entries);
   return (
     <div className={"fv-words fv-words-" + index + " fa-stack"}>
       <div className="fa-flex">
@@ -407,7 +408,7 @@ function Phrasebook({ part, index }: ViewProps) {
 
 function Mileage({ part, index }: ViewProps) {
   const dist = values(part).map((v) => Math.max(0, v));
-  const [to, choose] = useState(dist.length - 1),
+  const [to, choose] = useRowIndex(dist.length - 1),
     [speed, set] = useState(64),
     [fuel, adjust] = useState(7);
   const km = sum(dist.slice(0, to + 1)),
@@ -442,7 +443,7 @@ function Mileage({ part, index }: ViewProps) {
   );
 }
 function Lodging({ part, index }: ViewProps) {
-  const [rooms, select] = useState<number | null>(null),
+  const [rooms, select] = useRowIndex(null),
     [guests, set] = useState(2),
     [days, length] = useState(3);
   const results = part.items.map((p, i) => ({ p, i })).filter(({ p }) => numeric(p.tag, 2) >= guests);
@@ -465,10 +466,13 @@ function Lodging({ part, index }: ViewProps) {
               <b>{p.title}</b>
               <span>{p.text}</span>
             </span>
-            <strong>{formatPrice(parsePrice(p.meta), days, true)}</strong>
+            <span>
+              <small>Sleeps {numeric(p.tag, 2)}</small>
+              <strong>{formatPrice(ratePrice(p.meta, "night"), days, true)}</strong>
+            </span>
           </button>
         ))}
-        {!results.length && "No room fits this party. Try fewer guests."}
+        {!results.length && <p role="status">No room sleeps {guests}. Try fewer guests.</p>}
       </div>
       <span role="status">
         {selected ? selected.p.title + " selected" : "Choose a room"} · Sample stay for {days}{" "}
@@ -479,7 +483,7 @@ function Lodging({ part, index }: ViewProps) {
 }
 function Postbox({ part, index }: ViewProps) {
   const { active, select, step } = usePick(part.items.length);
-  const [journal, write] = useScratch<Record<number, string>>(part, "journal", {});
+  const [journal, write] = useRowFields<string>(part, "journal", {});
   const p = part.items[active];
   return (
     <div className={"fv-journal fv-journal-" + index + " fa-stack"}>
@@ -792,7 +796,8 @@ function WindRose({ part, index }: ViewProps) {
   );
 }
 function Guide({ part, index }: ViewProps) {
-  const sightings = useSet<number>(),
+  const keys = useRowKeys();
+  const sightings = useRowSet(),
     { active, step } = usePick(part.items.length);
   return (
     <div className={"fv-guide fv-guide-" + index + " fa-stack"}>
@@ -805,7 +810,7 @@ function Guide({ part, index }: ViewProps) {
       <div className={index === 0 ? "fa-columns" : "fa-list"}>
         {part.items.map((p, i) =>
           index === 1 && active !== i ? null : (
-            <div key={i}>
+            <div key={keys[i]}>
               {p.image && <Picture image={p.image} />}
               <details>
                 <summary>

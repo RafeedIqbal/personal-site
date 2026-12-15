@@ -80,3 +80,25 @@ export function revealControl(event: FocusEvent<HTMLDivElement>) {
     if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: "instant" });
   });
 }
+
+const stops =
+  "button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[tabindex]:not([tabindex='-1'])";
+
+// When a key press finishes a step or removes its own button, browsers
+// often move focus to the document body. Keep the next action in reach
+// without stealing focus from a dialog or an intentional focus change.
+export function retainFocus(event: React.MouseEvent<HTMLElement>) {
+  if (event.detail || !event.currentTarget.contains(document.activeElement)) return;
+  const root = event.currentTarget;
+  const list = () =>
+    Array.from(root.querySelectorAll<HTMLElement>(stops)).filter(
+      (el) => !el.matches(":disabled, [inert] *, [aria-hidden=true] *") && el.getClientRects().length > 0,
+    );
+  const at = list().indexOf(document.activeElement as HTMLElement);
+  if (at === -1) return;
+  requestAnimationFrame(() => {
+    if (!root.isConnected || document.activeElement !== document.body) return;
+    const next = list();
+    (next[Math.min(at, next.length - 1)] ?? root).focus({ preventScroll: true });
+  });
+}

@@ -234,11 +234,22 @@
   padding: var(--space);
   background: var(--soft);
   border-inline-start: 6px double var(--field);
-  --cell: 148px;
+  --cell: 188px;
+  align-items: start;
 }
 .fv-stamps-0 .fa-columns button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-content: center;
+  justify-items: center;
+  min-width: 0;
+  inline-size: 100%;
+  text-align: center;
+  padding: 16%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   border: 5px double var(--rule);
-  border-radius: 50%;
+  border-radius: 50% / min(50%, 72px);
   aspect-ratio: 1;
   text-transform: uppercase;
   font-size: 0.94em;
@@ -253,6 +264,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.fv-stamps .fa-columns button > :is(span, b) {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 .fv-stamps-1 .fa-columns button {
   border: 6px dotted var(--field);

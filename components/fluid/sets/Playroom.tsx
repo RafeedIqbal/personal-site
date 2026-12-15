@@ -1,3 +1,4 @@
+import { useRowIndex, useRowOrder } from "../RowState";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDown,
@@ -913,8 +914,8 @@ function Mosaic({ mode, index }: ViewProps) {
 }
 function Matching({ part, mode }: ViewProps) {
   const { items } = part;
-  const [selected, set] = useState<number | null>(null);
-  const [matched, add] = useState<number[]>([]);
+  const [selected, set] = useRowIndex(null);
+  const [matched, add] = useRowOrder(part, "matched");
   const [wrong, miss] = useState(false);
   const [order, sort] = useState<number[]>([]);
   const ids = order.length === items.length ? order : sequence(items.length).reverse();

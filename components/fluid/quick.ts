@@ -7,12 +7,33 @@ import { taskScopeHint } from "@/lib/fluid/workspace";
 import { alternateLooks } from "@/lib/fluid/server/looks";
 
 export function tryLocal(prompt: string, design: Design | null, focus: string, id: string) {
-  const result = directEdit(prompt, design, focus);
+  const result = directEdit(prompt, design, focus, id);
   if (!result) return null;
   return {
     ...result,
     looks:
       !design && !demo(prompt.toLowerCase().trim()) ? alternateLooks(result.design, prompt, id) : undefined,
+    usage: { route: "direct" as const, calls: [] },
+  };
+}
+
+// Annotations add model context, but should not turn a known local
+// command into a paid request. Resolve every target before committing.
+export function trySelection(prompt: string, design: Design, ids: string[], id: string) {
+  if (!ids.length || ids.includes("page")) return null;
+  let current = design;
+  const notes = new Set<string>();
+  for (const target of ids) {
+    const result = directEdit(prompt, current, target, id);
+    if (!result || result.focus !== target) return null;
+    current = result.design;
+    if (result.note) notes.add(result.note);
+  }
+  return {
+    design: current,
+    focus: ids.length === 1 ? ids[0] : "page",
+    note: [...notes].join(" "),
+    looks: undefined,
     usage: { route: "direct" as const, calls: [] },
   };
 }

@@ -1,10 +1,17 @@
+import { metricLabel } from "@/lib/fluid/metrics";
+import { useRowFields } from "../RowState";
 import { useState } from "react";
 import { ArrowDownUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { type Props, usePick, Stepper, limit, numeric, Bar } from "./common";
 
-function Score({ part: { items } }: Props) {
-  const initial = () => items.slice(0, 2).map((r) => limit(numeric(r.meta), 0, 999));
-  const [score, set] = useState(initial);
+function Score({ part }: Props) {
+  const { items } = part;
+  const [changed, set] = useRowFields<{ source?: string; points: number }>(part, "score");
+  const score = items
+    .slice(0, 2)
+    .map((r, i) =>
+      changed[i] && changed[i].source === r.meta ? changed[i].points : limit(numeric(r.meta), 0, 999),
+    );
   return (
     <div className="fx-score fx-panel">
       {items.slice(0, 2).map((r, i) => (
@@ -13,12 +20,12 @@ function Score({ part: { items } }: Props) {
           <Stepper
             value={score[i]}
             name={r.title + " score"}
-            onValue={(v) => set((old) => old.map((n, k) => (k === i ? v : n)))}
+            onValue={(v) => set({ ...changed, [i]: { source: r.meta, points: v } })}
             max={999}
           />
         </div>
       ))}
-      <button className="fd-secondary" onClick={() => set(initial())}>
+      <button className="fd-secondary" onClick={() => set({})}>
         Reset score
       </button>
     </div>
@@ -45,6 +52,7 @@ function Calendar({
     [year, String(m + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
   const events = (day: number) => items.filter((r) => r.meta === format(day));
   const entries = events(selected);
+  const inMonth = Array.from({ length: days }, (_, i) => i + 1).filter((day) => events(day).length);
   function step(n: number) {
     move(new Date(year, m + n, 1));
     pick(1);
@@ -108,7 +116,16 @@ function Calendar({
         )}
       </div>
       <div className="fx-panel fx-stack" aria-live="polite">
-        <strong>{format(selected)}</strong>
+        <strong>
+          <time dateTime={format(selected)}>
+            {new Date(year, m, selected).toLocaleDateString("en-US", {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            })}
+          </time>
+        </strong>
         {entries.length ? (
           entries.map((r, i) => (
             <div key={i}>
@@ -119,6 +136,19 @@ function Calendar({
           ))
         ) : (
           <p>No events scheduled</p>
+        )}
+        {variant !== "agenda" && inMonth.length > 0 && (
+          <div className="fd-month-events">
+            <small>Events this month</small>
+            {inMonth.map((day) => (
+              <button type="button" key={day} aria-pressed={day === selected} onClick={() => pick(day)}>
+                <span>{String(day).padStart(2, "0")}</span>
+                {events(day)
+                  .map((r) => r.title)
+                  .join(" · ")}
+              </button>
+            ))}
+          </div>
         )}
       </div>
     </div>
@@ -258,6 +288,16 @@ function Plot({
     return [150 + Math.sin(angle) * fraction, 125 - Math.cos(angle) * fraction];
   };
   const coords = radar ? ys.map((n, i) => radial(i, limit(n))) : points;
+  // Reserve the active point first. Leave crowded neighbors as dots so
+  // any of them can still be reached using the labeled controls below.
+  const labels = new Set<number>();
+  if (variant === "labels") {
+    labels.add(active);
+    coords.forEach(([x, y], i) => {
+      if (![...labels].some((j) => Math.abs(x - coords[j][0]) < 38 && Math.abs(y - coords[j][1]) < 36))
+        labels.add(i);
+    });
+  }
   const polygon = (pairs: number[][]) => pairs.map((p) => p.join(",")).join(" ");
   const selected = items[active];
   const baseline = 218 - (194 * (0 - minY)) / (maxY - minY);
@@ -387,42 +427,49 @@ function Plot({
               <path d={"M" + points[active][0] + " 12V230"} stroke="var(--muted)" strokeDasharray="4 5" />
             </>
           )}
-          {coords.map(([x, y], i) =>
-            variant === "labels" ? (
-              <g key={i}>
-                <rect
-                  x={x - 17}
-                  y={y - 16}
-                  width="34"
-                  height="32"
-                  rx="7"
-                  fill={i === active ? "var(--ink)" : "var(--wash)"}
-                  stroke="var(--field)"
-                />
-                <text
-                  textAnchor="middle"
-                  x={x}
-                  y={y + 5}
-                  fontSize={15}
-                  fill={i === active ? "var(--paper)" : "var(--ink)"}
+          {coords
+            .map((xy, i) => ({ xy, i }))
+            .sort(
+              (a, b) =>
+                Number(labels.has(a.i)) - Number(labels.has(b.i)) ||
+                Number(a.i === active) - Number(b.i === active),
+            )
+            .map(({ xy: [x, y], i }) =>
+              labels.has(i) ? (
+                <g key={i}>
+                  <rect
+                    x={x - 17}
+                    y={y - 16}
+                    width="34"
+                    height="32"
+                    rx="7"
+                    fill={i === active ? "var(--ink)" : "var(--wash)"}
+                    stroke="var(--field)"
+                  />
+                  <text
+                    textAnchor="middle"
+                    x={x}
+                    y={y + 5}
+                    fontSize={15}
+                    fill={i === active ? "var(--paper)" : "var(--ink)"}
+                  >
+                    {i + 1}
+                  </text>
+                </g>
+              ) : (
+                <circle
+                  key={i}
+                  cx={x}
+                  cy={y}
+                  r={i === active ? 8 : 4.5}
+                  fill={i === active ? "var(--ink)" : "var(--accent)"}
+                  stroke="var(--paper)"
+                  strokeWidth="1.8"
                 >
-                  {i + 1}
-                </text>
-              </g>
-            ) : (
-              <circle
-                key={i}
-                cx={x}
-                cy={y}
-                r={i === active ? 8 : 4.5}
-                fill={i === active ? "var(--ink)" : "var(--accent)"}
-                stroke="var(--paper)"
-                strokeWidth="1.8"
-              >
-                <title>{items[i].title + " " + ys[i]}</title>
-              </circle>
-            ),
-          )}
+                  <title>{items[i].title + " " + ys[i]}</title>
+                </circle>
+              ),
+            )}
         </svg>
       </div>
       <div className={radar ? "fx-legend" : "fx-actions"}>
@@ -432,7 +479,7 @@ function Plot({
             {r.title}{" "}
             <b>
               {kind === "scatter" ? xs[i] + ", " : ""}
-              {r.meta ?? ys[i]}
+              {r.meta ? metricLabel(r.meta) : ys[i]}
             </b>
           </button>
         ))}

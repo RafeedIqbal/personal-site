@@ -1,11 +1,12 @@
+import { useRowFields, useRowIndex, useRowKeys, useRowSet } from "../RowState";
 import { useState } from "react";
 import { Check, Coffee, Gift, Heart, Package, ShoppingBag, Star, Truck } from "lucide-react";
 import type { Item } from "@/lib/fluid/design";
 import type { retail } from "@/lib/fluid/sets/retail";
-import { parsePrice, formatPrice, cartTotals } from "@/lib/fluid/price";
+import { parsePrice, ratePrice, formatPrice, cartTotals } from "@/lib/fluid/price";
 import { Picture } from "../Collections";
 import { useInteractions } from "../Interactions";
-import { Bar, limit, money, numeric, Stepper, Switcher, usePick, useSet } from "../extra/common";
+import { Bar, limit, money, numeric, Stepper, Switcher, usePick } from "../extra/common";
 import { Choices, collection, Metric, Select, Slider, useScratch, type ViewProps } from "./common";
 import "./Retail.css";
 
@@ -17,7 +18,7 @@ const units = (item: Item) => limit(numeric(item.meta), 0, 1000000);
 const tones = ["var(--accent)", "var(--ink)", "var(--field)", "var(--rule)"];
 
 function Wishlist({ part, index }: ViewProps) {
-  const { values, toggle } = useSet<number>();
+  const { values, toggle } = useRowSet();
   const [only, filter] = useState(false);
   const rows = part.items.map((item, i) => ({ item, i, liked: values.includes(i) }));
   const count = rows.filter((r) => r.liked).length;
@@ -97,7 +98,7 @@ function SizeGuide({ part, index }: ViewProps) {
   );
 }
 function Bundle({ part, index }: ViewProps) {
-  const { values, toggle, reset } = useSet<number>();
+  const { values, toggle, reset } = useRowSet();
   const saved = values.filter((i) => part.items[i]);
   const discount = saved.length >= 3 ? 20 : saved.length >= 2 ? 10 : 0;
   return (
@@ -177,7 +178,7 @@ function Shipping({ part, index }: ViewProps) {
               <button className="fa-key" key={i} aria-pressed={i === active} onClick={() => select(i)}>
                 <Truck size={18} />
                 {p.title}
-                <span>{formatPrice(parsePrice(p.meta))} / kg</span>
+                <span>{formatPrice(ratePrice(p.meta, "kg"))} / kg</span>
               </button>
             ))}
           </div>
@@ -185,10 +186,12 @@ function Shipping({ part, index }: ViewProps) {
         <Slider name="Weight" min={0.25} max={30} step={0.25} value={weight} set={set} unit=" kg" />
       </div>
       <div className="fa-panel fa-stack">
-        <Metric name={"Estimate · " + item.title}>{formatPrice(parsePrice(item.meta), weight, true)}</Metric>
+        <Metric name={"Estimate · " + item.title}>
+          {formatPrice(ratePrice(item.meta, "kg"), weight, true)}
+        </Metric>
         {index === 1 && (
           <span>
-            {weight} kg × {formatPrice(parsePrice(item.meta))}
+            {weight} kg × {formatPrice(ratePrice(item.meta, "kg"))}
           </span>
         )}
         {item.text && <p>{item.text}</p>}
@@ -327,7 +330,7 @@ function Loyalty({ part, index }: ViewProps) {
   );
 }
 function Stock({ part, index }: ViewProps) {
-  const [counts, update] = useScratch<Record<number, number>>(part, "stock", {});
+  const [counts, update] = useRowFields<number>(part, "stock", {});
   const levels = part.items.map((p, i) => counts[i] ?? Math.round(units(p)));
   const max = Math.max(...levels, 20);
   return (
@@ -360,7 +363,7 @@ function Stock({ part, index }: ViewProps) {
   );
 }
 function Returns({ part, index }: ViewProps) {
-  const { values, toggle } = useSet<number>();
+  const { values, toggle } = useRowSet();
   const [reason, set] = useState(0),
     [review, show] = useState(false);
   const reasons = ["Changed my mind", "Damaged item", "Wrong edition"];
@@ -443,7 +446,7 @@ function Rental({ part, index }: ViewProps) {
   const [days, set] = useState(3),
     [extra, add] = useState(false);
   const p = part.items[active],
-    price = parsePrice(p.meta);
+    price = ratePrice(p.meta, "day");
   return (
     <div className={"fr-hire fr-hire-" + index}>
       {p.image && <Picture image={p.image} />}
@@ -478,7 +481,7 @@ function Rental({ part, index }: ViewProps) {
   );
 }
 function Services({ part, index }: ViewProps) {
-  const { values, toggle, reset } = useSet<number>();
+  const { values, toggle, reset } = useRowSet();
   const [start, choose] = useScratch(part, "appointment", 9 * 60);
   const segments = values.filter((i) => part.items[i]).map((i) => part.items[i]);
   const mins = segments.reduce((sum, p) => sum + Math.round(units(p)), 0);
@@ -540,9 +543,12 @@ function Services({ part, index }: ViewProps) {
 }
 const week = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 function Availability({ part, index }: ViewProps) {
-  const [current, select] = useState<number | null>(null);
+  const [current, select] = useRowIndex(null);
+  const [date, choose] = useState(0);
   const [filter, set] = useState(0);
-  const room = current === null ? undefined : part.items[Math.floor(current / 7)];
+  const room = current === null ? undefined : part.items[current];
+  const keys = useRowKeys();
+  const [schedule] = useState(() => new Map(keys.map((key, i) => [key, i])));
   return (
     <div className={"fr-open fa-stack fr-open-" + index}>
       {index === 1 && (
@@ -557,15 +563,18 @@ function Availability({ part, index }: ViewProps) {
             </div>
             <div>
               {week.map((day, n) => {
-                const free = (i * 13 + n) % 4 !== 2;
+                const free = ((schedule.get(keys[i]) ?? 0) * 13 + n) % 4 !== 2;
                 if (index === 1 && ((filter === 1 && n >= 5) || (filter === 2 && n < 5))) return null;
                 return (
                   <button
                     key={n}
                     aria-label={p.title + " on " + day}
-                    aria-pressed={current === i * 7 + n}
+                    aria-pressed={current === i && date === n}
                     disabled={!free}
-                    onClick={() => select(current === i * 7 + n ? null : i * 7 + n)}
+                    onClick={() => {
+                      select(current === i && date === n ? null : i);
+                      choose(n);
+                    }}
                   >
                     {day}
                     {index === 2 && (free ? " · Open" : " · Full")}
@@ -578,8 +587,7 @@ function Availability({ part, index }: ViewProps) {
       </div>
       <div className="fa-spread">
         <span role="status">
-          {room && current !== null ? room.title + " · " + week[current % 7] : "Select an opening"} · Sample
-          week
+          {room && current !== null ? room.title + " · " + week[date] : "Select an opening"} · Sample week
         </span>
         <button className="fa-key" onClick={() => select(null)}>
           Clear
@@ -590,7 +598,7 @@ function Availability({ part, index }: ViewProps) {
 }
 function Checkout({ part, index }: ViewProps) {
   const { bag, offer } = useInteractions();
-  const [example, set] = useScratch<Record<number, number>>(part, "quantity", { 0: 1, 1: 1 });
+  const [example, set] = useRowFields<number>(part, "quantity", { 0: 1, 1: 1 });
   const [method, choose] = useScratch(part, "delivery", 0);
   const [review, show] = useState(false);
   const items = bag?.products.items ?? part.items;

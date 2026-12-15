@@ -28,7 +28,7 @@ export function readableTheme(theme: Theme) {
 }
 
 // Resolve in sRGB so the contrast check covers the actual mixed color.
-function mix(background: string, ink: string, amount: number) {
+export function mix(background: string, ink: string, amount: number) {
   const rgb = [1, 3, 5].map((offset) => {
     const a = parseInt(background.slice(offset, offset + 2), 16);
     const b = parseInt(ink.slice(offset, offset + 2), 16);

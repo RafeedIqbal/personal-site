@@ -55,6 +55,7 @@ import Canvas from "./Canvas";
 import { markTextEdit, SessionActivity, TaskFilters, type TaskOptions } from "./Interactions";
 import { taskScopeHint } from "@/lib/fluid/workspace";
 import Dialog from "./Dialog";
+import ReportEntry from "./report/ReportEntry";
 import { History, Share as ShareDialog } from "./Library";
 import {
   Conflict,
@@ -68,6 +69,14 @@ import {
   type DraftAction,
 } from "./history";
 
+const VisualEditor = dynamic(() => import("./VisualEditor"), {
+  ssr: false,
+  loading: () => (
+    <div className="fve-loading" role="status">
+      Opening visual edits…
+    </div>
+  ),
+});
 const EditCopy = dynamic(() => import("./EditCopy"), { ssr: false });
 
 type Loading = "loading" | "missing" | "offline" | "ready" | "unsupported" | "busy" | "outage";
@@ -115,14 +124,19 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   const [instance, setInstance] = useState(0);
   const [filters, setFilters] = useState<Record<string, number>>({});
   const [savedRevision, setSavedRevision] = useState(0);
-  const [modal, setModal] = useState<"history" | "share" | "unsaved" | "explore" | "usage" | "copy" | null>(
-    null,
-  );
+  const [modal, setModal] = useState<
+    "history" | "share" | "unsaved" | "explore" | "usage" | "copy" | "report" | null
+  >(null);
   const [exploreQuery, setExploreQuery] = useState("");
   const [pending, setPending] = useState<Draft | null>(null);
   const [collapsed, setCollapsed] = useState(shared);
   const [device, setDevice] = useState<Device>("auto");
   const [picking, setPicking] = useState(false);
+  const [visual, setVisual] = useState(false);
+  const [visualDraft, setVisualDraft] = useState<Design | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const stageView = useRef<((next: Design) => void) | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const [copyTarget, setCopyTarget] = useState<"title" | "text" | number>("title");
   const [picked, setPicked] = useState<string | null>(null);
   const [comparing, setComparing] = useState(false);
@@ -171,7 +185,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   const saved = !draft || savedRevision === draft.revision;
   const target = picked ?? draft?.focus ?? "";
   const selected = design?.parts.find((p) => p.id === picked);
-  const canSuggest = suggesting && !busy && !collapsed && !modal && !picking;
+  const canSuggest = !visual && suggesting && !busy && !collapsed && !modal && !picking;
   const options = canSuggest ? suggestions(text, design, target) : [];
   const showing = options.length > 0;
   const previewDesign = usePreview(
@@ -182,9 +196,9 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   );
   // Hold the exact view the visitor approved while its revision saves.
   // Dismissing autocomplete must not rewind the app for a frame.
-  const visiblePreview = (busy && applying) || previewDesign;
+  const visiblePreview = visual ? null : (busy && applying) || previewDesign;
   const previewing = !!visiblePreview;
-  const rendered = visiblePreview ?? design;
+  const rendered = visualDraft ?? visiblePreview ?? design;
   // Preview and commit use the same next counter. Dismissing the preview
   // brings back exactly the previous search and workload selection.
   const filterTarget =
@@ -295,8 +309,12 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       });
       return () => abort.abort();
     }
-    fetchSeed(id, abort.signal)
+    // An immediate unmount (including Strict Mode's effect replay)
+    // must not consume a read or discard the first response.
+    Promise.resolve()
+      .then(() => (abort.signal.aborted ? null : fetchSeed(id, abort.signal)))
       .then(async (design) => {
+        if (!design || abort.signal.aborted) return;
         await prepareCanvas(design);
         if (abort.signal.aborted) return;
         setSeed({ id, design });
@@ -324,7 +342,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     if (!el) return;
     el.style.height = "0px";
     el.style.height = el.scrollHeight + "px";
-  }, [text, collapsed, floating, load]);
+  }, [text, collapsed, floating, load, visual]);
   // Set the reserved space before paint when the text or notice changes.
   // ResizeObserver alone can otherwise run one frame after the user scrolls.
   useLayoutEffect(() => {
@@ -401,14 +419,14 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     };
   }, [collapsed, load]);
   useEffect(() => {
-    if (saved && !activity) return;
+    if (saved && !activity && !visualDraft) return;
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault();
       event.returnValue = true;
     }
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [saved, activity]);
+  }, [saved, activity, visualDraft]);
   function leaveSeed() {
     if (window.location.pathname.startsWith("/fluid/s/") || window.location.pathname === "/fluid/demo")
       window.history.replaceState(null, "", "/fluid");
@@ -435,6 +453,9 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     setPicking(false);
     setLooks([]);
     setDevice("auto");
+    setPlaying(false);
+    setVisualDraft(null);
+    setVisual(false);
     retry.current = null;
     orphaned.current = [];
     clearNotice();
@@ -560,9 +581,10 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
         setLooks([step.design.theme, ...valid]);
       }
       merge.finish();
-      setChanges(design ? changesBetween(design, step.design, step.focus) : []);
+      const changed = design ? changesBetween(design, step.design, step.focus) : [];
+      setChanges(changed);
       pendingReveal.current =
-        action === "view"
+        action === "view" || (visual && action === "section")
           ? null
           : {
               draft: next,
@@ -581,20 +603,29 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       const demo =
         launch && step.design.parts[0].kind === "workspace" && step.description === "Try the live demo";
       setReceipt(demo && usage?.route === "direct" && !usage.calls.length ? null : usage);
-      setMessage(note || (seed ? "You’re now editing your own copy." : ""));
+      const summary =
+        visual && action === "edit"
+          ? changed
+              .slice(0, 2)
+              .map((c) => c.name)
+              .join(" · ") + (changed.length > 2 ? " +" + (changed.length - 2) : "")
+          : "";
+      setMessage(note || summary || (seed ? "You’re now editing your own copy." : ""));
       // Preserve a partly typed prompt when undoing or trying out a look.
       if (action === "edit") setText("");
       setPhase("idle");
     });
   }
   async function local(step: Step, action: Exclude<DraftAction, "edit">) {
-    if ((!draft && !(seed && action === "section")) || busy || controller.current) return;
+    if ((!draft && !(seed && action === "section")) || busy || controller.current) return false;
     dismiss();
     clearNotice();
     try {
       await commit(step, { route: "direct", calls: [] }, action);
+      return true;
     } catch (e) {
       report(e);
+      return false;
     } finally {
       setPhase("idle");
     }
@@ -603,6 +634,10 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     if (!design || picking || previewing || modal) return;
     if (showing) dismiss();
     try {
+      if (visual && playing && visualDraft) {
+        stageView.current?.(viewChange(visualDraft, id, mode, option).design);
+        return;
+      }
       const step = viewChange(design, id, mode, option);
       if (busy || controller.current) {
         if (!keepSelection && design.parts.some((p) => p.id === id && p.kind === "workspace"))
@@ -683,7 +718,14 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
         "look",
       );
   }
-  async function submit(event?: FormEvent, selected?: string) {
+  async function submit(
+    event?: FormEvent,
+    selected?: string,
+    selection?: string,
+    ids?: string[],
+    command?: string,
+  ) {
+    const destination = selection ?? target;
     event?.preventDefault();
     const prompt = (selected ?? text).trim();
     if (busy || !prompt || controller.current) return;
@@ -703,7 +745,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       dismiss();
       clearNotice();
       try {
-        applyTaskAction(taskHandlers, design, target, task);
+        applyTaskAction(taskHandlers, design, destination, task);
         setText("");
       } catch (e) {
         setMessage(e instanceof FluidError ? e.message : "That task could not be changed.");
@@ -711,7 +753,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       }
       return;
     }
-    if (selected) setText(selected);
+    if (selected && !selection) setText(selected);
     setApplying(design && prompt === (options[cursor]?.text ?? text).trim() ? previewDesign : null);
     dismiss();
     setPicking(false);
@@ -730,7 +772,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
         if (latest?.revision !== savedRevision) throw new Conflict();
       }
       abort.signal.throwIfAborted();
-      const input = JSON.stringify([draft?.id ?? seed?.id, draft?.revision, target, prompt]);
+      const input = JSON.stringify([draft?.id ?? seed?.id, draft?.revision, destination, prompt]);
       if (retry.current?.input !== input)
         retry.current = { input, id: crypto.randomUUID(), recovery: randomHex(32) };
       timeout = setTimeout(() => {
@@ -740,10 +782,13 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       const engine = await loadLocal;
       abort.signal.throwIfAborted();
       const result =
-        engine?.tryLocal(prompt, design, target, retry.current.id) ??
+        (design && ids && command && command !== prompt
+          ? engine?.trySelection(command, design, ids, retry.current.id)
+          : null) ??
+        engine?.tryLocal(prompt, design, destination, retry.current.id) ??
         (await post<Edit & EditUsage & { looks?: Theme[] }>(
           "/edit",
-          { prompt, id: retry.current.id, recovery: retry.current.recovery, design, focus: target },
+          { prompt, id: retry.current.id, recovery: retry.current.recovery, design, focus: destination },
           abort.signal,
         ));
       clearTimeout(timeout);
@@ -761,8 +806,25 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
         returnToApp();
         return;
       }
+      const verified =
+        design && ids && ids.length > 1
+          ? (await import("@/lib/fluid/visual")).restrictSelection(
+              design,
+              { design: checked, focus: result.focus },
+              ids,
+            )
+          : { design: checked, focus: result.focus };
+      abort.signal.throwIfAborted();
+      if (visual && design && !changesBetween(design, verified.design, verified.focus).length) {
+        setMessage(result.note || "No visible change. Try naming the part to change.");
+        if (usage) {
+          setReceipt(usage);
+          orphaned.current.push(...usage.calls);
+        }
+        return;
+      }
       await commit(
-        { design: checked, focus: result.focus, description: prompt },
+        { design: verified.design, focus: verified.focus, description: prompt },
         combineReceipt(usage, orphaned.current),
         "edit",
         result.note,
@@ -860,10 +922,12 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       data-blank={!design}
       data-previewing={previewing}
       data-device={device}
+      data-visual={visual ? (playing ? "preview" : "edit") : undefined}
       data-picking={picking}
       ref={root}
       aria-label="Fluid website builder"
       onKeyDown={(e) => {
+        if (visual) return;
         if (!modal && !busy && !previewing && shortcut.handle(e)) return;
         if (e.key === "Escape" && picking) {
           e.preventDefault();
@@ -886,11 +950,21 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
         }
       }}
     >
+      {!visual && (
+        <ReportEntry
+          design={rendered}
+          receipts={draft?.receipts}
+          open={modal === "report"}
+          show={() => setModal("report")}
+          close={() => setModal(null)}
+        />
+      )}
       {rendered && (
         <div
           // The demo includes the board in its initial HTML. Do not allow
           // input or a native form submission until React can handle it.
-          inert={!hydrated || previewing}
+          ref={stage}
+          inert={!hydrated || previewing || (visual && !playing)}
           className="fluid-stage"
           // Mark the session during bubbling. A state change in capture can
           // rerender a controlled field before it has read the first keystroke.
@@ -900,6 +974,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
             if (picking && e.pointerType === "mouse") e.preventDefault();
           }}
           onClickCapture={(e) => {
+            if (visual) return;
             const node = (e.target as Element).closest("h1,h2,h3,p,figcaption,blockquote");
             if (!picking) {
               if (!node || node.closest("a,button,summary,form,dialog,[role=button]")) return;
@@ -925,16 +1000,56 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
                   key={instance}
                   design={rendered}
                   showMode={displayMode}
-                  suggest={collapsed || text || busy ? undefined : previewChange}
-                  selected={collapsed || showing || picking ? undefined : selected?.id}
+                  suggest={visual || collapsed || text || busy ? undefined : previewChange}
+                  selected={visual || collapsed || showing || picking ? undefined : selected?.id}
                 />
               </TaskFilters.Provider>
             </TaskActions.Provider>
           </SessionActivity.Provider>
         </div>
       )}
+      {visual && design && rendered && (
+        <VisualEditor
+          stage={stage}
+          design={rendered}
+          base={design}
+          initial={selected?.id}
+          timeline={timeline}
+          device={device}
+          setDevice={setDevice}
+          travel={travel}
+          preview={setVisualDraft}
+          stageView={stageView}
+          playing={playing}
+          play={setPlaying}
+          close={() => {
+            setVisual(false);
+            setPlaying(false);
+            setVisualDraft(null);
+            setPicked(null);
+            requestAnimationFrame(() =>
+              dock.current
+                ?.querySelector<HTMLButtonElement>(".fluid-open-visual")
+                ?.focus({ preventScroll: true }),
+            );
+          }}
+          save={(value) => local(value, "section")}
+          status={error || message ? message : !saved ? "This version has not been saved." : ""}
+          busy={busy}
+          cancel={cancel}
+          text={text}
+          write={setText}
+          ask={(prompt, focus, ids, command) => submit(undefined, prompt, focus, ids, command)}
+        />
+      )}
       {comparing && timeline.past.length > 0 && <Compare design={timeline.past.at(-1)!.design} />}
-      <div ref={dock} className="fluid-dock" data-floating={!!design} data-collapsed={collapsed}>
+      <div
+        hidden={visual}
+        ref={dock}
+        className="fluid-dock"
+        data-floating={!!design}
+        data-collapsed={collapsed}
+      >
         <Notice
           phase={phase}
           hidden={collapsed || showing || picking || !!previewDesign}
@@ -1012,6 +1127,12 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
                 design={design}
                 target={target}
                 picking={picking}
+                openVisual={() => {
+                  dismiss();
+                  clearNotice();
+                  setComparing(false);
+                  setVisual(true);
+                }}
                 togglePick={() => {
                   clearNotice();
                   setPicking(!picking);

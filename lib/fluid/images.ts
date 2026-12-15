@@ -1,3 +1,5 @@
+import { photography } from "./photography.ts";
+
 // A v1 document pins this entire manifest. Never repoint an existing key.
 export const images = {
   cove: {
@@ -924,11 +926,26 @@ export const images = {
     tags: "book,paper,writing,stationery",
     src: "/fluid/v1/notebook.jpg",
   },
+  disc: {
+    alt: "Silver compact disc with bands of iridescent light",
+    width: 1280,
+    height: 1280,
+    tags: "music,cd,disc,album,y2k,chrome,holographic",
+    src: "/fluid/v1/1280/disc.webp",
+  },
+  nightwave: {
+    alt: "Pixel art of a radio tower by a lake under a ringed planet",
+    width: 1280,
+    height: 832,
+    tags: "pixel,space,planet,radio,stars,landscape,retro,90s",
+    src: "/fluid/v1/1280/nightwave.webp",
+  },
+  ...photography,
 } as const;
 export type ImageId = keyof typeof images;
 export const assetIds = Object.keys(images) as [ImageId, ...ImageId[]];
 
 export const photoWidths = [240, 560, 1280] as const;
 export function rendition(key: ImageId, width: (typeof photoWidths)[number]) {
-  return images[key].src.replace("/v1/", "/v1/" + width + "/").replace(/\.jpg$/, ".webp");
+  return images[key].src.replace(/\/v1\/(?:1280\/)?/, "/v1/" + width + "/").replace(/\.jpg$/, ".webp");
 }

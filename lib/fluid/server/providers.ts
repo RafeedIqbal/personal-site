@@ -1,4 +1,5 @@
 import { TypeSafeClient, choice } from "@typesafe-ai/sdk";
+import { policy, type Task } from "./policy.ts";
 import { libraryStyles } from "../catalog.ts";
 import { themeCandidates } from "./brief.ts";
 import type { Style } from "../design.ts";
@@ -12,7 +13,7 @@ export { price } from "./meter.ts";
 export type Keys = { CHATGPT_API_KEY?: string; CLAUDE_API_KEY?: string; JEV_API_KEY?: string };
 export const modelIds = { openai: "gpt-6-luna", claude: "claude-haiku-5-5", jev: "jev-latest" };
 export const tokensOut = 3000;
-export type Task = "build" | "edit" | "restyle" | "data" | "photo";
+export type { Task } from "./policy.ts";
 export function taskFor(prompt: string, design: Design | null): Task {
   if (design) return /redesign|theme|aesthetic|style|vibe|mood|feel|look/i.test(prompt) ? "restyle" : "edit";
   if (/data|chart|stats|listening|dashboard/i.test(prompt)) return "data";
@@ -125,6 +126,7 @@ export async function requestModel(
     ? {
         model,
         instructions,
+        reasoning: { effort: policy[taskFor(input.prompt, input.design)].effort },
         input: message,
         max_output_tokens: tokensOut,
         store: false,

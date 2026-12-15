@@ -1,3 +1,4 @@
+import { useRowFields, useRowIndex } from "../RowState";
 import { cartTotals, couponCode, formatPrice, parsePrice } from "@/lib/fluid/price";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useInteractions } from "../Interactions";
@@ -32,7 +33,7 @@ function Quantity({ name, value, set }: { name: string; value: number; set: (n: 
 }
 function Cart({ part }: Props) {
   const { kind, items, settings, title } = part;
-  const [privateQty, update] = useState<Record<number, number>>({});
+  const [privateQty, update] = useRowFields<number>(part, "private bag");
   const [expanded, set] = useState(false);
   const { offer, bagFor } = useInteractions();
   const shared = kind === "products" ? bagFor?.(part) : undefined;
@@ -87,6 +88,7 @@ function Cart({ part }: Props) {
       >
         {matches.map(({ r, i }) => (
           <div
+            data-source-row={i}
             className={
               settings.variant === "list"
                 ? "fx-product-row fx-row fx-ruled"
@@ -106,15 +108,17 @@ function Cart({ part }: Props) {
                     <Picture image={r.image} />
                   </div>
                 )}
-                <h3>{r.title}</h3>
-                <span className="fx-price">{formatPrice(prices[i], 1, true)}</span>
+                <h3 data-edit-field="title">{r.title}</h3>
+                <span className="fx-price" data-edit-field="meta">
+                  {formatPrice(prices[i], 1, true)}
+                </span>
                 {r.text && <p>{r.text}</p>}
               </>
             ) : (
               <div className="fx-stack">
                 <div className="fx-row">
-                  <h3>{r.title}</h3>
-                  <span>{formatPrice(prices[i], 1, true)}</span>
+                  <h3 data-edit-field="title">{r.title}</h3>
+                  <span data-edit-field="meta">{formatPrice(prices[i], 1, true)}</span>
                 </div>
                 {r.text && <p>{r.text}</p>}
               </div>
@@ -232,7 +236,7 @@ function Menu({ part: { items } }: Props) {
 
 function Booking({ part: { items, settings } }: Props) {
   const [day, setDay] = useState(""),
-    [slot, set] = useState(-1),
+    [slot, set] = useRowIndex(-1),
     [confirm, preview] = useState(false);
   const today = new Date();
   const dates = Array.from({ length: 7 }, (_, i) =>

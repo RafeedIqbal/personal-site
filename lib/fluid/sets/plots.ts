@@ -41,7 +41,7 @@ export const plots = {
     "plots",
     "histogram",
     "frequency chart|distribution plot",
-    "Change bin count for an observed distribution. Numeric observations in meta.",
+    "Histogram. Set bins=1–20, unit if known. Supply raw numbers in meta per row, never pre-binned counts.",
     "threshold",
     ["bins", "skyline", "dots"],
     true,

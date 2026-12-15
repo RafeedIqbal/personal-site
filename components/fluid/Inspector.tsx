@@ -1,4 +1,4 @@
-import { Monitor, MousePointer2, Redo2, Smartphone, Tablet, X } from "lucide-react";
+import { PanelsRightBottom, Monitor, MousePointer2, Redo2, Smartphone, Tablet, X } from "lucide-react";
 import { Undo } from "./Compare";
 import type { Design, Theme } from "@/lib/fluid/design";
 import { faces } from "./theme";
@@ -19,6 +19,7 @@ type Props = {
   target: string;
   pick: (id: string) => void;
   picking: boolean;
+  openVisual: () => void;
   togglePick: () => void;
   device: Device;
   setDevice: (device: Device) => void;
@@ -33,6 +34,7 @@ export default function Inspector({
   design,
   target,
   pick,
+  openVisual,
   picking,
   togglePick,
   device,
@@ -58,6 +60,19 @@ export default function Inspector({
   return (
     <div className="fluid-inspector" role="group" aria-label="Design controls">
       <div className="fluid-controls">
+        {!picking && (
+          <button
+            type="button"
+            className="fluid-open-visual"
+            aria-label="Visual edits"
+            title="Visual edits"
+            disabled={busy}
+            onClick={openVisual}
+          >
+            <PanelsRightBottom size={16} />
+            <span>Visual edits</span>
+          </button>
+        )}
         <button
           type="button"
           aria-label="Pick a section"

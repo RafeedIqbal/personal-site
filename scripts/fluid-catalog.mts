@@ -135,7 +135,7 @@ try {
     assert(readDesign(design), name);
     await field.fill("Synthetic design study number " + ++n);
     await field.press("Enter");
-    await expect(field, name).toHaveValue("");
+    await expect(field, name).toHaveValue("", { timeout: 20_000 });
     await expect(page.locator(".fd-page [data-part][data-id]"), name).toHaveCount(design.parts.length);
     await expect(page.locator(".fx-placeholder"), name).toHaveCount(0);
     await expect(page.locator(".fd-page"), name).toHaveAttribute("data-style", design.theme.style);

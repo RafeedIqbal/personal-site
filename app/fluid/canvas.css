@@ -833,14 +833,12 @@
   max-width: 950px;
 }
 .fd-faq details,
-.fd-list li,
 .fd-timeline li,
 .fd-playlist button,
 .fd-table :is(td, th) {
   border-bottom: 1px solid var(--rule);
 }
 .fd-faq details:first-child,
-.fd-list,
 .fd-timeline,
 .fd-playlist button:first-of-type {
   border-top: 1px solid var(--rule);
@@ -877,19 +875,12 @@
   background: var(--accent);
   color: var(--on-accent);
 }
-.fd-list li,
 .fd-timeline li {
   display: grid;
   grid-template-columns: 1fr 2fr 1fr;
   align-items: center;
   gap: 16px;
   padding: 23px 0;
-}
-.fd-list li strong {
-  font-size: clamp(20px, 3.1cqw, 48px);
-}
-.fd-list li > span:last-child {
-  text-align: right;
 }
 .fd-timeline li {
   grid-template-columns: 1fr 3fr;
@@ -1307,17 +1298,6 @@
   text-transform: uppercase;
   font-size: clamp(42px, var(--local-size, 8.8cqw), 148px);
 }
-.fd-page[data-style="poster"] .fd-list {
-  border-width: 2px 0 0;
-  border-color: var(--ink);
-}
-.fd-page[data-style="poster"] .fd-list li {
-  border-color: var(--ink);
-  font-size: 1.2em;
-}
-.fd-page[data-style="poster"] .fd-list strong {
-  font-size: clamp(22px, 4cqw, 66px);
-}
 .fd-page[data-style="xerox"] .fd-hero h1 {
   text-transform: uppercase;
   transform: rotate(-2deg);
@@ -1472,15 +1452,6 @@
   }
   .fd-collection[data-layout="masonry"] {
     column-count: var(--phone-cols);
-  }
-  .fd-list li {
-    grid-template-columns: 1fr 2fr;
-    gap: 8px;
-  }
-  .fd-list li > span:last-child {
-    grid-column: 2;
-    text-align: left;
-    font-size: 0.85em;
   }
   .fd-panel {
     flex-direction: column;

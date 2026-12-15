@@ -1,3 +1,4 @@
+import { useRowFields } from "../RowState";
 import { useEffect, useId, useState, type CSSProperties } from "react";
 import { ArrowDownLeft, Pause, Play, RotateCcw, Undo2 } from "lucide-react";
 import { images } from "@/lib/fluid/images";
@@ -421,7 +422,7 @@ function Anaglyph({ part, index }: ViewProps) {
 function Letterpress({ part, index }: ViewProps) {
   const word = glyphs(part.title);
   const [pair, choose] = useState(1);
-  const [spaces, set] = useScratch<Record<number, number>>(part, "tracking", { 1: -9 });
+  const [spaces, set] = useRowFields<number>(part, "tracking", { 1: -9 });
   const [original, compare] = useState(false);
   const at = word.length === 1 ? 0 : Math.min(word.length - 1, pair);
   return (

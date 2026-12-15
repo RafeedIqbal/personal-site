@@ -1,3 +1,4 @@
+import { useRowFields, useRowIndex, useRowOrder, useRowSet } from "../RowState";
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 import {
   ArrowRight,
@@ -24,12 +25,12 @@ import { labelFor } from "@/lib/fluid/suggestions";
 import { useInteractions } from "../Interactions";
 import Dialog from "../Dialog";
 import { Picture } from "../Collections";
-import { Bar, Finder, limit, numeric, usePick, useSet } from "../extra/common";
+import { Bar, Finder, limit, numeric, usePick } from "../extra/common";
 import { Choices, collection, Slider, useScratch, type ViewProps } from "./common";
 import "./Interface.css";
 
 function Crumbs({ part, index }: ViewProps) {
-  const [current, set] = useState(part.items.length - 1);
+  const [current, set] = useRowIndex(part.items.length - 1);
   const depth = Math.min(current, part.items.length - 1);
   return (
     <div className="fa-stack">
@@ -416,13 +417,23 @@ function Splitter({ part, index }: ViewProps) {
           </div>
         ))}
       </div>
+      {items.some((row) => row.text) && (
+        <div className="fa-columns">
+          {items.map((row, i) => (
+            <div key={i}>
+              <strong>{row.title}</strong>
+              {row.text && <p>{row.text}</p>}
+            </div>
+          ))}
+        </div>
+      )}
       <Slider name="First pane" value={ratio} min={24} max={76} set={set} unit="%" />
     </div>
   );
 }
 function Tree({ part, index }: ViewProps) {
   const [folder, open] = useState(""),
-    [current, choose] = useState(0);
+    [current, choose] = useRowIndex(0);
   const groups = [...new Set(part.items.map((p) => p.tag || "Studio"))];
   const active = groups.includes(folder) ? folder : groups[0];
   const item = part.items[current] ?? part.items[0];
@@ -474,7 +485,7 @@ function Tree({ part, index }: ViewProps) {
   );
 }
 function Transfer({ part, index }: ViewProps) {
-  const set = useSet<number>();
+  const set = useRowSet();
   const [q, search] = useState("");
   return (
     <div className="fa-stack">
@@ -633,8 +644,8 @@ function RangeField({ part, index }: ViewProps) {
 }
 
 function ProgressForm({ part, index }: ViewProps) {
-  const [answers, answer] = useScratch<string[]>(part, "answers", []);
-  const [step, go] = useScratch(part, "step", 0);
+  const [answers, answer] = useRowFields<string>(part, "answers");
+  const [step, go] = useRowIndex(0);
   const n = part.items.length;
   const at = Math.min(step, n);
   const item = part.items[at];
@@ -675,9 +686,7 @@ function ProgressForm({ part, index }: ViewProps) {
               value={answers[at] || ""}
               maxLength={160}
               onChange={(e) => {
-                const next = answers.slice();
-                next[at] = e.currentTarget.value;
-                answer(next);
+                answer({ ...answers, [at]: e.currentTarget.value });
               }}
               placeholder="Your answer"
             />
@@ -708,7 +717,7 @@ function ProgressForm({ part, index }: ViewProps) {
             <button
               className="fa-key"
               onClick={() => {
-                answer([]);
+                answer({});
                 go(0);
               }}
             >
@@ -722,7 +731,7 @@ function ProgressForm({ part, index }: ViewProps) {
 }
 
 function Preferences({ part, index }: ViewProps) {
-  const [enabled, set] = useScratch<number[]>(part, "prefs", [0]);
+  const [enabled, set] = useRowOrder(part, "prefs", [0]);
   const count = part.items.filter((_, i) => enabled.includes(i)).length;
   const all = count === part.items.length;
   return (
@@ -777,8 +786,8 @@ function Preferences({ part, index }: ViewProps) {
 }
 
 function AlertCenter({ part, index }: ViewProps) {
-  const read = useSet<number>(),
-    dismissed = useSet<number>();
+  const read = useRowSet(),
+    dismissed = useRowSet();
   const [filter, set] = useState(0);
   const visible = part.items
     .map((p, i) => ({ p, i }))

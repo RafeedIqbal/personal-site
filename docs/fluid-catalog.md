@@ -65,7 +65,7 @@ Task searches and selections on a workload chart stay local. Previewing **Show o
 | Additional variants | 601 | 900 views less one baseline view for each of the 299 components |
 | Themes | 200 | 66 established designs and 134 new directions with working examples |
 | Hero layouts | 75 | 24 established compositions and 51 new layouts |
-| Images | 132 | 120 local photographs and 12 local illustrations. See the [asset manifest](fluid-assets.md) |
+| Images | 387 | 373 local photographs and 14 local illustrations. See the [asset manifest](fluid-assets.md) |
 
 The counts exclude differences in text, palette, photo, screen width, alignment and density. A changing number or a button's active state does not add a variant. A calendar and a task board are two views of a single workspace. The workload chart is an optional feature of that workspace. It contributes no additional component or variant to these totals.
 

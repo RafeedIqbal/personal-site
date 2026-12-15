@@ -1,7 +1,9 @@
+import { metricSeries } from "@/lib/fluid/metrics";
+import { useRowIndex } from "./RowState";
 import { useEffect, useRef, type ChangeEvent, useState, type CSSProperties, type FormEvent } from "react";
 import { ArrowUpRight, Check, Megaphone, Pause, Play, Plus, X } from "lucide-react";
 import type { Part } from "@/lib/fluid/design";
-import { parsePrice, formatPrice } from "@/lib/fluid/price";
+import { planPrice } from "@/lib/fluid/price";
 import { Choices, Picture } from "./Collections";
 import { useScratch, useInteractions } from "./Interactions";
 import { rowKeys } from "@/lib/fluid/rowKeys";
@@ -173,7 +175,7 @@ export function Tasks({ part }: Props) {
 }
 
 export function Poll({ part }: Props) {
-  const [voted, setVoted] = useState<number | null>(null);
+  const [voted, setVoted] = useRowIndex(null);
   return (
     <div className="fd-poll">
       <p className="fd-muted">One vote, in this tab only.</p>
@@ -195,29 +197,31 @@ export function Poll({ part }: Props) {
 
 export function Plans({ part }: Props) {
   const term = part.settings.variant;
+  const oneTime = part.items.every((item) =>
+    /(?:\/|per\s+)\s*(?:visits?|tickets?|people|persons?|class|session|entry|day)\b/i.test(item.meta ?? ""),
+  );
   const [billing, change] = useState<{ source?: string; annual: boolean }>();
   const annual = billing && billing.source === term ? billing.annual : term === "annual";
-  const [selected, setSelected] = useState(-1);
+  const [selected, setSelected] = useRowIndex(-1);
   return (
     <>
-      <Choices
-        label="Billing period"
-        labels={["Monthly", "Annually"]}
-        active={annual ? "Annually" : "Monthly"}
-        select={(value) => change({ source: term, annual: value === "Annually" })}
-      />
-      <div className="fd-plans" data-annual={annual}>
+      {!oneTime && (
+        <Choices
+          label="Billing period"
+          labels={["Monthly", "Annually"]}
+          active={annual ? "Annually" : "Monthly"}
+          select={(value) => change({ source: term, annual: value === "Annually" })}
+        />
+      )}
+      <div className="fd-plans" data-annual={!oneTime && annual}>
         {part.items.map((row, i) => {
-          const price = parsePrice(row.meta);
           return (
-            <div key={i}>
-              <h3>{row.title}</h3>
-              <strong>
-                {price
-                  ? formatPrice(price, annual ? 12 : 1) + (annual ? " / year" : " / month")
-                  : row.meta || "—"}
+            <div key={i} data-source-row={i}>
+              <h3 data-edit-field="title">{row.title}</h3>
+              <strong data-edit-field="meta">
+                {oneTime ? row.meta || "Ask for details" : planPrice(row.meta, annual)}
               </strong>
-              <p>{row.text}</p>
+              <p data-edit-field="text">{row.text}</p>
               <button
                 className="fd-button"
                 aria-pressed={selected === i}
@@ -237,59 +241,14 @@ export function Plans({ part }: Props) {
 }
 
 const ranges = ["7 days", "30 days", "12 months"];
-const samples = [
-  [42, 63, 51, 84, 59, 72, 93],
-  [
-    35, 52, 93, 30, 57, 67, 45, 86, 79, 53, 61, 76, 58, 94, 50, 33, 75, 56, 63, 54, 72, 45, 90, 68, 33, 76,
-    60, 83, 82, 96,
-  ],
-  [33, 55, 62, 47, 80, 58, 86, 72, 53, 76, 88, 92],
-];
-// Round cumulative counts, so individual points still add up to the displayed total.
-function series(item: Part["items"][number], metric: number, range: number) {
-  const source = item.meta || String((metric + 2) * 238);
-  const percent = source.includes("%");
-  const number = source.replaceAll(",", "").match(/\d+(\.\d+)?/)?.[0];
-  const value = number ? Number(number) : (metric + 2) * 238;
-  const precision = percent || number?.includes(".") ? 10 : 1;
-  const scale = percent ? [1, 0.95, 1.05] : [1, 4.13, 51.7];
-  const total = Math.round(
-    Math.min(percent ? 100 : Number.MAX_SAFE_INTEGER, value * scale[range]) * precision,
-  );
-  const weights = samples[range].map((n, i) => Math.round(n * (1 - ((i * metric) % 5) * 0.09)));
-  const sum = weights.reduce((a, b) => a + b, 0);
-  let accumulated = 0;
-  const units = weights.map((weight, i) => {
-    if (percent) {
-      // Pair points around the period average. The last odd point uses the average.
-      const spread = Math.min(total, 1000 - total) * 0.2;
-      const offset =
-        i === weights.length - 1 && i % 2 === 0
-          ? 0
-          : Math.round((weights[i - (i % 2)] / 100) * spread) * (i % 2 === 0 ? -1 : 1);
-      return total + offset;
-    }
-    const previous = Math.round((total * accumulated) / sum);
-    accumulated += weight;
-    return Math.round((total * accumulated) / sum) - previous;
-  });
-  const max = percent ? 1000 : Math.max(1, ...units) / 0.92;
-  const display = (n: number) => {
-    const formatted = (n / precision).toLocaleString("en-US", { maximumFractionDigits: 1 });
-    return number ? source.replace(/\d[\d,.]*/, formatted) : formatted;
-  };
-  return {
-    title: item.title,
-    value: display(total),
-    points: units.map((n) => ({ height: (n / max) * 100, text: display(n) })),
-  };
-}
 export function Dashboard({ part }: Props) {
   const [range, setRange] = useState(0);
-  const [metric, setMetric] = useState(0);
-  const metrics = part.items.map((item, i) => series(item, i, range));
+  const [metric, setMetric] = useRowIndex(0);
+  const metrics = part.items.map((item, i) => metricSeries(item, i, range));
+  const [point, setPoint] = useState<{ range: number; index: number }>();
   const current = metrics[metric] ?? metrics[0];
   const { points } = current;
+  const cursor = point?.range === range ? Math.min(point.index, points.length - 1) : points.length - 1;
   const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const label = (i: number) =>
     range === 0
@@ -300,7 +259,9 @@ export function Dashboard({ part }: Props) {
   return (
     <div className="fd-dashboard">
       <div className="fd-tools">
-        <span className="fd-sample">Sample data · Last {ranges[range]}</span>
+        <span className="fd-sample">
+          Illustrative {current.mode} · {ranges[range]}
+        </span>
         <Choices
           labels={ranges}
           label="Time range"
@@ -319,44 +280,77 @@ export function Dashboard({ part }: Props) {
           </button>
         ))}
       </div>
-      <div className="fd-chart">
-        <h3>{current.title}</h3>
-        <figure aria-label={current.title + " for " + ranges[range]}>
-          <div className="fd-bars" data-line={part.settings.variant === "line"}>
-            {part.settings.variant === "line" && (
-              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                <polyline
-                  stroke="var(--accent)"
-                  vectorEffect="non-scaling-stroke"
-                  strokeWidth="3"
-                  fill="none"
-                  points={points
-                    .map((y, i) => ((i + 0.5) * 100) / points.length + "," + (100 - y.height))
-                    .join(" ")}
-                />
-              </svg>
-            )}
-            {points.map((n, i) => {
-              const display = n.text;
-              return (
-                <div key={i} title={label(i) + " · " + display}>
-                  <span style={{ height: n.height + "%" }} />
-                  <small>{points.length > 12 ? (i % 5 === 0 ? i + 1 : "") : label(i)}</small>
-                  <span className="sr-only">
-                    {label(i)} {display}
-                  </span>
-                </div>
-              );
-            })}
+      {points.length ? (
+        <div className="fd-chart">
+          <div className="fd-chart-key">
+            <h3>{current.title}</h3>
+            <span aria-hidden="true">
+              {label(cursor)} <strong>{points[cursor].text}</strong>
+            </span>
           </div>
-        </figure>
-      </div>
+          <figure aria-label={current.title + " for " + ranges[range]}>
+            <div
+              className="fd-bars"
+              data-line={part.settings.variant === "line"}
+              onPointerMove={(event) => {
+                if (event.pointerType !== "mouse") return;
+                const rect = event.currentTarget.getBoundingClientRect();
+                const index = Math.max(
+                  0,
+                  Math.min(
+                    points.length - 1,
+                    Math.floor((points.length * (event.clientX - rect.left)) / rect.width),
+                  ),
+                );
+                if (index !== cursor) setPoint({ range, index });
+              }}
+            >
+              <input
+                type="range"
+                min={0}
+                max={points.length - 1}
+                value={cursor}
+                aria-label={"Inspect " + current.title}
+                aria-valuetext={label(cursor) + ", " + points[cursor].text}
+                onChange={(e) => setPoint({ range, index: e.currentTarget.valueAsNumber })}
+              />
+              {part.settings.variant === "line" && (
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <polyline
+                    stroke="var(--accent)"
+                    vectorEffect="non-scaling-stroke"
+                    strokeWidth="3"
+                    fill="none"
+                    points={points
+                      .map((y, i) => ((i + 0.5) * 100) / points.length + "," + (100 - y.height))
+                      .join(" ")}
+                  />
+                </svg>
+              )}
+              {points.map((n, i) => {
+                const display = n.text;
+                return (
+                  <div key={i} data-cursor={cursor === i || undefined} title={label(i) + " · " + display}>
+                    <span style={{ height: n.height + "%" }} />
+                    <small>{points.length > 12 ? (i % 5 === 0 ? i + 1 : "") : label(i)}</small>
+                    <span className="sr-only">
+                      {label(i)} {display}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </figure>
+        </div>
+      ) : (
+        <p role="status">Use a numeric value for {current.title} to see its chart.</p>
+      )}
     </div>
   );
 }
 
 export function Playlist({ part }: Props) {
-  const [active, setActive] = useState(-1);
+  const [active, setActive] = useRowIndex(-1);
   const [error, setError] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   useEffect(

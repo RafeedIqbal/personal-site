@@ -17,8 +17,10 @@ export const catalog = {
   faq: "Collapsible questions and answers.",
   guestbook: "Sign a local message wall.",
   form: "Contact, subscribe or booking form with a local preview only.",
-  pricing: "Compare plans, switch billing and select a plan locally. Meta is monthly price.",
-  schedule: "Select an event day (tag) and see times (meta), acts (title) and notes (text).",
+  pricing:
+    "Compare plans, switch billing and select a plan locally. Meta is monthly price or annual price with /year.",
+  schedule:
+    "List upcoming events. Day and time (meta), name (title), place and notes (text), optional category (tag).",
   dashboard: "Sample range selector and interactive chart. Supply 3 metric items with numeric meta.",
   table: "Searchable, sortable rows. Title, tag, meta and text.",
   playlist: "Playable original synth loops. Tracks use title, tag, image.",

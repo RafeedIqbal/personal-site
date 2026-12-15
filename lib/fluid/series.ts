@@ -18,17 +18,25 @@ export function quartiles(values: number[]) {
 }
 
 export function bins(values: number[], count: number) {
-  if (!values.length) return [];
-  const { low, high } = extent(values);
-  const size = low === high ? 1 : Math.max(1, Math.floor(count));
+  const finite = values.filter(Number.isFinite);
+  if (!finite.length) return [];
+  const { low, high } = extent(finite);
+  const size = low === high || !Number.isFinite(count) ? 1 : Math.min(512, Math.max(1, Math.floor(count)));
   const width = (high - low) / size;
   // The upper edge is exclusive except in the last bin.
+  // Stabilise decimal edges (e.g. 0.1 + 0.2) before comparison. For
+  // tightly spaced numbers, preserve the original machine precision.
+  const edge = (i: number) => {
+    const x = low + width * i;
+    const tidy = Number(x.toPrecision(14));
+    return Math.abs(tidy - x) < width * 1e-8 ? tidy : x;
+  };
   const ranges = Array.from({ length: size }, (_, i) => ({
-    from: low + width * i,
-    to: i === size - 1 ? high : low + width * (i + 1),
+    from: i === 0 ? low : edge(i),
+    to: i === size - 1 ? high : edge(i + 1),
     count: 0,
   }));
-  for (const v of values) {
+  for (const v of finite) {
     const bin = ranges.find((r) => v < r.to) ?? ranges.at(-1)!;
     bin.count++;
   }

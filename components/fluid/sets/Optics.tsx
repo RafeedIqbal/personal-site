@@ -1,10 +1,11 @@
+import { useRowOrder, useRowSet } from "../RowState";
 import { useId, useState, type CSSProperties, type PointerEvent } from "react";
 import { Check, Expand, Plus, RotateCcw, X } from "lucide-react";
 import type { optics } from "@/lib/fluid/sets/optics";
 import { images, type ImageId } from "@/lib/fluid/images";
 import { Picture } from "../Collections";
 import Dialog from "../Dialog";
-import { limit, Switcher, usePick, useSet } from "../extra/common";
+import { limit, Switcher, usePick } from "../extra/common";
 import { Choices, collection, shuffle, Slider, swap, useScratch, type ViewProps } from "./common";
 import "./Optics.css";
 
@@ -171,7 +172,7 @@ function Panorama({ part, index }: ViewProps) {
   );
 }
 function LightTable({ part, index }: ViewProps) {
-  const chosen = useSet<number>();
+  const chosen = useRowSet();
   const { active, select, step } = usePick(part.items.length);
   const [open, show] = useState(false);
   const item = part.items[active];
@@ -360,7 +361,7 @@ function Flipbook({ part, index }: ViewProps) {
 }
 
 function Exhibit({ part, index }: ViewProps) {
-  const [order, orderBy] = useScratch<number[]>(part, "hanging", []);
+  const [order, orderBy] = useRowOrder(part, "hanging", []);
   const [target, pick] = useState<number | null>(null);
   const slots = [
     ...order.filter((i) => part.items[i]),
@@ -451,7 +452,7 @@ function Cropper({ part, index }: ViewProps) {
   );
 }
 function Booth({ part, index }: ViewProps) {
-  const [strip, arrange] = useScratch(
+  const [strip, arrange] = useRowOrder(
     part,
     "strip",
     part.items.slice(0, 3).map((_, i) => i),

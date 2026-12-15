@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
-import type { Font, Part, Theme } from "@/lib/fluid/design";
-import { palette, visible, surfaceColors } from "@/lib/fluid/colors";
+import { hasEdition } from "@/lib/fluid/directions";
+import type { Design, Font, Part, Theme } from "@/lib/fluid/design";
+import { contrast, mix, palette, readableTheme, visible, surfaceColors } from "@/lib/fluid/colors";
 export { visible } from "@/lib/fluid/colors";
 
 export const faces: Record<Font, string> = {
@@ -50,6 +51,8 @@ export function tokens(theme: Theme, part?: Part): Variables {
   const scale: Partial<Record<Font, number>> = { hand: 1.2, pixel: 1.19, bitmap: 1.03 };
   return {
     ...surfaceColors(bg, fg, primary),
+    "--heading-ink":
+      !s?.ink && theme.headingColor && contrast(bg, theme.headingColor) >= 4.5 ? theme.headingColor : fg,
     "--heading-scale": scale[s?.font ?? theme.heading ?? heading] ?? 1,
     "--copy-scale": scale[s?.font ?? theme.body ?? body] ?? 1,
     "--paper": bg,
@@ -78,3 +81,72 @@ export function tokens(theme: Theme, part?: Part): Variables {
   };
 }
 export const pattern = (theme: Theme) => theme.pattern ?? palette(theme)[5];
+
+// Derive section colours at paint time. An explicit section style, a
+// palette remix or a return to an older design always takes precedence.
+export function sectionSurface(design: Design, part: Part): Part | undefined {
+  const { theme, parts } = design;
+  const { settings } = part;
+  if (
+    !hasEdition(design) ||
+    settings.background ||
+    settings.accent ||
+    settings.ink ||
+    !parts.some((p) => p.kind === "hero") ||
+    parts.length < 3
+  )
+    return;
+  const { background, ink } = readableTheme(theme);
+  const primary = theme.accent ?? palette(theme)[2];
+  const index = parts.indexOf(part);
+  if (part.kind === "footer") {
+    const last = parts[index - 1];
+    if (!last || last.kind === "footer") return;
+    const band = sectionSurface(design, last);
+    if (!band?.settings.background || contrast(background, band.settings.background) < 2.5) return;
+    const { background: paint, ink: lettering, accent } = band.settings;
+    return { ...part, settings: { ...settings, background: paint, ink: lettering, accent } };
+  }
+  const afterHero = parts[index - 1]?.kind === "hero";
+  const closing = ["faq", "form", "reviews", "testimonials", "guestbook", "quote", "pricing"];
+  const anchor =
+    parts.find((p) => closing.includes(p.kind)) ??
+    parts.find((p) => ["poll", "playlist", "schedule", "team", "hours", "calendar"].includes(p.kind));
+  const deep =
+    (parts.length >= 4 && part === anchor) ||
+    (["faq", "form", "reviews", "testimonials", "guestbook", "quote", "pricing"].includes(part.kind) &&
+      !["faq", "form", "reviews", "testimonials", "guestbook", "quote", "pricing"].includes(
+        parts[index - 1]?.kind,
+      ));
+  const light =
+    [
+      "schedule",
+      "hours",
+      "menu",
+      "team",
+      "gallery",
+      "calendar",
+      "poll",
+      "products",
+      "playlist",
+      "stats",
+      "table",
+      "cards",
+      "timeline",
+    ].includes(part.kind) &&
+    (afterHero || index % 2 === 0);
+  if (!deep && !light) return;
+  const inverse = deep && !["orbital", "vapor", "y2k", "arcade"].includes(theme.style);
+  const base = contrast(background, "#ffffff") < contrast(background, "#000000") ? "#ffffff" : "#000000";
+  const bright = contrast(background, base) < 1.15;
+  const paint = inverse
+    ? ink
+    : bright
+      ? mix(background, primary, deep ? 16 : 7)
+      : mix(background, base, deep ? 25 : 12);
+  // Keep text readable on midtones. The primary must also work as a
+  // chart stroke or border against this surface.
+  const lettering = inverse ? background : visible(paint, ink);
+  const accent = contrast(paint, primary) >= 3 ? primary : lettering;
+  return { ...part, settings: { ...settings, background: paint, ink: lettering, accent } };
+}

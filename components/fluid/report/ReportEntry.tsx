@@ -1,0 +1,75 @@
+import dynamic from "next/dynamic";
+import { BookOpen, Waves } from "lucide-react";
+import { displayTheme } from "@/lib/fluid/directions";
+import type { Design, Theme } from "@/lib/fluid/design";
+import type { Receipt } from "@/lib/fluid/usage";
+import { tokens, pattern } from "../theme";
+import Dialog from "../Dialog";
+
+const Report = dynamic(() => import("./Report"), {
+  ssr: false,
+  loading: () => (
+    <p role="status" className="fr-loading">
+      Opening the report…
+    </p>
+  ),
+});
+
+const paper: Theme = {
+  style: "studio",
+  background: "#f8f9f8",
+  ink: "#1b2421",
+  accent: "#05694f",
+  radius: 16,
+  heading: "grotesk",
+  body: "sans",
+};
+
+export default function ReportEntry({
+  design,
+  receipts,
+  open,
+  show,
+  close,
+}: {
+  design: Design | null;
+  receipts?: (Receipt | null)[];
+  open: boolean;
+  show: () => void;
+  close: () => void;
+}) {
+  const theme = design ? displayTheme(design) : paper;
+  return (
+    <div
+      className="fr-entry"
+      data-created={!!design}
+      data-task-app={design?.parts.length === 1 && design.parts[0].kind === "workspace"}
+      data-style={theme.style}
+      data-pattern={pattern(theme)}
+      style={tokens(theme)}
+    >
+      {design && (
+        <span className="fr-brand">
+          <Waves size={16} aria-hidden />
+          Fluid
+        </span>
+      )}
+      <button
+        type="button"
+        className="fr-open"
+        title="How it works"
+        aria-label="How it works"
+        aria-haspopup="dialog"
+        onClick={show}
+      >
+        <BookOpen size={16} aria-hidden />
+        How it works
+      </button>
+      {open && (
+        <Dialog name="How Fluid works" className="fr-dialog" onClose={close}>
+          <Report design={design} receipts={receipts} />
+        </Dialog>
+      )}
+    </div>
+  );
+}

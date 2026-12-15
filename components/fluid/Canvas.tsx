@@ -1,4 +1,5 @@
 "use client";
+import { useRowKeys, RowScope } from "./RowState";
 
 import {
   createContext,
@@ -16,6 +17,8 @@ import {
   type ComponentRegistry,
   type ComponentRenderProps,
 } from "@json-render/react";
+import SectionBoundary from "./SectionBoundary";
+import EraArt from "./EraArt";
 import Signature from "./Signature";
 import { Market } from "./Market";
 import { useReadingPosition } from "./useReadingPosition";
@@ -23,7 +26,7 @@ import { LiveGuide } from "./LiveGuide";
 import { CompositionHero } from "./Composition";
 import { isComposition } from "@/lib/fluid/compositions";
 import { currentMode } from "@/lib/fluid/modes";
-import { palette } from "@/lib/fluid/colors";
+import { contrast, palette, readableTheme } from "@/lib/fluid/colors";
 import type { Spec } from "@json-render/core";
 import {
   ArrowUp,
@@ -56,11 +59,11 @@ import { isExtra, transactionNotice } from "@/lib/fluid/elements";
 import Extra from "./extra/Extra";
 import Interactions, { type ShowMode } from "./Interactions";
 import { kinds, type Design, type Part } from "@/lib/fluid/design";
-import { pattern, tokens } from "./theme";
+import { pattern, sectionSurface, tokens } from "./theme";
 import { Collection, DataTable, Panels, Picture } from "./Collections";
 import { Calculator, Countdown, Dashboard, LocalForm, Plans, Playlist, Poll, Tasks, Ticker } from "./Widgets";
 import Dialog from "./Dialog";
-import { revealControl, useTitleFit } from "./fit";
+import { retainFocus, revealControl, useTitleFit } from "./fit";
 
 const Selection = createContext<string | undefined>(undefined);
 const Comparing = createContext(false);
@@ -92,6 +95,7 @@ function Link({
   return (
     <a
       href={"#fd-" + id}
+      data-edit-label={id === "top" ? undefined : id}
       aria-current={current ? "location" : undefined}
       className={className}
       onClick={(event) => {
@@ -279,31 +283,90 @@ function Navigation({ part }: { part: Part }) {
   );
 }
 
+const actions: Partial<Record<Part["kind"], string>> = {
+  pricing: "Compare plans",
+  menu: "See the menu",
+  products: "Shop the collection",
+  gallery: "Explore the gallery",
+  calendar: "Explore events",
+  hours: "Plan a visit",
+  team: "Meet the team",
+  playlist: "Start listening",
+  schedule: "View schedule",
+  faq: "Read the FAQ",
+  poll: "Cast a vote",
+  form: "Get in touch",
+  reservation: "Pick a time",
+  guestbook: "Sign the guestbook",
+  article: "Read the story",
+  lookbook: "Open lookbook",
+  tasks: "See tasks",
+};
+function shortcut(part: Part) {
+  const text = part.label || part.title;
+  if (!/^[ -~‘’“”–—·…]+$/.test(text)) return text;
+  if (
+    part.label &&
+    !/^(?:schedule|team|hours|calendar|gallery|menu|faq|products|pricing|playlist|poll|events)$/i.test(text)
+  )
+    return text;
+  if (
+    part.kind === "schedule" &&
+    /\b(?:runs|rides|classes|gigs|screenings|shows|events|hikes|sessions|concerts|tours|workshops)\b/i.test(
+      text,
+    )
+  )
+    return (
+      "See " +
+      text
+        .match(
+          /\b(?:runs|rides|classes|gigs|screenings|shows|events|hikes|sessions|concerts|tours|workshops)\b/i,
+        )![0]
+        .toLowerCase()
+    );
+  return actions[part.kind] ?? text;
+}
+
 function Hero({ part }: { part: Part }) {
   const design = usePage();
   const style = design.theme.style;
   const heading = useTitleFit(part, design.theme);
   const art = part.image ?? (style === "orbital" ? "saturn" : null);
   const variant = currentMode(design, part);
+  const framed =
+    hasEdition(design) &&
+    (style === "orbital" || style === "y2k") &&
+    ["split", "circle", "reverse"].includes(variant);
   const destinationsHere = destinations(design);
   const wall = destinationsHere.find((item) => item.kind === "guestbook");
   const links = destinationsHere.slice(0, 2);
   if (style === "orbital" && wall && !links.includes(wall)) links[1] = wall;
+  const kicker =
+    part.label &&
+    part.label !== part.title &&
+    !/^(?:home|hero|header|start|intro|welcome|top|cover|overview)$/i.test(part.label);
   const titleNode = (
-    <h1 ref={heading}>
-      <Mark part={part} />
-      {part.title}
-    </h1>
+    <>
+      {kicker && (
+        <span className="fd-kicker" data-edit-field="label">
+          {part.label}
+        </span>
+      )}
+      <h1 ref={heading} data-edit-field="title">
+        <Mark part={part} />
+        {part.title}
+      </h1>
+    </>
   );
   const caption = (
     <>
-      {part.text && <p>{part.text}</p>}
+      {part.text && <p data-edit-field="text">{part.text}</p>}
       {links.length > 0 && (
         <div className="fd-shortcuts">
           {links.map((item, i) => (
             <Link key={item.id} className={i === 0 ? "fd-button" : "fd-secondary"} id={item.id}>
-              {item.label || item.title}
-              {style !== "orbital" && <ArrowUpRight aria-hidden size={17} />}
+              {hasEdition(design) ? shortcut(item) : item.label || item.title}
+              {style !== "orbital" && <ArrowDown aria-hidden size={17} />}
             </Link>
           ))}
         </div>
@@ -323,12 +386,17 @@ function Hero({ part }: { part: Part }) {
     );
   }
   return (
-    <div className="fd-hero" data-layout={variant} data-art={!!art}>
+    <div className="fd-hero" data-era={framed ? style : undefined} data-layout={variant} data-art={!!art}>
       <div className="fd-hero-copy">
         {titleNode}
         {caption}
       </div>
-      {art && <Picture image={art} priority className={art === "saturn" ? "fd-planet" : ""} />}
+      {art &&
+        (framed ? (
+          <EraArt image={art} jewel={style === "y2k"} />
+        ) : (
+          <Picture image={art} priority className={art === "saturn" ? "fd-planet" : ""} />
+        ))}
     </div>
   );
 }
@@ -370,6 +438,7 @@ function Action({ part }: { part: Part }) {
 
 function Content({ part, primary }: { part: Part; primary: boolean }) {
   const page = usePage();
+  const keys = useRowKeys();
   if (isExtra(part.kind))
     return (
       <Extra
@@ -442,7 +511,7 @@ function Content({ part, primary }: { part: Part; primary: boolean }) {
       return (
         <div className="fd-faq">
           {part.items.map((item, i) => (
-            <details key={i} name={"questions-" + part.id}>
+            <details key={keys[i]} name={"questions-" + part.id}>
               <summary>
                 {item.title}
                 <Plus size={20} />
@@ -487,7 +556,18 @@ function Content({ part, primary }: { part: Part; primary: boolean }) {
     case "footer":
       return (
         <div className="fd-foot">
-          <p>{part.text || part.title}</p>
+          <p>
+            {part.settings.variant === "links" &&
+              hasEdition(page) &&
+              ((part.text || part.title) === page.name ||
+                !(part.text || part.title).toLowerCase().includes(page.name.toLowerCase())) && (
+                <strong>{page.name}</strong>
+              )}
+            {(part.settings.variant !== "links" ||
+              !hasEdition(page) ||
+              (part.text || part.title) !== page.name) &&
+              (part.text || part.title)}
+          </p>
           {part.settings.variant === "links" && <JumpList part={part} />}
           <Link id="top">
             Back to top <ArrowUp size={16} />
@@ -521,6 +601,7 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
     "marqueeart",
     "byline",
   ].includes(part.kind);
+  const surface = sectionSurface(design, part);
   const Tag = separator ? "div" : part.kind === "footer" ? "footer" : "section";
   const isFirst =
     !design.parts.some((p) => p.kind === "hero") &&
@@ -533,7 +614,17 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
     part.text === transactionNotice;
   return (
     <Tag
-      style={tokens(design.theme, part)}
+      style={tokens(design.theme, surface ?? part)}
+      data-surface={surface ? "band" : undefined}
+      data-heading-ink={!!design.theme.headingColor || undefined}
+      data-low-key={
+        (part.kind === "playlist" &&
+          contrast(
+            (surface ?? part).settings.background ?? readableTheme(design.theme).background,
+            "#ffffff",
+          ) >= 5) ||
+        undefined
+      }
       id={comparing ? undefined : "fd-" + part.id}
       data-id={part.id}
       data-picked={selected === part.id || undefined}
@@ -558,13 +649,14 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
       data-constrained={!!part.settings.width}
       tabIndex={separator ? undefined : -1}
       className="fd-section"
+      onClickCapture={retainFocus}
       role={separator ? "separator" : undefined}
       aria-label={separator ? undefined : part.title}
     >
       <div className="fd-inner">
         {title && (
           <div className={ownTitle ? "sr-only" : "fd-intro"}>
-            <Heading>
+            <Heading data-edit-field="title">
               <Mark part={part} />
               {part.title}
             </Heading>
@@ -577,9 +669,21 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
           </div>
         )}
         {design.parts.length === 1 && <LiveGuide part={part} />}
-        <Content part={part} primary={isFirst} />
+        <RowScope part={part}>
+          <Content part={part} primary={isFirst} />
+        </RowScope>
       </div>
     </Tag>
+  );
+}
+
+function SafeSection(props: ComponentRenderProps<{ id: string }>) {
+  const part = usePage().parts.find((p) => p.id === props.element.props.id);
+  if (!part) return null;
+  return (
+    <SectionBoundary part={part}>
+      <Section {...props} />
+    </SectionBoundary>
   );
 }
 
@@ -608,11 +712,41 @@ function compile(design: Design): Spec {
     elements[id] = { type: kind + "@" + version, props: { id } };
   return { root: "root", elements };
 }
+// A dashboard followed by analytical widgets reads like an application.
+// Keep DOM order and stable children when the grid collapses or is edited.
+function Body({ children }: ComponentRenderProps) {
+  const design = usePage();
+  const content = design.parts.filter((p) => !["navbar", "sidebar", "ticker", "footer"].includes(p.kind));
+  const panel = (p: Part) =>
+    [
+      "table",
+      "trend",
+      "stats",
+      "tasks",
+      "budget",
+      "notes",
+      "sparks",
+      "metrics",
+      "progress",
+      "ranking",
+      "donut",
+      "histogram",
+      "radar",
+      "heatmap",
+    ].includes(p.kind) && !p.settings.width;
+  const dashboard = hasEdition(design) && content[0]?.kind === "dashboard" && content.length > 1;
+  const split = dashboard && content.length === 3 && content.slice(1).every(panel);
+  return (
+    <div className="fd-content" data-insights={dashboard ? (split ? "split" : "single") : undefined}>
+      {children}
+    </div>
+  );
+}
 const registry: ComponentRegistry = {
   Root: ({ children }) => <>{children}</>,
   Frame,
-  Body: ({ children }) => <div className="fd-content">{children}</div>,
-  ...Object.fromEntries(kinds.map((kind) => [kind + "@1", Section])),
+  Body,
+  ...Object.fromEntries(kinds.map((kind) => [kind + "@1", SafeSection])),
 };
 
 function Canvas({

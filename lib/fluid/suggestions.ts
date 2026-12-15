@@ -1,5 +1,6 @@
 import { modesFor, currentMode, canShow, modeLabel } from "./modes.ts";
 import { assetIds, images, type ImageId } from "./images.ts";
+import { subjectImages } from "./subjects.ts";
 import { imagePlaces } from "./pictures.ts";
 import { heroLayouts, direction, exampleCommand, originalPalettes, styleNames } from "./directions.ts";
 import { kinds, single, styles, type Design, type Kind } from "./design.ts";
@@ -159,6 +160,7 @@ export function suggestions(value: string, design: Design | null, focus = ""): S
     if (canAlign("auto")) commands.push("Use automatic alignment");
     if (mobileOverride || theme.mobilealign !== "center") commands.push("Center the page on mobile");
     if (canAlign("right")) commands.push("Align the page right");
+    commands.push("Remix the colors");
     if (resetColors || theme.style !== "night") commands.push("Switch to dark mode");
     if (resetColors || theme.style !== "studio") commands.push("Switch to light mode");
     if (theme.heading !== "serif") commands.push("Use a serif for headings");
@@ -372,10 +374,13 @@ export function suggestions(value: string, design: Design | null, focus = ""): S
       ? places.find((p) => p.id === "hero")
       : (places.find((p) => p.id === focus) ?? places[0]);
     if (place) {
-      const matches = assetIds.filter(
+      const related = subjectImages(request);
+      const matches = [...new Set([...related, ...assetIds])].filter(
         (key) =>
           key !== place.part?.image &&
-          (key.startsWith(request) || images[key].tags.split(",").some((t) => t.startsWith(request))),
+          (related.includes(key) ||
+            key.startsWith(request) ||
+            images[key].tags.split(",").some((t) => t.startsWith(request))),
       );
       for (const key of matches.sort((a, b) => Number(b === request) - Number(a === request)).slice(0, 7)) {
         add({ text: place.prompt(key), type: "image", image: key }, key === request ? 96 : 76);

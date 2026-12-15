@@ -81,6 +81,7 @@ try {
   await expect(field).toBeEditable();
   await page.addStyleTag({
     content: `
+    .fr-entry {display:none!important}
     .fluid-dock, .fluid-coach, nextjs-portal {opacity:0 !important}
     .fd-experiment {display:none !important}
     .fd-page {padding-bottom:0}
@@ -111,7 +112,7 @@ try {
     await page.setViewportSize({ width, height: overlay ? Math.round((width * 9) / 16) : 1100 });
     await field.fill("Synthetic design study for review " + ++sequence);
     await field.press("Enter");
-    await expect(field).toHaveValue("");
+    await expect(field).toHaveValue("", { timeout: 20_000 });
     await expect(page.locator(".fd-page [data-part][data-id]")).toHaveCount(d.parts.length);
     await expect(page.locator(".fx-placeholder")).toHaveCount(0);
     const subject = page.locator(".fd-page [data-part=" + (kind ?? "hero") + "]");

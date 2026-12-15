@@ -1,6 +1,17 @@
 type Row = { title: string; rowId?: string };
-export const tracksRows = (kind: string) => kind === "workspace" || kind === "products" || kind === "tasks";
-export const sourceId = (item: Row, index: number) => item.rowId ?? "r" + (index + 1);
+// All row-based sections participate, including those added by new catalogs.
+export const tracksRows = (part: { items: readonly Row[] }) => part.items.length > 0;
+// A legacy editor can insert an unkeyed item in front of row r1.
+// Reserve every explicit identifier before assigning positional fallbacks.
+export function sourceIds(items: readonly Row[]) {
+  const assigned = new Set(items.map((item) => item.rowId));
+  let next = 1;
+  return items.map((item) => {
+    if (item.rowId) return item.rowId;
+    while (assigned.has("r" + next)) next++;
+    return "r" + next++;
+  });
+}
 
 // Private values belong to the same source row through sorting, insertion
 // and view changes. Occurrence separates repeated labels. Escape punctuation
@@ -28,7 +39,7 @@ export function mapRows(
   sameOrder = false,
 ): RowMap {
   const labels = rowKeys(items);
-  const sources = items.map(sourceId);
+  const sources = sourceIds(items);
   if (previous && labels.length === previous.labels.length) {
     if (labels.every((name, i) => name === previous.labels[i] && sources[i] === previous.sources[i]))
       return previous;
@@ -71,11 +82,9 @@ export function linkRows(previous: Row[], next: Row[], sources?: string, rename 
   ) {
     indices[indices.indexOf(-1)] = previous.findIndex((_, i) => !used.includes(i));
   }
+  const ids = sourceIds(previous);
   for (const [i, index] of indices.entries()) {
-    next[i].rowId =
-      index < 0
-        ? "r" + crypto.randomUUID().replaceAll("-", "").slice(0, 16)
-        : sourceId(previous[index], index);
+    next[i].rowId = index < 0 ? "r" + crypto.randomUUID().replaceAll("-", "").slice(0, 16) : ids[index];
   }
   return true;
 }

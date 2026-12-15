@@ -1,3 +1,4 @@
+import { distributionRequest, setDistribution } from "./distribution.ts";
 import { workspaceScope } from "./workspace.ts";
 import { adapt, demo } from "./adapt.ts";
 import { modeLabel } from "./modes.ts";
@@ -14,12 +15,14 @@ import {
   type Style,
 } from "./design.ts";
 import { starterStyle } from "./alignment.ts";
-import { fromExample } from "./showcase.ts";
+import { fromExample, showcase } from "./showcase.ts";
+import { freshColors, remixColors } from "./colorways.ts";
 import { compositionIds } from "./compositions.ts";
 import { hasEdition, preferredCover, direction, styleNames, heroLayouts, patterns } from "./directions.ts";
 import { applyPalette, palettes, nextPalette } from "./palettes.ts";
 import { aliases } from "./aliases.ts";
 import { editSection } from "./sections.ts";
+import { subjectImages } from "./subjects.ts";
 import { imagePlaces, imageLabel } from "./pictures.ts";
 import { assetIds, images, type ImageId } from "./images.ts";
 
@@ -284,13 +287,47 @@ export function configure(part: Part, s: string) {
 
 // Only parse edits whose meaning we can establish. Leave creative copy, combined
 // briefs and new subjects to the structured model, including initial site creation.
-export function directEdit(input: string, prior: Design | null, focus = ""): Edit | null {
+export function directEdit(input: string, prior: Design | null, focus = "", variation = ""): Edit | null {
+  // Exact style-only requests can render locally. Extra details, such as a
+  // subject, sections, title or palette, still belong to the planner.
+  const clean = input
+    .trim()
+    .toLowerCase()
+    .replace(/[‘’]/g, "'")
+    .replace(/[.!?]+$/, "");
+  if (!prior) {
+    const brief = clean
+      .replace(/^(?:please )?(?:build|create|make|design|give|show|use|try)(?: me)? /, "")
+      .replace(/^(?:an? |the )/, "");
+    const era =
+      /^('?(?:19)?90'?s|nineties|geocities|web 1\.0|y2k|early 2000s)(?:[- ]esque)?(?:[- ](?:themed|style|inspired|aesthetic))?(?: (?:web ?site|site|home ?page|page))?$/.exec(
+        brief,
+      );
+    const style = era
+      ? /y2k|2000/.test(era[1])
+        ? "y2k"
+        : "orbital"
+      : namedStyles.get(/^(.+?) (?:theme|style|aesthetic)$/.exec(brief)?.[1] ?? "");
+    if (style) {
+      const page = showcase(style);
+      if (variation) Object.assign(page.theme, freshColors(style, variation));
+      return validateEdit(page, "page");
+    }
+  } else if (/^remix (?:the |these |my )?(?:colors|palette)$/.test(clean)) {
+    return validateEdit({ ...prior, theme: remixColors(prior.theme) }, "page", undefined, prior);
+  }
   const starter = !prior && fromExample(input.trim());
   if (starter) {
     if (!starter.change) return validateEdit(starter.design, "page");
     const changed = directEdit(starter.change, starter.design, "page");
     return changed && { ...changed, focus: "page" };
   }
+  if (
+    /\b(?:histogram|frequency chart|distribution plot|bins?)\b/i.test(input) &&
+    !/\bthen\b/i.test(input) &&
+    distributionRequest(input).data
+  )
+    return directStep(input, prior, focus);
   // A sequence is atomic. If any step needs the planner send it the whole brief,
   // without a partial local edit. Leave quoted copy and names intact.
   if (!/["“”]|\b(?:rename|name|title|call)\b/i.test(input)) {
@@ -311,7 +348,19 @@ export function directEdit(input: string, prior: Design | null, focus = ""): Edi
       return result;
     }
   }
-  return directStep(input, prior, focus);
+  const changed = directStep(input, prior, focus);
+  if (
+    variation &&
+    prior &&
+    changed &&
+    changed.design.theme.style !== prior.theme.style &&
+    !changed.design.theme.background &&
+    !changed.design.theme.accent &&
+    !/^use the .+ theme$/.test(clean) &&
+    !clean.match(namedColor)
+  )
+    Object.assign(changed.design.theme, freshColors(changed.design.theme.style, variation));
+  return changed;
 }
 
 function directStep(input: string, prior: Design | null, focus: string): Edit | null {
@@ -366,6 +415,35 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
     return validateEdit(design, id, note, prior);
   };
   if (!s) throw new FluidError("Describe a website or an edit first.");
+  if (prior) {
+    // A literal title edit is unambiguous even when the quoted text names
+    // another component or a color. Keep the surrounding design intact.
+    const copy =
+      /^(?:set|update|change|rewrite|make|replace)\s+(?:the\s+)?(?:(?:page|hero|main)\s+)?(headline|heading|title|subtitle|subheading|subhead|description|tagline)(?:\s+(?:of|on|in)\s+(?:the\s+)?hero)?(?:\s+(?:text|copy))?\s+(?:(?:to|with|say|read)\s+)?["“]([^"”]+)["”]$/i.exec(
+        raw,
+      );
+    if (copy) {
+      const part =
+        (/\bhero\b/i.test(raw.split(/["“]/)[0]) ? undefined : target(design, focus)) ?? pick(design, "hero");
+      if (!part) return null;
+      if (/^(?:headline|heading|title)$/i.test(copy[1])) part.title = copy[2].trim();
+      else part.text = copy[2].trim();
+      return done(part.id);
+    }
+  }
+  const namedHistogram = /\b(?:histogram|frequency chart|distribution plot)\b/.test(s);
+  if (namedHistogram || (prior && /\bbins?\b/.test(s))) {
+    const spec = distributionRequest(raw);
+    if (spec.simple && (spec.data || spec.title || spec.count !== undefined)) {
+      const adding = /^(?:add|insert|create|draw|plot)\b/.test(s);
+      const current = !adding && prior ? pick(design, "histogram", focus) : undefined;
+      if (!current && !namedHistogram) return null;
+      if (!prior) design.theme.style = starterStyle("histogram");
+      const part = current ?? insert(design, "histogram");
+      setDistribution(part, spec);
+      return done(part.id, undefined, true);
+    }
+  }
   if (!prior && demo(s)) {
     design.theme = {
       style: "cloud",
@@ -995,6 +1073,12 @@ export function assetFor(subject: string): ImageId | undefined {
   const query = subject.toLowerCase();
   const words = new Set(query.split(/[^a-z]+/));
   const exact = assetIds.find((key) => words.has(key) && !["form", "stack"].includes(key));
+  const subjects = subjectImages(query);
+  if (
+    subjects.length &&
+    (!exact || (!subjects.includes(exact) && ["ride", "cream", "club", "bar"].includes(exact)))
+  )
+    return subjects[0];
   if (exact) return exact;
   const hints: [RegExp, ImageId][] = [
     [/\bpupp(y|ies)\b|corgi/, "puppy"],

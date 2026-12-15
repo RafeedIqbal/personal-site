@@ -1,3 +1,5 @@
+import { useRowFields, useRowIndex, useRowKeys, useRowOrder, useRowSet } from "../RowState";
+import { usePulse } from "../usePulse";
 import { useEffect, useState } from "react";
 import {
   ArrowUp,
@@ -14,7 +16,7 @@ import {
 import type { stories } from "@/lib/fluid/sets/stories";
 import type { Item } from "@/lib/fluid/design";
 import { Picture } from "../Collections";
-import { Bar, CopyText, Finder, Switcher, limit, usePick, useSet } from "../extra/common";
+import { Bar, CopyText, Finder, Switcher, limit, usePick } from "../extra/common";
 import { Choices, collection, duration, Metric, Slider, useScratch, type ViewProps } from "./common";
 import "./Stories.css";
 
@@ -22,7 +24,8 @@ const words = (text: string) => text.trim().split(/\s+/).filter(Boolean);
 const pageNo = (n: number) => String(n + 1).padStart(2, "0");
 function Reader({ part, index }: ViewProps) {
   const { active, select, step } = usePick(part.items.length);
-  const [mark, set] = useScratch<number | null>(part, "bookmark", null);
+  const [saved, setMark] = useRowOrder(part, "bookmark");
+  const mark = saved[0] ?? null;
   const [size, adjust] = useState(19);
   return (
     <div className={"fs-reader fs-reader-" + index + " fa-stack"}>
@@ -31,7 +34,7 @@ function Reader({ part, index }: ViewProps) {
         <button
           className="fa-key"
           aria-pressed={mark === active}
-          onClick={() => set(mark === active ? null : active)}
+          onClick={() => setMark(mark === active ? [] : [active])}
         >
           <Bookmark size={16} />
           Mark place
@@ -86,7 +89,7 @@ function Footnotes({ part, index }: ViewProps) {
   );
 }
 function Quotes({ part, index }: ViewProps) {
-  const favorites = useSet<number>();
+  const favorites = useRowSet();
   const { active, select, step } = usePick(part.items.length);
   const [filter, choose] = useState(0);
   const visible = part.items
@@ -147,8 +150,9 @@ function Quotes({ part, index }: ViewProps) {
   );
 }
 function Bookmarks({ part, index }: ViewProps) {
-  const [order, set] = useScratch<number[]>(part, "shelf", []);
-  const read = useSet<number>();
+  const keys = useRowKeys();
+  const [order, set] = useRowOrder(part, "shelf", []);
+  const read = useRowSet();
   const [filter, choose] = useState(0);
   const rows = [
     ...order.filter((i) => part.items[i]),
@@ -161,7 +165,7 @@ function Bookmarks({ part, index }: ViewProps) {
         {rows.map((i, n) => {
           const p = part.items[i];
           return (
-            <div key={i}>
+            <div key={keys[i]}>
               {p.image && <Picture image={p.image} />}
               <details>
                 <summary>{p.title}</summary>
@@ -201,11 +205,7 @@ function Pace({ part, index }: ViewProps) {
     [play, toggle] = useState(false);
   const pos = Math.min(all.length, at);
   const running = play && pos < all.length;
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => seek((v) => v + 1), 60000 / wpm);
-    return () => clearInterval(id);
-  }, [wpm, running]);
+  usePulse(running, 60000 / wpm, () => seek((v) => v + 1));
   return (
     <div className={"fs-pace fs-pace-" + index}>
       <div className="fa-stack">
@@ -286,7 +286,7 @@ function Citations({ part, index }: ViewProps) {
 }
 function Redact({ part, index }: ViewProps) {
   const { active, step } = usePick(part.items.length);
-  const [cuts, set] = useScratch<Record<number, number[]>>(part, "cuts", {});
+  const [cuts, set] = useRowFields<number[]>(part, "cuts", {});
   const text = words(part.items[active].title);
   const hidden = cuts[active] ?? [2, 5, 6, 10];
   const output = text.filter((_, i) => !hidden.includes(i)).join(" ");
@@ -320,7 +320,7 @@ function Redact({ part, index }: ViewProps) {
   );
 }
 function Corrections({ part, index }: ViewProps) {
-  const approved = useSet<number>();
+  const approved = useRowSet();
   const [review, toggle] = useState(false);
   return (
     <div className={"fs-proof fs-proof-" + index + " fa-stack"}>
@@ -360,7 +360,9 @@ function Interview({ part, index }: ViewProps) {
   const names = [...new Set(part.items.map((p) => p.tag || "Guest"))];
   const [filter, set] = useState(0);
   const { active, step } = usePick(part.items.length);
-  const changed = useSet<number>();
+  const changed = useRowSet();
+  const keys = useRowKeys();
+  const [initial] = useState(keys);
   return (
     <div className={"fs-talk fs-talk-" + index + " fa-stack"}>
       {index === 2 ? (
@@ -376,7 +378,9 @@ function Interview({ part, index }: ViewProps) {
               : filter && names[filter - 1] && (p.tag || "Guest") !== names[filter - 1]
           )
             return null;
-          const expanded = (index !== 0 || i === 0) !== changed.values.includes(i);
+          const expanded =
+            (index === 2 || (index === 1 ? initial.includes(keys[i]) : keys[i] === initial[0])) !==
+            changed.values.includes(i);
           return (
             <div key={i}>
               <button className="fs-question" aria-expanded={expanded} onClick={() => changed.toggle(i)}>
@@ -400,7 +404,7 @@ function Interview({ part, index }: ViewProps) {
 function Dispatch({ part, index }: ViewProps) {
   const groups = [...new Set(part.items.map((p) => p.tag || "Latest"))];
   const [group, choose] = useState(0);
-  const [lead, place] = useState(0);
+  const [lead, place] = useRowIndex(0);
   const filtered = part.items
     .map((p, i) => ({ p, i }))
     .filter(({ p }) => !group || !groups[group - 1] || groups[group - 1] === (p.tag || "Latest"));
@@ -431,7 +435,7 @@ function Dispatch({ part, index }: ViewProps) {
   );
 }
 function Serial({ part, index }: ViewProps) {
-  const [path, set] = useScratch<number[]>(part, "path", [0]);
+  const [path, set] = useRowOrder(part, "path", [0]);
   const choices = path.filter((n) => !!part.items[n]);
   const active = choices.at(-1) ?? 0;
   const options = [2 * active + 1, 2 * active + 2].filter((n) => !!part.items[n]);
@@ -606,8 +610,8 @@ function Transcript({ part, index }: ViewProps) {
   );
 }
 function Margin({ part, index }: ViewProps) {
-  const [marked, write] = useScratch<Record<number, string>>(part, "notes", {});
-  const [current, select] = useState<number | null>(null);
+  const [marked, write] = useRowFields<string>(part, "notes", {});
+  const [current, select] = useRowIndex(null);
   const [only, filter] = useState(false);
   const count = part.items.filter((_, i) => i in marked).length;
   return (
