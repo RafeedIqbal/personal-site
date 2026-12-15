@@ -79,6 +79,23 @@ test("the study retries failed loads and a saved design lends the report its col
     "href",
     "/fluid/benchmarks/providers.json",
   );
+  await dialog.getByText("What did all the Fluid experiments cost?").click();
+  const costs = dialog.getByRole("region", { name: "Experiment costs" });
+  await expect(costs.getByRole("row")).toHaveCount(7);
+  await expect(costs.locator("tfoot")).toContainText("368/376");
+  await expect(costs.locator("tfoot")).toContainText("$0.229253");
+  await expect(costs.getByRole("link", { name: "Wording tests" })).toHaveAttribute(
+    "href",
+    "/fluid/benchmarks/wording.json",
+  );
+  await dialog.getByText("Which instructions are worth caching?").click();
+  const table = dialog.getByRole("region", { name: "Cache comparison" });
+  await expect(table.getByRole("row")).toHaveCount(5);
+  await expect(dialog.getByRole("link", { name: /Download all 52 cache trials/ })).toHaveAttribute(
+    "href",
+    "/fluid/benchmarks/cache.json",
+  );
+  await fits(page);
   await dialog.locator(".fr-receipt summary").click();
   await expect(dialog.locator(".fr-receipt")).toContainText("$0");
   const result = await new AxeBuilder({ page }).include(".fr-dialog").analyze();
@@ -157,6 +174,19 @@ test("compare original captures, navigate revisions, and keep the separate table
   await page.keyboard.press("Escape");
   await expect(zoom).toHaveCount(0);
   await expect(expand).toBeFocused();
+  const demo = dialog.getByRole("button", { name: "Compare with the later demo" });
+  await demo.click();
+  await expect(shot).toHaveAttribute("src", /club-3\.jpg/);
+  await expect(zoom).toContainText("Untimed");
+  await page.keyboard.press("ArrowLeft");
+  await expect(shot).toHaveAttribute("src", /fluid-3\.jpg/);
+  await expect(zoom).toContainText("822 ms");
+  await zoom.getByRole("button", { name: "Later demo" }).click();
+  await zoom.getByRole("button", { name: "Build", exact: true }).click();
+  await expect(shot).toHaveAttribute("src", /club-1\.jpg/);
+  await expect(zoom).toContainText("Untimed");
+  await page.keyboard.press("Escape");
+  await expect(demo).toBeFocused();
   await page.setViewportSize({ width: 360, height: 667 });
   await dialog.getByLabel("Compare Fluid with").selectOption("replit");
   await dialog.getByRole("button", { name: "Build", exact: true }).click();
@@ -236,4 +266,216 @@ test("the newer club example preserves a bookmark and open FAQ during both compa
   await expect(headline).toHaveText("Ride together");
   await expect(heroMark).toHaveAttribute("aria-pressed", "false");
   await expect(bars).toHaveCount(0);
+});
+
+test("the wording study exposes every synthetic prompt, latency and receipt without making an API call", async ({
+  page,
+}) => {
+  const calls: string[] = [];
+  await page.route("**/api/fluid/**", (route) => {
+    calls.push(route.request().url());
+    return route.abort();
+  });
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/fluid/demo/club");
+  await opener(page).click();
+  const dialog = report(page);
+  await dialog.getByRole("tab", { name: "Comparisons" }).click();
+  const study = dialog.getByRole("region", { name: "Wording study" });
+  await study.locator("summary").click();
+  const bars = study.getByRole("radio");
+  await expect(bars).toHaveCount(20);
+  await expect(bars.first()).toBeChecked();
+  await expect(study.locator(".fr-record")).toContainText("Browser only");
+  await bars.first().focus();
+  await bars.first().press("ArrowRight");
+  await expect(bars.nth(1)).toBeChecked();
+  await bars.nth(1).press("ArrowRight");
+  await expect(study.locator(".fr-record")).toContainText("gpt-6-luna");
+  await expect(study.locator(".fr-record")).toContainText("All wheels welcome");
+  for (const [name, time, cost] of [
+    ["Original set", "4.46 s", "$0.009513"],
+    ["Same set, retested", "52 ms", "$0.002319"],
+    ["Fresh prompts", "3.49 s", "$0.006184"],
+  ]) {
+    await study.getByRole("button", { name }).click();
+    await expect(study.locator("dl")).toContainText(time);
+    await expect(study.locator("dl")).toContainText(cost);
+    await bars.last().click();
+    await expect(study.locator(".fr-record")).toContainText("Histogram 10");
+    await fits(page);
+  }
+  await expect(study.getByRole("link", { name: /Download prompts/ })).toHaveAttribute(
+    "href",
+    "/fluid/benchmarks/wording.json",
+  );
+  const results = await new AxeBuilder({ page }).include(".fr-wording").analyze();
+  expect(results.violations.map((v) => v.id)).toEqual([]);
+  await page.setViewportSize({ width: 1220, height: 824 });
+  await fits(page);
+  await page.keyboard.press("Escape");
+  await expect(opener(page)).toBeFocused();
+  expect(calls).toEqual([]);
+});
+
+test("switching color modes preserves the club's typography, layout, and saved ride", async ({ page }) => {
+  await page.goto("/fluid/demo/club");
+  const input = page.locator(".fluid-composer textarea");
+  const canvas = page.locator(".fluid-stage:not([inert]) .fd-page");
+  const mark = page.getByRole("button", { name: "Bookmark Park Loop" });
+  await mark.click();
+  const read = () =>
+    canvas.evaluate((el) => {
+      const theme = getComputedStyle(el);
+      const title = getComputedStyle(el.querySelector(".fd-hero h1")!);
+      return {
+        style: el.getAttribute("data-style"),
+        paper: theme.getPropertyValue("--paper"),
+        ink: theme.getPropertyValue("--ink"),
+        heading: title.fontFamily,
+        size: title.fontSize,
+        alignment: title.textAlign,
+        body: theme.fontFamily,
+        sections: Array.from(el.querySelectorAll(".fd-section"), (p) => p.id),
+      };
+    });
+  await page.evaluate(() => document.fonts.ready);
+  const initial = await read();
+  expect(initial.style).toBe("summit");
+  for (const mode of ["dark", "light"]) {
+    await input.fill("Switch to " + mode + " mode");
+    await input.press("Enter");
+    await expect(input).toHaveValue("");
+    const variant = mode === "dark" ? { ...initial, paper: initial.ink, ink: initial.paper } : initial;
+    await expect.poll(read).toEqual(variant);
+    await expect(mark).toHaveAttribute("aria-pressed", "true");
+    await opener(page).click();
+    const paper = await report(page).evaluate((d) => getComputedStyle(d).getPropertyValue("--paper"));
+    expect(paper).toBe(variant.paper);
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("reports keep every figure and its label legible at phone, tablet and desktop widths", async ({
+  page,
+}) => {
+  await page.goto("/fluid/demo/club");
+  await opener(page).click();
+  const dialog = report(page);
+  const inspect = async (count: number) => {
+    const tables = dialog.locator(".fr-scroll table:visible");
+    await expect(tables).toHaveCount(count);
+    for (const width of [320, 390, 768, 912, 1440]) {
+      await page.setViewportSize({ width, height: 760 });
+      await tables.evaluateAll((nodes, large) => {
+        for (const table of nodes) (table as HTMLElement).style.fontSize = large ? "18px" : "";
+      }, width === 320);
+      await fits(page);
+      // Only the tab panel should scroll. Off-screen headings must not create
+      // a second scroll area that takes the close button and tabs out of view.
+      expect(await dialog.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+      const issues = await tables.evaluateAll((nodes) =>
+        nodes.flatMap((table) => {
+          const bounds = table.parentElement!.getBoundingClientRect();
+          const compact = getComputedStyle(table).display === "block";
+          const labels = [...table.querySelectorAll("thead th")].map((el) => el.textContent);
+          const problems: string[] = [];
+          if (bounds.width <= 400 && !compact) problems.push("Columns squeezed into a phone");
+          for (const td of table.querySelectorAll("td")) {
+            const first = td.querySelector<HTMLElement>(".fr-column")!;
+            const value = td.querySelector<HTMLElement>(".fr-value")!;
+            const box = value.getBoundingClientRect();
+            const describe = first.textContent + " " + value.textContent;
+            if (first.textContent !== labels[td.cellIndex] || first.offsetWidth > 0 !== compact)
+              problems.push("Missing column name for " + describe);
+            if (box.left < bounds.left - 1 || box.right > bounds.right + 1 || box.width === 0)
+              problems.push("Clipped " + describe);
+            if (
+              !value.childElementCount &&
+              /^[≥$\d]/.test(value.textContent ?? "") &&
+              table.getAttribute("data-narrative") !== "true" &&
+              box.height > parseFloat(getComputedStyle(value).lineHeight) + 1
+            )
+              problems.push("Wrapped number " + describe);
+          }
+          return problems;
+        }),
+      );
+      expect(issues, "Report width " + width).toEqual([]);
+    }
+  };
+  await dialog.getByRole("tab", { name: "Models & costs" }).click();
+  await expect(dialog.locator(".fr-verdict")).toBeVisible();
+  for (const name of [
+    "Tokens, cost and failures for this task",
+    "Why Fluid uses low effort for new sites",
+    "How much does a token cost?",
+    "Which instructions are worth caching?",
+    "What did all the Fluid experiments cost?",
+  ])
+    await dialog.getByText(name, { exact: true }).click();
+  await inspect(5);
+  await page.setViewportSize({ width: 320, height: 660 });
+  const costs = dialog.getByRole("table", { name: "Experiment costs" });
+  await expect(costs.getByRole("columnheader", { name: "Known cost" })).toHaveCount(1);
+  await expect(costs.getByRole("rowheader", { name: "Total" })).toHaveCount(1);
+  await expect(costs.getByRole("cell", { name: "1,213,603", exact: true })).toHaveCount(1);
+  await dialog.getByRole("tab", { name: "Comparisons" }).click();
+  await inspect(1);
+});
+
+test("the all-outputs gallery keeps the selected prompt and cycles only through completed previews", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/fluid/demo/club");
+  await opener(page).click();
+  const dialog = report(page);
+  await dialog.getByRole("tab", { name: "Comparisons" }).click();
+  await dialog.getByRole("button", { name: "All outputs", exact: true }).click();
+  const grid = dialog.getByRole("region", { name: "All outputs for the same prompt" });
+  const previewIds = ["fluid", "lovable", "v0", "bolt", "figma", "claude", "gemini"];
+  await expect(grid.getByRole("article")).toHaveCount(9);
+  await expect(grid.getByRole("link", { name: "View notice" })).toHaveCount(2);
+  const stages = dialog.getByRole("group", { name: "Comparison step" });
+  for (const [step, name] of ["Build", "Change headline", "Add histogram"].entries()) {
+    await stages.getByRole("button", { name, exact: true }).click();
+    await expect(dialog.locator(".fr-brief blockquote")).toHaveText(prompts[step]);
+    const images = grid.locator("img");
+    await expect(images).toHaveCount(7);
+    expect(
+      await images.evaluateAll((els) => els.map((el) => el.getAttribute("src")?.split("/").pop())),
+    ).toEqual(previewIds.map((id) => id + "-" + (step + 1) + ".jpg"));
+    await expect
+      .poll(() =>
+        images.evaluateAll((els) => els.every((el) => el instanceof HTMLImageElement && el.naturalWidth > 0)),
+      )
+      .toBe(true);
+    await fits(page);
+  }
+  await grid.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+  const first = (await grid.getByRole("heading", { name: "Fluid", exact: true }).boundingBox())!;
+  const bar = (await stages.boundingBox())!;
+  expect(first.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  const audit = await new AxeBuilder({ page }).include(".fr-dialog").analyze();
+  expect(audit.violations.map((issue) => issue.id)).toEqual([]);
+  const open = grid.getByRole("button", { name: "Enlarge Gemini Canvas · Add histogram" });
+  await open.click();
+  const zoom = page.getByRole("dialog", { name: "Comparison viewer" });
+  await expect(zoom.locator("img")).toHaveAttribute("src", /gemini-3\.jpg/);
+  await page.keyboard.press("ArrowRight");
+  await expect(zoom.locator("img")).toHaveAttribute("src", /fluid-3\.jpg/);
+  await zoom.getByRole("button", { name: "Previous tool" }).click();
+  await zoom.getByRole("button", { name: "Headline" }).click();
+  await expect(zoom.locator("img")).toHaveAttribute("src", /gemini-2\.jpg/);
+  await zoom.getByRole("button", { name: "Next tool" }).click();
+  await expect(zoom.locator("img")).toHaveAttribute("src", /fluid-2\.jpg/);
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await grid.getByRole("button", { name: "Compare Fluid with Airtable Omni" }).click();
+  await expect(grid).toHaveCount(0);
+  await expect(dialog.getByRole("combobox", { name: "Compare Fluid with" })).toBeFocused();
+  await expect(stages.getByRole("button", { name: "Add histogram" })).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByRole("region", { name: "Separate Airtable test" })).toBeVisible();
+  await fits(page);
 });

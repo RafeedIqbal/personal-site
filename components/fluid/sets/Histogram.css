@@ -55,8 +55,27 @@
   display: block;
   position: relative;
   width: 100%;
-  background: color-mix(in srgb, var(--strong) 55%, var(--paper));
+  background: color-mix(in srgb, var(--strong) 74%, var(--paper));
   border-radius: min(var(--radius), 10px) min(var(--radius), 10px) 0 0;
+}
+/* Keep the silhouette readable even in a low-saturation palette.
+   An inset edge leaves an exact-height column, including tiny counts. */
+.fhist-bars[data-shape="bars"] button:not([data-count="0"]) .fhist-fill {
+  box-shadow: inset 0 0 0 1.5px var(--strong);
+}
+@media (forced-colors: active) {
+  .fhist-bars:not([data-shape="dots"]) button:not([data-count="0"]) .fhist-fill {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .fhist-bars button[aria-pressed="true"] .fhist-fill {
+    outline: 2px solid Highlight;
+  }
+  .fhist-fill b {
+    color: CanvasText;
+    background: Canvas;
+    text-shadow: none;
+  }
 }
 .fhist-bars button[aria-pressed="true"] .fhist-fill {
   background: var(--strong);
@@ -67,9 +86,7 @@
   left: 50%;
   transform: translateX(-50%);
   font: 650 clamp(14px, 1.8cqw, 22px)/1.2 var(--copy);
-  background: var(--paper);
-  padding-inline: 2px;
-  border-radius: 3px;
+  text-shadow: 0 0 2px var(--paper), 0 0 5px var(--paper);
 }
 .fhist-bars button[aria-pressed="true"] b {
   text-decoration: underline;
@@ -169,4 +186,45 @@
   max-width: 60ch;
   margin-inline: auto;
   font-size: max(13px, 0.85em);
+}
+
+/* Give the chart priority on a short phone while keeping the controls
+   touch sized. Let very long numbers or labels wrap onto their own row. */
+@media (max-height: 740px) {
+  @container fd-measure (max-width: 36rem) {
+    .fd-page [data-part="histogram"] .fd-intro {
+      padding-block: 10px;
+      margin-bottom: 10px;
+    }
+    .fd-page .fhist {
+      gap: 10px;
+    }
+    .fd-page .fhist figcaption.fx-row {
+      padding-block: 0;
+      gap: 6px;
+    }
+    .fd-page .fhist .fx-actions .fa-key {
+      padding-inline: 9px;
+      min-height: 44px;
+      gap: 5px;
+    }
+    .fhist-footer {
+      gap: 4px;
+    }
+    .fd-page .fhist .fhist-footer .fa-slider {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+      max-width: none;
+    }
+    .fhist-bars {
+      height: clamp(128px, 23dvh, 165px);
+    }
+  }
+  @container fd-measure (max-width: 21rem) {
+    .fd-page .fhist .fx-actions .fa-key svg {
+      display: none;
+    }
+  }
 }

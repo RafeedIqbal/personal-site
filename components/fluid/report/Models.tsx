@@ -1,5 +1,8 @@
+import { ReportTable } from "./ReportTable";
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
+import cache from "@/lib/fluid/report/cache.json";
+import expenses from "@/public/fluid/benchmarks/costs.json";
 import builds from "@/public/fluid/benchmarks/builds.json";
 import { totals, dollars, type Receipt } from "@/lib/fluid/usage";
 import {
@@ -83,6 +86,113 @@ function ReceiptSummary({ receipts }: { receipts?: (Receipt | null)[] }) {
     </details>
   );
 }
+function ExperimentCosts() {
+  const { groups, summary } = expenses;
+  const values = (r: typeof summary) =>
+    [r.reported + "/" + r.attempts, num(r.input), num(r.output), dollars(r.nanoUSD)] as const;
+  return (
+    <details>
+      <summary>What did all the Fluid experiments cost?</summary>
+      <p>
+        {num(summary.reported)} of {num(summary.attempts)} API calls reported usage. Those calls cost an
+        estimated {dollars(summary.nanoUSD)} at list prices. The remaining{" "}
+        {summary.attempts - summary.reported} calls have no receipt. Their cost is unknown.
+      </p>
+      <ReportTable
+        title="Experiment costs"
+        subject="Experiment"
+        columns={["Receipts / calls", "Tokens in", "Tokens out", "Known cost"]}
+        rows={groups.map((group) => ({
+          id: group.file,
+          heading: (
+            <a href={"/fluid/benchmarks/" + group.file} download>
+              {group.label}
+            </a>
+          ),
+          values: values(group),
+        }))}
+        total={{ id: "total", heading: "Total", values: values(summary) }}
+      />
+      <p>
+        This covers the studies on this page, including reported failures. Local edits cost $0 in model usage.
+        Each figure uses the underlying token counts before rounding. Input includes cache reads and writes.
+        Other builders’ credits, development runs, subscriptions and hosting are outside this total.
+      </p>
+      <a className="fr-ref" href="/fluid/benchmarks/costs.json" download>
+        <Download size={15} aria-hidden /> Download estimated costs and token counts
+      </a>
+    </details>
+  );
+}
+
+function CacheComparison() {
+  const [before, after] = cache;
+  const saving = Math.round(100 * (1 - after.nanoUSD / before.nanoUSD));
+  return (
+    <details>
+      <summary>Which instructions are worth caching?</summary>
+      <p>
+        We tried the same 26 requests twice with GPT-6 Luna. In one version the provider chose what to cache.
+        In the other we marked only the shared instructions for reuse, leaving the changing brief and design
+        outside that block. This is a separate study.
+      </p>
+      <ReportTable
+        title="Cache comparison"
+        subject="Task"
+        columns={["Cache", "Passed", "Cache hits", "Median", "Total cost", "Tokens in", "Tokens out"]}
+        rows={cache.map((r) => {
+          const create = r.scope === "create";
+          const shared = r.mode === "shared";
+          const current = create === shared;
+          return {
+            id: r.scope + r.mode,
+            current,
+            heading: create ? "New pages" : "Edits",
+            values: [
+              <span key="setting">
+                {shared ? "Shared rules" : "Default"}
+                {current && <strong className="fr-path">In use</strong>}
+              </span>,
+              r.passed + "/" + r.attempts,
+              r.hits + "/" + r.attempts,
+              seconds(r.median),
+              dollars(r.nanoUSD),
+              num(r.input),
+              num(r.output),
+            ] as const,
+          };
+        })}
+      />
+      <p>
+        For new pages, the shared rules saved {saving}% in estimated API cost for the set. The model reused{" "}
+        {num(after.cached)} input tokens. Both versions returned 18 valid pages. The shared rules passed one
+        more brief, too small a difference to establish a quality gain.
+      </p>
+      <p>
+        On edits, the default passed all eight and had the lower median. With shared rules, a Y2K restyle
+        reached the 3,000-token output limit without a valid result. One pair per request can’t tell us how
+        often that will happen. Fluid uses the shared rules only for new pages.
+      </p>
+      <p>
+        We alternated which version ran first and kept model effort, instructions and test data the same
+        within a pair. Times cover all attempts from provider request through validation. They exclude the
+        browser. The strict checks are the same as in the earlier model study. See the{" "}
+        <a
+          href="https://developers.openai.com/api/docs/guides/prompt-caching"
+          target="_blank"
+          rel="noreferrer"
+        >
+          prompt caching guide
+        </a>
+        .
+      </p>
+      <a className="fr-ref" href="/fluid/benchmarks/cache.json" download>
+        <Download size={15} aria-hidden /> Download all 52 cache trials
+      </a>
+    </details>
+  );
+}
+
 function Rates() {
   return (
     <details>
@@ -91,62 +201,52 @@ function Rates() {
         Standard US dollars per million tokens for short requests. Each row links to the provider’s price
         list. A credit can cover an API charge, so these estimates don’t measure cash spent.
       </p>
-      <div className="fr-scroll" tabIndex={0} role="region" aria-label="Price table">
-        <table>
-          <thead>
-            <tr>
-              <th>Provider</th>
-              <th>Input</th>
-              <th>Cached read</th>
-              <th>Output</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th>
-                <a
-                  href="https://developers.openai.com/api/docs/models/gpt-6-luna"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  GPT-6 Luna
-                </a>
-              </th>
-              <td>$0.10</td>
-              <td>$0.01</td>
-              <td>$0.50</td>
-            </tr>
-            <tr>
-              <th>
-                <a
-                  href="https://platform.claude.com/docs/en/about-claude/pricing"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Claude Haiku 5.5
-                </a>
-              </th>
-              <td>$0.10</td>
-              <td>$0.01</td>
-              <td>$0.50</td>
-            </tr>
-            <tr>
-              <th>
-                <a
-                  href="https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Jev
-                </a>
-              </th>
-              <td>$0.042</td>
-              <td>—</td>
-              <td>Free</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <ReportTable
+        title="Price table"
+        subject="Provider"
+        columns={["Input", "Cached read", "Output"]}
+        rows={[
+          {
+            id: "openai",
+            heading: (
+              <a
+                href="https://developers.openai.com/api/docs/models/gpt-6-luna"
+                target="_blank"
+                rel="noreferrer"
+              >
+                GPT-6 Luna
+              </a>
+            ),
+            values: ["$0.10", "$0.01", "$0.50"],
+          },
+          {
+            id: "claude",
+            heading: (
+              <a
+                href="https://platform.claude.com/docs/en/about-claude/pricing"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Claude Haiku 5.5
+              </a>
+            ),
+            values: ["$0.10", "$0.01", "$0.50"],
+          },
+          {
+            id: "jev",
+            heading: (
+              <a
+                href="https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Jev
+              </a>
+            ),
+            values: ["$0.042", "—", "Free"],
+          },
+        ]}
+      />
       <p>
         Both general models charge $0.125 per million standard cache writes. Longer writes cost $0.25 for Luna
         and $0.20 for Haiku. The meter separates writes and reads from ordinary input, and counts reasoning
@@ -168,38 +268,23 @@ function TieBreak() {
         produced valid pages. Five attempts with reasoning off failed, three with HTTP 400 and two with
         unreadable responses.
       </p>
-      <div className="fr-scroll" role="region" aria-label="Additional build trials" tabIndex={0}>
-        <table>
-          <thead>
-            <tr>
-              <th>Effort</th>
-              <th>Valid</th>
-              <th>Pass</th>
-              <th>Median</th>
-              <th>Input</th>
-              <th>Output</th>
-              <th>Cost</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ranked(extension, "build").map((row) => (
-              <tr key={row.lane}>
-                <th>{laneName[row.lane]}</th>
-                <td>
-                  {row.valid}/{row.count}
-                </td>
-                <td>
-                  {row.passed}/{row.count}
-                </td>
-                <td>{seconds(row.p50)}</td>
-                <td>{num(row.input)}</td>
-                <td>{num(row.output)}</td>
-                <td>{cost(row.nanoUSD, row.missing)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ReportTable
+        title="Additional build trials"
+        subject="Effort"
+        columns={["Valid", "Pass", "Median", "Input", "Output", "Cost"]}
+        rows={ranked(extension, "build").map((row) => ({
+          id: row.lane,
+          heading: laneName[row.lane],
+          values: [
+            row.valid + "/" + row.count,
+            row.passed + "/" + row.count,
+            seconds(row.p50),
+            num(row.input),
+            num(row.output),
+            cost(row.nanoUSD, row.missing),
+          ] as const,
+        }))}
+      />
       <p>
         On three of the six briefs, neither setting ever met all the requirements. Some checks were too
         specific. A weekly grid missed the schedule check. An interactive task list missed the packing check.
@@ -228,8 +313,8 @@ function Results({ study }: { study: Study }) {
       <h2>Which model for which job?</h2>
       <p className="fr-intro">
         {totals.count} API attempts on {study.cases.length} briefs, plus {extra.count} follow-ups. We recorded{" "}
-        {dollars(complete.nanoUSD)} in estimated usage for {complete.known} of {complete.count} calls. {complete.count - complete.known} had no receipt. Model time excludes the browser and hosted
-        relay.
+        {dollars(complete.nanoUSD)} in estimated usage for {complete.known} of {complete.count} calls.{" "}
+        {complete.count - complete.known} had no receipt. Model time excludes the browser and hosted relay.
       </p>
       <div className="fr-switch fr-filters" role="group" aria-label="Provider task">
         {tasks.map((t) => (
@@ -330,45 +415,25 @@ function Results({ study }: { study: Study }) {
       </details>
       <details key={task + "usage"}>
         <summary>Tokens, cost and failures for this task</summary>
-        <div className="fr-scroll" role="region" tabIndex={0} aria-label="Provider usage table">
-          <table>
-            <thead>
-              <tr>
-                <th>Model</th>
-                <th>Valid</th>
-                <th>Checks</th>
-                <th>Median (all)</th>
-                <th>Input</th>
-                <th>Cached</th>
-                <th>Output</th>
-                <th>Reasoning</th>
-                <th>Cost</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.lane}>
-                  <th>{laneName[row.lane]}</th>
-                  <td>
-                    {row.valid}/{row.count}
-                  </td>
-                  <td>
-                    {row.met}/{row.checks}
-                  </td>
-                  <td>{seconds(row.allMedian)}</td>
-                  <td>{num(row.input)}</td>
-                  <td>{num(row.cached)}</td>
-                  <td>
-                    {row.missingOutput ? "≥ " : ""}
-                    {num(row.output)}
-                  </td>
-                  <td>{row.reasoning ? num(row.reasoning) : "—"}</td>
-                  <td>{cost(row.nanoUSD, row.missing)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ReportTable
+          title="Provider usage table"
+          subject="Model"
+          columns={["Valid", "Checks", "Median (all)", "Input", "Cached", "Output", "Reasoning", "Cost"]}
+          rows={rows.map((row) => ({
+            id: row.lane,
+            heading: laneName[row.lane],
+            values: [
+              row.valid + "/" + row.count,
+              row.met + "/" + row.checks,
+              seconds(row.allMedian),
+              num(row.input),
+              num(row.cached),
+              (row.missingOutput ? "≥ " : "") + num(row.output),
+              row.reasoning ? num(row.reasoning) : "—",
+              cost(row.nanoUSD, row.missing),
+            ] as const,
+          }))}
+        />
         <p>
           Valid means Fluid accepted the page. A pass also requires every listed check. For each model, counts
           include all reported usage, including attempts that produced no usable design. Unknown token counts
@@ -483,6 +548,8 @@ export default function Models({ receipts }: { receipts?: (Receipt | null)[] }) 
       ) : (
         <p role="status">Loading measured results…</p>
       )}
+      <ExperimentCosts />
+      <CacheComparison />
       <ReceiptSummary receipts={receipts} />
       <Rates />
     </>

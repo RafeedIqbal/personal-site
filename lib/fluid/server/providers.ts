@@ -4,7 +4,7 @@ import { libraryStyles } from "../catalog.ts";
 import { themeCandidates } from "./brief.ts";
 import type { Style } from "../design.ts";
 import { byteLength, FluidError, validateEdit, type Design, type Edit } from "../design.ts";
-import { applyOperations, prepare, responseSchema } from "./compose.ts";
+import { applyOperations, patchRules, prepare, responseSchema } from "./compose.ts";
 
 import type { MeasuredCall, Provider, Usage } from "../usage.ts";
 import { price, reportedUsage, type ModelUsage } from "./meter.ts";
@@ -97,6 +97,25 @@ type ModelReply = {
   content?: ModelOutput[];
   usage?: ModelUsage;
 };
+// Only mark the static protocol. The schema is unchanged, and the visitor’s
+// prompt and private design never enter this shared developer block.
+export function buildMessages({ instructions, input }: Prepared) {
+  if (!instructions.startsWith(patchRules)) throw new Error("Unexpected instruction prefix");
+  return {
+    prompt_cache_options: { mode: "explicit" },
+    input: [
+      {
+        role: "developer",
+        content: [
+          { type: "input_text", text: patchRules, prompt_cache_breakpoint: { mode: "explicit" } },
+          { type: "input_text", text: instructions.slice(patchRules.length) },
+        ],
+      },
+      { role: "user", content: input },
+    ],
+  };
+}
+
 export async function requestModel(
   provider: Provider,
   keys: Keys,
@@ -116,9 +135,12 @@ export async function requestModel(
   const payload = openai
     ? {
         model,
-        instructions,
+        // The variable portion of a new page is unlikely to repeat.
+        // Retain the original message format for follow-ups.
+        ...(input.design
+          ? { instructions, input: message }
+          : buildMessages(prepared)),
         reasoning: { effort: policy[taskFor(input.prompt, input.design)].effort },
-        input: message,
         max_output_tokens: tokensOut,
         store: false,
         text: {

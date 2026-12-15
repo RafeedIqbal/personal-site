@@ -156,7 +156,22 @@ export function revealEdit(root: HTMLElement | null, edit: Edit) {
       : 0) + 14;
   const bottom = (dock?.top ?? innerHeight) - 14;
   const box = section.getBoundingClientRect();
-  if (box.top < top - 8 || box.top > bottom - 70 || (box.bottom > bottom && box.height <= bottom - top)) {
+  // A histogram’s title is only part of the result. When the whole
+  // section does not fit, keep the plot, ticks, and units visible together.
+  const scale = section.querySelector(".fhist-x")?.getBoundingClientRect();
+  const bars = section.querySelector(".fhist-y")?.getBoundingClientRect();
+  if (scale && bars && box.height > bottom - top && bottom > top) {
+    const title = section.querySelector("h2")?.getBoundingClientRect();
+    const rule = section.querySelector(".fhist-rule")?.getBoundingClientRect();
+    const available = bottom - top;
+    const last = rule && title && rule.bottom - title.top <= available ? rule.bottom : scale.bottom;
+    const first = Math.min(bars.top, Math.max(box.top, last - available));
+    window.scrollBy({ top: first - top, behavior: "instant" });
+  } else if (
+    box.top < top - 8 ||
+    box.top > bottom - 70 ||
+    (box.bottom > bottom && box.height <= bottom - top)
+  ) {
     window.scrollBy({ top: box.top - top, behavior: "instant" });
   }
   if (animate(edit.design.theme))

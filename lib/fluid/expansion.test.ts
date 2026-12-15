@@ -4,10 +4,12 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { insert, start } from "./catalog.ts";
+import { darkMode, readableTheme, contrast, visibleAccent, palette } from "./colors.ts";
+import { showcase } from "./showcase.ts";
 import { trials } from "./trials.ts";
 import { modeGallery } from "./modes.ts";
 import { alignment } from "./alignment.ts";
-import { kinds, styles, readDesign, patterns, fonts, type Design } from "./design.ts";
+import { kinds, styles, readDesign, validateEdit, patterns, fonts, type Design } from "./design.ts";
 import { direction, exampleCommand, heroLayouts, styleNames, originalPalettes } from "./directions.ts";
 import { extraKinds, elements } from "./elements.ts";
 import { assetIds, images, rendition, photoWidths } from "./images.ts";
@@ -677,5 +679,49 @@ test("a subject can vary its opening and colors while a named theme stays fixed"
     assert.equal(openingIdea("A coffee shop with a hero and gallery", seed), "");
     assert.equal(openingIdea("A restaurant site with only a menu", seed), "");
     assert.equal(openingIdea("A bookstore website with the Swiss grid theme", seed), "");
+  }
+});
+
+test("light and dark modes keep each theme, page, pattern, and brand pair intact", () => {
+  for (const style of styles) {
+    const initial = validateEdit(showcase(style), "page").design;
+    for (const page of [initial, run("Remix the colors", initial)]) {
+      const dark = darkMode(page.theme);
+      const next = dark ? "Switch to light mode" : "Switch to dark mode";
+      const back = dark ? "Switch to dark mode" : "Switch to light mode";
+      const changed = run(next, page);
+      const { background, ink } = readableTheme(changed.theme);
+      assert.equal(changed.theme.style, style);
+      assert.equal(darkMode(changed.theme), !dark, style);
+      assert.ok(contrast(background, ink) >= 4.5, style);
+      const swatch = changed.theme.accent ?? palette(changed.theme)[2];
+      assert.ok(contrast(background, visibleAccent(background, ink, swatch)) >= 3, style);
+      assert.deepEqual(changed.parts, page.parts, style);
+      assert.deepEqual(run(next, changed), changed, style);
+      const restored = run(back, changed);
+      assert.deepEqual(readableTheme(restored.theme), readableTheme(page.theme), style);
+      assert.deepEqual(
+        { ...restored.theme, background: undefined, ink: undefined },
+        { ...page.theme, background: undefined, ink: undefined },
+        style,
+      );
+    }
+  }
+  const custom = showcase("y2k");
+  Object.assign(custom.theme, { pattern: "grid", background: "#ffecfa", ink: "#120c23", accent: "#b12b73" });
+  const dark = run("Go dark", custom);
+  const switches = suggestions("switch to", dark).map((s) => s.text);
+  assert.ok(switches.includes("Switch to light mode") && !switches.includes("Switch to dark mode"));
+  assert.deepEqual(run("Make it light", dark).theme, custom.theme);
+  assert.equal(run("Use the Night theme", dark).theme.style, "night");
+});
+
+test("an explicit bottom placement keeps charts after closing content and before the footer", () => {
+  const design = start();
+  for (const kind of ["hero", "faq", "footer"] as const) insert(design, kind);
+  const kinds = (prompt: string) => run(prompt, design).parts.map((p) => p.kind);
+  assert.deepEqual(kinds("Add a histogram"), ["hero", "histogram", "faq", "footer"]);
+  for (const suffix of ["at the bottom", "on the bottom"]) {
+    assert.deepEqual(kinds("Add a histogram " + suffix), ["hero", "faq", "histogram", "footer"]);
   }
 });

@@ -35,10 +35,11 @@
     4px 4px;
 }
 .fd-page[data-pattern="mesh"] {
+  /* Keep each glow inside its repeat interval on long pages. */
   background-image:
-    radial-gradient(ellipse at 85% 30%, color-mix(in srgb, var(--accent) 25%, transparent), transparent 55%),
-    radial-gradient(ellipse at 5% 65%, #8b5efa24, transparent 45%),
-    radial-gradient(ellipse at 48% 2%, #39bedf1c, transparent 36%);
+    radial-gradient(ellipse 72% 36% at 85% 37%, color-mix(in srgb, var(--accent) 25%, transparent), transparent),
+    radial-gradient(ellipse 78% 34% at 5% 65%, #8b5efa24, transparent),
+    radial-gradient(ellipse 55% 21% at 48% 21%, #39bedf1c, transparent);
   background-size: 100% 1200px;
 }
 .fd-page[data-pattern="blueprint"] {

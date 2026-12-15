@@ -404,6 +404,37 @@ export const tableTrial: Trial = {
   ],
 };
 
+// The demo was generated separately from the timed builder workflow.
+// Its provider receipt covers one generation, not a browser timing.
+export const clubExample: Trial = {
+  date: "15 Dec 2026",
+  plan: "Separate generation",
+  note: "The club demo uses the same build prompt, a different layout and updated photo framing. Each follow-up ran locally.",
+  steps: [
+    {
+      image: "club-1.jpg",
+      alt: "The newer example pairs Ride together with a stepped crop of three cyclists, four rides and four questions.",
+      outcome: "observed",
+      note: "A separate saved example, with a bookmarked ride control in the hero.",
+      cost: "$0.000747",
+    },
+    {
+      image: "club-2.jpg",
+      alt: "Weekend riders wraps onto two lines alongside the same group of cyclists and ride schedule.",
+      outcome: "observed",
+      note: "The revised heading keeps the existing photo and event controls.",
+      cost: "$0 · local",
+    },
+    {
+      image: "club-3.jpg",
+      alt: "A chart of the sixteen distances appears after the ride schedule with counts 5, 4, 2, 3 and 2 and median 13 km.",
+      outcome: "observed",
+      note: "Five bins sit between the ride list and questions. The FAQ opened and closed at every step.",
+      cost: "$0 · local",
+    },
+  ],
+};
+
 export const fluidVersion = "144f07b25fb2b5de2f2128194e25628b5ca51307";
 
 // Fractional vertical crop of the excess height in long captures. The full
@@ -416,7 +447,7 @@ export function chartPosition(id: Service, step: Step) {
 
 export function captureType(item?: Observation) {
   if (item?.outcome === "blocked") return item.image ? "Notice" : undefined;
-  if (item?.image) return /^(?:fluid|lovable|bolt|v0)-/.test(item.image) ? "Full page" : "Partial view";
+  if (item?.image) return /^(?:fluid|lovable|bolt|v0|club)-/.test(item.image) ? "Full page" : "Partial view";
 }
 export function observedFirst(step: Step) {
   return (Object.keys(services) as Service[]).sort((a, b) => {

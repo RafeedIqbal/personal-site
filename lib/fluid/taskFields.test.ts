@@ -1,3 +1,4 @@
+import { darkMode } from "./colors.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sqlite } from "./server/sqlite.ts";
@@ -190,7 +191,8 @@ test("ordinary workspace requests resolve locally and a repeated projection succ
     "Sort by due date",
   ])
     d = edit(text, d);
-  assert.equal(d.theme.style, "night");
+  assert.equal(d.theme.style, demo().theme.style);
+  assert.ok(darkMode(d.theme));
   assert.equal(d.theme.size, 18);
   const settings = d.parts[0].settings;
   assert.equal(settings.scope, "mine");

@@ -5,18 +5,35 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
+import { price } from "../lib/fluid/server/meter.ts";
+import {
+  wordingStages,
+  wordingSummary,
+  type WordingStudy,
+  type WordingSample,
+} from "../lib/fluid/report/wording.ts";
 import { directEdit } from "../lib/fluid/edits.ts";
 import { readDesign, type Design } from "../lib/fluid/design.ts";
 import { fromRows } from "../lib/fluid/distribution.ts";
 import { totals, type Receipt } from "../lib/fluid/usage.ts";
 import original from "../lib/fluid/report/club.json" with { type: "json" };
-import requests from "./fixtures/fluid-wording.json" with { type: "json" };
+import calibration from "./fixtures/fluid-wording.json" with { type: "json" };
+import holdout from "./fixtures/fluid-holdout.json" with { type: "json" };
+
+const fresh = process.argv.includes("--holdout");
+const requests = fresh ? holdout : calibration;
+const headline = fresh ? "All wheels welcome" : "Weekend riders";
+const chartTitle = fresh ? "Time in the saddle" : "Ride lengths";
+const unit = fresh ? /^(?:mins?|minutes?)$/i : /^(?:km|kilomet(?:re|er)s?)$/i;
 
 const base = readDesign(original)!;
 assert(base);
 const fixtureHash = createHash("sha256").update(JSON.stringify({ base, requests })).digest("hex");
-const numbers = [5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35];
-const bins = [5, 4, 2, 3, 2];
+const numbers = fresh
+  ? [15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75]
+  : [5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35];
+// Reference counts, calculated independently of the production histogram.
+const bins = fresh ? [4, 3, 2, 3] : [5, 4, 2, 3, 2];
 const cases = requests.headline.flatMap(
   (prompt, i) =>
     [
@@ -27,13 +44,13 @@ const cases = requests.headline.flatMap(
 type Case = (typeof cases)[number];
 assert.equal(requests.histogram.length, 10);
 assert.equal(new Set(cases.map((c) => c.prompt)).size, 20);
-assert(cases.every((c) => c.prompt.includes(c.kind === "headline" ? "Weekend riders" : numbers.join(", "))));
+assert(cases.every((c) => c.prompt.includes(c.kind === "headline" ? headline : numbers.join(", "))));
 const initial = base.parts.find((p) => p.kind === "hero")!;
 function checks(kind: Case["kind"], result: Design | null) {
   const hist = result?.parts.find((p) => p.kind === "histogram");
   const previous = result && structuredClone(result);
   const hero = previous?.parts.find((p) => p.id === initial.id);
-  const heading = hero?.title === (kind === "headline" ? "Weekend riders" : initial.title);
+  const heading = hero?.title === (kind === "headline" ? headline : initial.title);
   if (hero && kind === "headline") hero.title = initial.title;
   if (previous && kind === "histogram" && hist)
     previous.parts.splice(
@@ -46,9 +63,9 @@ function checks(kind: Case["kind"], result: Design | null) {
   return {
     heading,
     unchanged,
-    title: kind === "headline" || hist?.title === "Ride lengths",
-    bins: kind === "headline" || hist?.settings.bins === 5,
-    unit: kind === "headline" || /^(km|kilomet(?:re|er)s?)$/i.test(hist?.settings.unit ?? ""),
+    title: kind === "headline" || hist?.title === chartTitle,
+    bins: kind === "headline" || hist?.settings.bins === bins.length,
+    unit: kind === "headline" || unit.test(hist?.settings.unit ?? ""),
     data:
       kind === "headline" ||
       (!!data &&
@@ -192,9 +209,9 @@ async function measure(page: Page, c: Case, origin: string) {
     rendered:
       observed === "painted" &&
       (c.kind === "headline"
-        ? displayed.includes("Weekend riders")
+        ? displayed.includes(headline)
         : isDeepStrictEqual(values, bins) &&
-          (await stage.locator('[data-part="histogram"] h2').allTextContents()).includes("Ride lengths")),
+          (await stage.locator('[data-part="histogram"] h2').allTextContents()).includes(chartTitle)),
     continuity: kept,
     noErrors: errors.length === 0,
   };
@@ -288,5 +305,115 @@ async function capture() {
     await browser.close();
   }
 }
-if (process.argv.includes("--capture")) await capture();
+
+// Only the three synthetic runs belong in this file. The original comparison
+// is frozen separately. Never publish raw browser/network logs or draft IDs.
+function evidence() {
+  const path = "public/fluid/benchmarks/wording.json";
+  const index = process.argv.indexOf("--export");
+  const files = index < 0 ? [] : process.argv.slice(index + 1);
+  if (index >= 0)
+    assert.equal(files.length, wordingStages.length, "Expected before, after and holdout run.json files");
+  const published = index < 0 ? JSON.parse(fs.readFileSync(path, "utf8")) : null;
+  const result = {} as WordingStudy;
+  const flags = [
+    "heading",
+    "unchanged",
+    "title",
+    "bins",
+    "unit",
+    "data",
+    "rendered",
+    "continuity",
+    "noErrors",
+  ].sort();
+  for (const [i, stage] of wordingStages.entries()) {
+    const fixture = stage === "holdout" ? holdout : calibration;
+    const source = published ? published[stage] : JSON.parse(fs.readFileSync(files[i], "utf8"));
+    if (!published) {
+      assert.equal(source.local, false, "Local measurements are excluded from the hosted study");
+      assert.equal(source.version, 1);
+    }
+    assert.match(source.revision, /^[a-f0-9]{40}$/);
+    assert.equal(
+      source.fixtureHash,
+      createHash("sha256")
+        .update(JSON.stringify({ base, requests: fixture }))
+        .digest("hex"),
+    );
+    assert.equal(source.rows.length, 20);
+    const rows = source.rows.map((row: WordingSample, n: number): WordingSample => {
+      const {
+        kind,
+        prompt,
+        index,
+        submitted,
+        elapsedMs,
+        responseMs,
+        observed,
+        posted,
+        path,
+        pass,
+        checks,
+        calls,
+      } = row;
+      assert.equal(kind, n % 2 ? "histogram" : "headline");
+      assert.equal(index, Math.floor(n / 2) + 1);
+      assert.equal(prompt, fixture[kind][index - 1]);
+      assert.equal(new Date(submitted).toISOString(), submitted);
+      assert(Number.isSafeInteger(elapsedMs) && elapsedMs > 0);
+      assert(responseMs === null || (Number.isSafeInteger(responseMs) && responseMs >= 0));
+      assert(["painted", "error", "timeout"].includes(observed));
+      assert(Number.isSafeInteger(posted) && posted >= 0);
+      assert(["local", "model", "server", "unknown"].includes(path));
+      if (path === "local") {
+        assert.equal(posted, 0);
+        assert.equal(calls.length, 0);
+        assert.equal(responseMs, null);
+      }
+      if (path === "model") assert(calls.length && posted);
+      assert.deepEqual(Object.keys(checks).sort(), flags);
+      assert(Object.values(checks).every((v) => typeof v === "boolean"));
+      assert.equal(pass, Object.values(checks).every(Boolean));
+      for (const call of calls) {
+        assert.deepEqual(Object.keys(call).sort(), ["model", "ms", "nanoUSD", "ok", "provider", "tokens"]);
+        assert(["openai", "claude", "jev"].includes(call.provider));
+        assert.match(call.model, /^[a-z0-9.-]{1,35}$/);
+        assert(typeof call.ok === "boolean" && Number.isSafeInteger(call.ms) && call.ms >= 0);
+        if (call.tokens) {
+          for (const [k, v] of Object.entries(call.tokens)) {
+            assert(["input", "output", "reasoning", "cached", "write", "longWrite"].includes(k));
+            assert(v === null || (Number.isSafeInteger(v) && v >= 0));
+          }
+          assert.equal(call.nanoUSD, price(call.provider, call.tokens));
+        } else assert.equal(call.nanoUSD, null);
+      }
+      return {
+        kind,
+        index,
+        prompt,
+        submitted,
+        elapsedMs,
+        responseMs,
+        observed,
+        posted,
+        path,
+        pass,
+        checks,
+        calls,
+      };
+    });
+    result[stage] = { revision: source.revision, fixtureHash: source.fixtureHash, rows };
+    console.log(stage, wordingSummary(rows));
+  }
+  assert.notEqual(result.baseline.revision, result.retest.revision);
+  assert.equal(result.retest.revision, result.holdout.revision);
+  const data = JSON.stringify(result, null, 2) + "\n";
+  assert(!/@|https?:|x-vercel|access_token|_vercel|bearer |\.vercel\.app|127\.0\.0\.1/i.test(data));
+  if (published) assert.deepEqual(result, published);
+  else fs.writeFileSync(path, data);
+}
+
+if (process.argv.includes("--verify") || process.argv.includes("--export")) evidence();
+else if (process.argv.includes("--capture")) await capture();
 else offline();

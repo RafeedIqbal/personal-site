@@ -1,3 +1,4 @@
+import { useScratch } from "./Interactions";
 import { useRowIndex, useRowKeys, useBookmarks } from "./RowState";
 import { useRef, useState, type CSSProperties } from "react";
 import {
@@ -372,10 +373,10 @@ function EventStamp({ label }: { label: string }) {
 // Repeated dates still make navigable day tabs, and repeated categories
 // can be filtered without losing the unfiltered schedule.
 function Schedule({ part }: { part: Part }) {
-  const [filter, choose] = useState("");
+  const [filter, choose] = useScratch(part, "schedule-filter", "");
   const keys = useRowKeys();
   const saved = useBookmarks(part);
-  const [savedOnly, showSaved] = useState(false);
+  const [savedOnly, showSaved] = useScratch(part, "saved-only", false);
   const filterButton = useRef<HTMLButtonElement>(null);
   const tags = [...new Set(part.items.flatMap((row) => (row.tag ? [row.tag] : [])))];
   const grouped = tags.length > 1 && tags.length < part.items.length;

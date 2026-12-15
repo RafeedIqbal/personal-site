@@ -20,6 +20,7 @@ import {
 import SectionBoundary from "./SectionBoundary";
 import EraArt from "./EraArt";
 import Signature from "./Signature";
+import { destinations, shortcuts } from "@/lib/fluid/feature";
 import HeroDetail from "./HeroDetail";
 import { Market } from "./Market";
 import { useReadingPosition } from "./useReadingPosition";
@@ -123,12 +124,11 @@ function Mark({ part }: { part: Part }) {
   return <Shape aria-hidden size="1.1em" />;
 }
 
-function destinations(design: Design) {
-  return design.parts.filter(
-    (p) =>
-      !["hero", "sidebar", "navbar", "ticker", "footer", "links", "button"].includes(p.kind) &&
-      (!!p.label || !["divider", "quote", "image"].includes(p.kind)),
-  );
+function distinctLink(section: Part, list: Part[], format: (part: Part) => string) {
+  const label = format(section);
+  const same = list.filter((p) => format(p) === label);
+  const index = same.findIndex((p) => p.id === section.id);
+  return index > 0 ? label + " " + (index + 1) : label;
 }
 function DestinationIcon({ kind }: { kind?: Part["kind"] }) {
   const Shape = !kind
@@ -166,10 +166,11 @@ function JumpList({ part, close }: { part: Part; close?: () => void }) {
     design.parts.some((p) => p.kind === "hero") &&
     sections.length > 1;
   const home = { id: "top", title: "Home", label: "Home", kind: undefined };
-  const primary =
-    branded && actions[sections[0].kind] && sections[0].kind !== "faq" ? sections[0] : undefined;
+  const first = branded ? shortcuts(design)[0] : undefined;
+  const primary = first && actions[first.kind] && first.kind !== "faq" ? first : undefined;
+  const label = (part: Part) => (branded ? navLabel(part) : part.label || part.title);
   const links = primary
-    ? [...sections.slice(1), primary]
+    ? [...sections.filter((p) => p !== primary), primary]
     : branded || (hasEdition(design) && part.kind === "footer")
       ? sections
       : [home, ...sections];
@@ -187,7 +188,7 @@ function JumpList({ part, close }: { part: Part; close?: () => void }) {
         >
           {icons && <DestinationIcon kind={p.kind} />}
           {numbered && <small aria-hidden="true">{String(i + 1).padStart(2, "0")}</small>}
-          {primary === p ? shortcut(primary) : branded && p.kind ? navLabel(p) : p.label || p.title}
+          {primary === p ? shortcut(primary) : p.kind ? distinctLink(p, sections, label) : p.title}
           {part.kind === "links" && <ArrowUpRight size={20} />}
         </Link>
       ))}
@@ -393,10 +394,8 @@ function Hero({ part }: { part: Part }) {
       "handset",
       "dispatch",
     ].includes(variant);
-  const destinationsHere = destinations(design);
-  const wall = destinationsHere.find((item) => item.kind === "guestbook");
-  const links = destinationsHere.slice(0, 2);
-  if (style === "orbital" && wall && !links.includes(wall)) links[1] = wall;
+  const links = shortcuts(design);
+  const label = (item: Part) => (hasEdition(design) ? shortcut(item) : item.label || item.title);
   const kicker =
     part.label &&
     part.label !== part.title &&
@@ -421,7 +420,7 @@ function Hero({ part }: { part: Part }) {
         <div className="fd-shortcuts">
           {links.map((item, i) => (
             <Link key={item.id} className={i === 0 ? "fd-button" : "fd-secondary"} id={item.id}>
-              {hasEdition(design) ? shortcut(item) : item.label || item.title}
+              {distinctLink(item, links, label)}
               {style !== "orbital" && <ArrowDown aria-hidden size={17} />}
             </Link>
           ))}

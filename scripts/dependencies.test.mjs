@@ -197,3 +197,16 @@ test("the site's ESLint global ignores still apply", async () => {
   assert.equal(await eslint.isPathIgnored(path.join(siteRoot, "node_modules/x/index.js")), true);
   assert.equal(await eslint.isPathIgnored(path.join(siteRoot, "app/(portfolio)/page.tsx")), false);
 });
+
+test("Fluid includes the published license for each installed font family used in its layout", async () => {
+  const layout = await readFile(path.join(siteRoot, "app/fluid/layout.tsx"), "utf8");
+  const modules = new Set(
+    [...layout.matchAll(/import "(@fontsource(?:-variable)?\/[^/"]+)/g)].map((match) => match[1]),
+  );
+  assert.ok(modules.size > 0);
+  for (const font of modules) {
+    const src = path.join(siteRoot, "node_modules", font, "LICENSE");
+    const dest = path.join(siteRoot, "public/fluid/licenses", font.replace("/", "-") + ".txt");
+    assert.equal((await readFile(dest, "utf8")).trimEnd(), (await readFile(src, "utf8")).trimEnd(), font);
+  }
+});

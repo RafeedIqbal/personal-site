@@ -429,7 +429,9 @@
 }
 .fd-page [data-part="poll"] .fd-poll {
   margin-inline: var(--start) var(--end);
-  justify-content: center;
+  justify-content: stretch;
+  width: 100%;
+  text-align: var(--place);
 }
 .fd-page [data-part="poll"] .fd-poll button {
   position: relative;

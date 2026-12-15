@@ -356,3 +356,93 @@ test("a responsive page keeps its reading edge, data, bookmark and primary navig
   }
   expect(errors).toEqual([]);
 });
+
+test("the hero keeps its ride and links across layout changes, duplicates and a choice of sources", async ({
+  page,
+}) => {
+  await page.goto("/fluid/demo/club");
+  const links = page.locator(".fd-hero .fd-shortcuts a");
+  const targets = () => links.evaluateAll((rows) => rows.map((a) => a.getAttribute("href")));
+  const feature = page.getByRole("group", { name: "Featured event" });
+  const ride = button(page, "Bookmark Greenbelt Gravel");
+  await button(page, "Next event").click();
+  await button(page, "Next event").click();
+  await ride.click();
+  await expect.poll(targets).toEqual(["#fd-schedule", "#fd-faq"]);
+  await send(page, "Make the hero layout split");
+  await expect(ride).toHaveAttribute("aria-pressed", "true");
+  await send(page, "Use the Y2K theme");
+  await expect(ride).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Undo").click();
+  await expect(ride).toHaveAttribute("aria-pressed", "true");
+  await send(page, "Add a histogram");
+  await expect.poll(targets).toEqual(["#fd-schedule", "#fd-faq"]);
+  await send(page, "Duplicate the schedule");
+  await expect(page.locator('[data-part="schedule"]')).toHaveCount(2);
+  await expect.poll(targets).toEqual(["#fd-schedule", "#fd-faq"]);
+  await expect(ride).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Visual edits").click();
+  await page.getByLabel("Selected section").selectOption("hero");
+  const choice = page.getByLabel("Hero live detail");
+  await expect(choice).toHaveValue("schedule");
+  await choice.selectOption("schedule-2");
+  await button(page, "Test interactions").click();
+  await expect(feature).toContainText("Park Loop");
+  await expect(button(page, "Bookmark Park Loop")).toHaveAttribute("aria-pressed", "false");
+  await button(page, "Next event").click();
+  await button(page, "Next event").click();
+  await expect(ride).toHaveAttribute("aria-pressed", "false");
+  await button(page, "Back to editing").click();
+  await choice.selectOption("schedule");
+  await expect(ride).toHaveAttribute("aria-pressed", "true");
+});
+
+test("undo of a removed schedule keeps its filter and bookmarks, without copying them to a new section", async ({
+  page,
+}) => {
+  await page.goto("/fluid/demo/club");
+  await button(page, "Bookmark Park Loop").click();
+  await button(page, "Saved only (1)").click();
+  await button(page, "Pick a section").click();
+  await page.getByLabel("Choose a section").selectOption("schedule");
+  await button(page, "Remove section").click();
+  await expect(page.locator(".fd-programme")).toHaveCount(0);
+  await button(page, "Undo").click();
+  await expect(button(page, "Saved only (1)")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".fd-programme li")).toHaveCount(1);
+  await expect(button(page, "Bookmark Park Loop")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Redo").click();
+  await send(page, "Add a schedule");
+  await expect(page.locator(".fd-programme")).toBeVisible();
+  await expect(page.locator(".fd-schedule-filter")).toHaveCount(0);
+});
+
+test("poll choices align to the page's reading edge, and a vote survives realignment", async ({ page }) => {
+  const design = start("Music poll", "night");
+  design.theme.align = "left";
+  insert(design, "poll");
+  await setup(page, design);
+  const poll = page.locator(".fd-poll");
+  const choice = poll.getByRole("button").first();
+  await choice.click();
+  for (const alignment of ["left", "right", "center"]) {
+    if (alignment === "right") await send(page, "Align the page right");
+    if (alignment === "center") await send(page, "Center the page");
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .poll(() =>
+        poll.evaluate((el, edge) => {
+          const rect = el.closest(".fd-inner")!.getBoundingClientRect();
+          const first = el.querySelector("button")!.getBoundingClientRect();
+          const diff =
+            edge === "left"
+              ? first.left - rect.left
+              : edge === "right"
+                ? first.right - rect.right
+                : (first.left + first.right - rect.left - rect.right) / 2;
+          return Math.abs(diff);
+        }, alignment),
+      )
+      .toBeLessThan(2);
+  }
+});

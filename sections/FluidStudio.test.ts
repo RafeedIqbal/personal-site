@@ -1229,6 +1229,21 @@ test("dragging across a picked title selects text without opening the copy edito
   await expect(page.getByRole("dialog", { name: "Edit section text" })).toBeVisible();
 });
 
+test("a section picked and removed before the next paint leaves keyboard focus on Undo", async ({ page }) => {
+  const start = new Date("2026-12-15T12:00:00Z");
+  await page.clock.install({ time: start });
+  await page.goto("/fluid");
+  await send(page, "Add a hero; then add a contact form");
+  await button(page, "Pick a section").click();
+  await page.clock.pauseAt(new Date(start.getTime() + 60_000));
+  await page.getByLabel("Choose a section").selectOption("form");
+  await expect(field(page)).toBeFocused();
+  await button(page, "Remove section").press("Enter");
+  await expect(section(page, "form")).toHaveCount(0);
+  await page.clock.runFor(80);
+  await expect(button(page, "Undo")).toBeFocused();
+});
+
 test("Undo restores a removed contact form in memory without saving entries or filling a new form", async ({
   page,
 }) => {

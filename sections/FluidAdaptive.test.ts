@@ -974,8 +974,9 @@ test("the presentation link starts clean and each visitor edit makes an independ
   await expect(page).toHaveURL(/\/fluid$/);
   await expect(page.getByRole("textbox", { name: "Hours for Bring a spare battery" })).toBeVisible();
   await press(second, "Calendar");
-  await expect(second).toHaveURL(/\/fluid$/);
   await expect(second.locator(".fw")).toHaveAttribute("data-view", "calendar");
+  await expect(second).toHaveURL(/\/fluid\/demo$/);
+  await expect(second.locator(".fluid-changes")).toHaveCount(0);
   await press(second, "History");
   await expect(second.locator(".fluid-entry")).toHaveCount(2);
   await second.close();
@@ -1997,4 +1998,29 @@ test("an instrument waits for a note, keeps one audio context across views and r
   await expect(tool).toHaveCount(0);
   await expect.poll(stats).toEqual({ created: 1, closed: 1, rejections: 0 });
   expect(errors).toEqual([]);
+});
+
+test("workspace tabs compose with a search and keep the demo URL until the first edit", async ({ page }) => {
+  await page.goto("/fluid/demo");
+  const search = page.getByRole("searchbox", { name: "Find a task" });
+  await search.fill("sound");
+  await press(page, "Open");
+  await expect(page.getByRole("button", { name: "Open", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(search).toHaveValue("sound");
+  await expect(page.locator(".fw-task")).toHaveCount(1);
+  await press(page, "Open");
+  await expect(search).toHaveValue("sound");
+  await press(page, "Calendar");
+  await expect(page.locator(".fw")).toHaveAttribute("data-view", "calendar");
+  await expect(search).toHaveValue("sound");
+  await expect(page).toHaveURL(/\/fluid\/demo$/);
+  await expect(page.locator(".fluid-status")).toBeHidden();
+  await prompt(page, "Switch to dark mode");
+  await expect(page).toHaveURL(/\/fluid$/);
+  await expect(search).toHaveValue("sound");
+  await prompt(page, "Show only my tasks");
+  await expect(search).toHaveValue("");
 });

@@ -1,5 +1,36 @@
 # Fluid in Claude Code
 
+## December 15–16, 2026 · Editor, output quality and measurement
+
+Seven further sessions used the signed-in Claude Code CLI with `claude-fable-5-2` and maximum effort. The hands-on sessions could read the checkout, run checks and interact with the local production app. The wording sessions supplied two sets of synthetic requests. One earlier attempt encountered a network interruption before an answer or usage receipt arrived. No other model took over. The Claude Artifacts comparison in the [public evaluation](fluid-evaluation.md) used the web product separately.
+
+### What changed after the reviews
+
+| Area | Observation and follow-up |
+| --- | --- |
+| Widget behavior | A row could inherit another row’s value after an edit. Stable record keys now connect the control to its source. The catalog runner exercises real input changes, view switches, size changes and a return to the original control. Focus recovery and keyboard activation have separate tests. |
+| Generated pages | The review found missing requested sections, poorly framed photos, labels with weak contrast and mismatches between a section’s content and alignment. The planner now considers the requested sections, photo tags, placement and palette before rendering. The inspector can adjust a photo’s focal point and preview the crop. The first timed North Loop screenshot still shows the original framing error. |
+| Visual editing | Stopping a request sometimes started it again. A repeated caption could target another card. The selection panel now handles cancellation, field identity, keyboard selection, draft changes and private notes. Tests cover composing a change on a narrow display, undoing it as one action and resuming the running app. |
+| Measurement | Two unusually fast edits used familiar wording. We published a retest plus an independent set of 20 requests, kept the original timings and disclosed overlapping runs and limited observation times. A full-screen screenshot now handles Escape separately from the report. |
+| Live demo | A final check used over 150 scripted actions across desktop and emulated phone sessions. The fixes preserve a selected event through layout changes, retain the hero’s destinations as sections are added, combine a typed search with task filters, and keep the demo address for ordinary in-app actions. |
+| Color and small screens | A light/dark round trip used to replace parts of the design. It now keeps the original style and private state. Phone controls take less space and a new chart scrolls into view above them. Chart drafts, selected bins, tables and filters survive removing and restoring their sections. Tests cover the 320-pixel layout and all report tables. |
+
+These reviews ran against builds under development. The [browser and catalog checks](fluid.md#checks) cover the subsequent fixes. A repeated automated interaction can expose a regression. It cannot guarantee every possible generated combination, date, device or aesthetic judgment.
+
+### Additional Claude Code usage
+
+The CLI separates uncached input, cache reads, cache writes and output. The final column is its list-price equivalent, rounded to six places. The subscription’s actual cost is outside the Fluid usage ledger.
+
+| Session | Uncached input | Cache reads | Cache writes | Output | List-price equivalent |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Component behavior | 2,702 | 29,867,826 | 539,592 | 243,582 | $24.360137 |
+| Design samples | 132 | 13,291,775 | 349,825 | 125,595 | $13.280411 |
+| Visual editor | 136 | 12,946,610 | 292,107 | 134,011 | $12.624562 |
+| Benchmark review | 3,286 | 17,480,338 | 500,268 | 179,764 | $18.697392 |
+| First wording set | 4 | 36,996 | 28,033 | 18,080 | $1.179159 |
+| Fresh wording set | 4 | 38,419 | 41,166 | 35,111 | $2.070812 |
+| Follow-up interaction review | 8,035 | 15,451,120 | 437,951 | 136,675 | $15.625786 |
+
 ## December 15, 2026 · Expanded catalog and live software demo
 
 Two sessions used the installed Claude Code CLI, the signed-in subscription and `claude-fable-5-2` with maximum effort. Both could inspect this checkout and run local shell and browser tests. The design-generation API did not run either review. Both sessions reported zero tool permission denials and the same model throughout.

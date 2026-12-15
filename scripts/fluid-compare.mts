@@ -2,13 +2,15 @@
 // --capture can spend API credits. The default only checks published evidence.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { chromium, type Page } from "@playwright/test";
+import { waitForCanvasMedia } from "./fluid-ready.mts";
+import { chromium, expect, type Page } from "@playwright/test";
 import {
   prompts,
   services,
   trials,
   time,
   tableTrial,
+  clubExample,
   tableRecords,
   tableInstructions,
   fluidVersion,
@@ -86,6 +88,17 @@ function inspect() {
       faqToggled: [true, true, true],
     },
     standalone,
+    laterExample: {
+      ...clubExample,
+      url: "/fluid/demo/club",
+      prompts,
+      model: "gpt-6-luna",
+      effort: "low",
+      inputTokens: 3668,
+      outputTokens: 578,
+      estimatedNanoUSD: 747425,
+      browserTimings: null,
+    },
     supplemental: {
       ...supplemental,
       table: "Upcoming rides",
@@ -118,6 +131,69 @@ async function receipt(page: Page) {
         };
       }),
   );
+}
+
+async function savePicture(page: Page, path: string) {
+  const stage = page.locator(".fluid-stage:not([inert]) .fd-page");
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await waitForCanvasMedia(page, path);
+  await stage.screenshot({
+    path,
+    quality: 90,
+    animations: "disabled",
+    style: ".fluid-dock, .fr-entry, vercel-live-feedback, nextjs-portal {visibility:hidden !important}",
+  });
+}
+
+// The later example starts from a saved generation of the same build brief.
+// Keep it separate from timed runs. Both follow-ups must run offline.
+async function example() {
+  const url = new URL(process.env.FLUID_COMPARE_URL ?? "http://127.0.0.1:3048");
+  assert(["127.0.0.1", "localhost"].includes(url.hostname));
+  const dir = "output/fluid/comparisons/example/";
+  fs.mkdirSync(dir, { recursive: true });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 844 }, reducedMotion: "reduce" });
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.name));
+    await page.route("**/api/fluid/**", (route) => {
+      errors.push("Unexpected request");
+      return route.abort();
+    });
+    await page.goto(url.origin + "/fluid/demo/club");
+    const field = page.locator(".fluid-composer textarea");
+    const stage = page.locator(".fluid-stage:not([inert]) .fd-page");
+    await expect(field).toBeEditable();
+    for (const [i, prompt] of prompts.entries()) {
+      if (i) {
+        await field.fill(prompt);
+        await field.press("Enter");
+        await expect(field).toHaveValue("");
+      }
+      await expect(stage.locator("h1")).toHaveText(i ? "Weekend riders" : "Ride together");
+      await expect(stage.locator(".fd-faq details")).toHaveCount(4);
+      if (i === 2) {
+        const bars = stage.locator(".fhist-bars button[data-count]");
+        await expect(bars).toHaveCount(5);
+        assert.deepEqual(
+          await bars.evaluateAll((items) => items.map((el) => Number(el.getAttribute("data-count")))),
+          [5, 4, 2, 3, 2],
+        );
+      }
+      await savePicture(page, dir + "club-" + (i + 1) + ".jpg");
+      const faq = stage.locator(".fd-faq details").first();
+      const toggle = faq.locator("summary");
+      await toggle.click();
+      await expect(faq).toHaveAttribute("open", "");
+      await toggle.click();
+      await expect(faq).not.toHaveAttribute("open", "");
+    }
+    assert.deepEqual(errors, []);
+    console.log("Saved separate, untimed captures at " + dir);
+  } finally {
+    await browser.close();
+  }
 }
 
 async function capture() {
@@ -181,21 +257,7 @@ async function capture() {
       results.push(step);
       save();
       if (!(await stage.isVisible())) throw Error("No page in " + dir);
-      await p.evaluate(async () => {
-        await document.fonts.ready;
-        window.scrollTo({ top: 0, behavior: "instant" });
-        await Promise.all(
-          [...document.querySelectorAll<HTMLImageElement>(".fd-page img")].map((img) =>
-            img.decode().catch(() => null),
-          ),
-        );
-      });
-      await stage.screenshot({
-        path: dir + "fluid-" + (index + 1) + ".jpg",
-        quality: 90,
-        animations: "disabled",
-        style: ".fluid-dock, .fr-entry, vercel-live-feedback {visibility:hidden !important}",
-      });
+      await savePicture(p, dir + "fluid-" + (index + 1) + ".jpg");
       const faq = stage.locator(".fd-faq details").first();
       const summary = faq.locator("summary");
       const wasOpen = (await faq.getAttribute("open", { timeout: 1000 }).catch(() => null)) !== null;
@@ -225,5 +287,6 @@ async function capture() {
     await browser.close();
   }
 }
-if (process.argv.includes("--capture")) await capture();
+if (process.argv.includes("--example")) await example();
+else if (process.argv.includes("--capture")) await capture();
 else inspect();

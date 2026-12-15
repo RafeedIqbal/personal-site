@@ -193,9 +193,23 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   const canSuggest = !visual && suggesting && !busy && !collapsed && !modal && !picking;
   const options = canSuggest ? suggestions(text, design, target) : [];
   const showing = options.length > 0;
+  // End the guided sequence after its last step or once someone starts
+  // their own edit. A missed first step should never linger over the result.
+  const tour = demo?.suggestions;
+  const steps = draft?.prompts.slice(1) ?? [];
   const examples =
-    instance === 0 && !text && !picked && !picking && !busy && !error && !message && saved && !showing
-      ? demo?.suggestions?.filter((item) => !draft?.prompts.includes(item.text))
+    tour &&
+    instance === 0 &&
+    !text &&
+    !picked &&
+    !picking &&
+    !busy &&
+    !error &&
+    !message &&
+    saved &&
+    !showing &&
+    steps.every((prompt, i) => tour[i]?.text === prompt)
+      ? tour.slice(steps.length)
       : undefined;
   const previewDesign = usePreview(
     options[cursor],
@@ -529,7 +543,9 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     // Keep sibling jumps available after inspecting one change.
     if (!fromChanges) clearNotice();
     dismiss();
-    focus();
+    // The composer is already mounted while picking. A queued focus could
+    // steal Undo's turn if the selected section disappears before paint.
+    field.current?.focus({ preventScroll: true });
     if (design && id !== "page") revealEdit(root.current, { design, focus: id });
   }
   function report(e: unknown) {
@@ -594,9 +610,12 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       }
       merge.finish();
       const changed = design ? changesBetween(design, step.design, step.focus) : [];
-      setChanges(changed);
+      const browsing = action === "view";
+      setChanges(browsing ? [] : changed);
       pendingReveal.current =
-        action === "view" || (visual && action === "section")
+        browsing ||
+        (visual && action === "section") ||
+        (action === "undo" && !!before && before.design.parts.length > step.design.parts.length)
           ? null
           : {
               draft: next,
@@ -606,15 +625,19 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
             };
       if (action === "edit" && taskScopeHint(step.description)) setFilters(clearTaskFilters(step.focus));
       setDraft(next);
-      if (seed || draft?.revision === 0) leaveSeed();
+      // Browsing the demo is valuable history, but a tab or filter click
+      // should leave the demo URL and the running app undisturbed.
+      if (seed || (!browsing && instance === 0 && demo)) leaveSeed();
       setStale(false);
       setPicked(action === "section" ? step.focus : null);
       setPicking(false);
       // Launching the bundled example does not need a second floating bar.
       // Its zero-cost receipt remains available in the design history.
-      const demo =
+      const launchingDemo =
         launch && step.design.parts[0].kind === "workspace" && step.description === "Try the live demo";
-      setReceipt(demo && usage?.route === "direct" && !usage.calls.length ? null : usage);
+      setReceipt(
+        (launchingDemo || browsing) && usage?.route === "direct" && !usage.calls.length ? null : usage,
+      );
       const summary =
         visual && action === "edit"
           ? changed
@@ -624,7 +647,17 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
           : "";
       setMessage(note || summary || (seed ? "You’re now editing your own copy." : ""));
       // Preserve a partly typed prompt when undoing or trying out a look.
-      if (action === "edit") setText("");
+      if (action === "edit") {
+        setText("");
+        // Release a raised software keyboard before revealing the result.
+        if (
+          window.visualViewport &&
+          window.visualViewport.height < innerHeight * 0.85 &&
+          document.activeElement === field.current &&
+          matchMedia("(pointer: coarse)").matches
+        )
+          field.current?.blur();
+      }
       setPhase("idle");
     });
   }
@@ -1175,7 +1208,18 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
                 busy={busy}
               />
             )}
-            <form className="fluid-composer" onSubmit={submit} aria-label="Fluid prompt">
+            <form
+              className="fluid-composer"
+              data-compact={design && !text && !busy ? true : undefined}
+              onSubmit={submit}
+              aria-label="Fluid prompt"
+            >
+              {design && !text && (
+                <span className="fluid-short-hint" aria-hidden>
+                  {seed ? "Remix" : "Edit"}
+                  <span> this page</span>…
+                </span>
+              )}
               {design && (
                 <button
                   type="button"

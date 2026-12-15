@@ -34,15 +34,30 @@ export default function Histogram({ part, index }: ViewProps) {
   const source = values.join(",");
   const [scratch, remember] = useScratch<Scratch | undefined>(part, "observations", undefined);
   const [control, change] = useScratch<Buckets | undefined>(part, "bin-count", undefined);
-  const [edit, type] = useState<string>();
-  const [table, setTable] = useState(false);
-  const [pin, select] = useState<number>();
+  const [draft, setDraft] = useScratch<{ source: string; text: string } | undefined>(
+    part,
+    "pending-values",
+    undefined,
+  );
+  const edit = draft?.source === source ? draft.text : undefined;
+  const type = (text?: string) => setDraft(text === undefined ? undefined : { source, text });
+  const [table, setTable] = useScratch(part, "histogram-table", false);
+  const [pinned, setPinned] = useScratch<{ key: string; index: number } | undefined>(
+    part,
+    "selected-range",
+    undefined,
+  );
   const [hover, point] = useState<number>();
   const manual = scratch?.source === source;
   const series = manual ? scratch.data : values;
   const unit = part.settings.unit ?? "";
   const initial = part.settings.bins ?? 6;
   const count = control?.initial === initial ? control.value : initial;
+  // Never highlight a different range after a prompt changes the data or
+  // bin count. Undoing a change can still recover the original selection.
+  const key = count + "|" + series.join(",");
+  const pin = pinned?.key === key ? pinned.index : undefined;
+  const select = (index?: number) => setPinned(index === undefined ? undefined : { key, index });
   const data = bars(series, count, unit);
   const peak = Math.max(1, ...data.map((d) => d.count));
   const active = hover ?? pin ?? -1;
@@ -171,7 +186,14 @@ export default function Histogram({ part, index }: ViewProps) {
           <button
             type="button"
             className="fa-key"
-            onClick={() => type(edit === undefined ? series.join(", ") : undefined)}
+            onClick={(event) => {
+              const section = event.currentTarget.closest(".fhist");
+              type(edit === undefined ? series.join(", ") : undefined);
+              // Only the explicit edit action should focus the field. Restoring
+              // a removed chart must not steal focus from Undo or Redo.
+              if (edit === undefined)
+                requestAnimationFrame(() => section?.querySelector("textarea")?.focus());
+            }}
             aria-expanded={edit !== undefined}
           >
             <PencilLine size={15} /> Edit values
@@ -214,7 +236,6 @@ export default function Histogram({ part, index }: ViewProps) {
           <label>
             Observations
             <textarea
-              autoFocus
               value={edit}
               rows={3}
               maxLength={8192}

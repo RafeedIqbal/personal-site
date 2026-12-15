@@ -8,6 +8,7 @@ import {
   trials,
   tableInstructions,
   tableTrial,
+  clubExample,
   tableRecords,
   observedFirst,
   captureType,
@@ -16,7 +17,7 @@ import {
 } from "./report/builders.ts";
 import { policy } from "./server/policy.ts";
 import { modelIds, price, requestModel, taskFor } from "./server/providers.ts";
-import { prepare } from "./server/compose.ts";
+import { patchRules, prepare } from "./server/compose.ts";
 import { kinds } from "./design.ts";
 import { start, insert } from "./catalog.ts";
 
@@ -101,16 +102,34 @@ test("task priors track the winning effort within each provider, with specialist
     const input = { prompt, focus: "page", design: task === "edit" || task === "restyle" ? design : null };
     assert.equal(taskFor(prompt, input.design), task);
     let effort;
+    const compiled = prepare(prompt, input.design, input.focus);
     await assert.rejects(
       requestModel(
         "openai",
         {},
         input,
-        prepare(prompt, input.design, input.focus),
+        compiled,
         new AbortController().signal,
         () => {},
         async (_, init) => {
-          effort = JSON.parse(String(init?.body)).reasoning.effort;
+          const body = JSON.parse(String(init?.body));
+          effort = body.reasoning.effort;
+          if (input.design) {
+            assert.equal(body.instructions, compiled.instructions);
+            assert.equal(body.input, compiled.input);
+            assert.equal(body.prompt_cache_options, undefined);
+          } else {
+            assert.equal(body.store, false);
+            assert.deepEqual(body.prompt_cache_options, { mode: "explicit" });
+            const [rules, specific] = body.input[0].content;
+            assert.equal(body.input[0].role, "developer");
+            assert.equal(rules.text, patchRules);
+            assert.deepEqual(rules.prompt_cache_breakpoint, { mode: "explicit" });
+            assert(!rules.text.includes(prompt));
+            assert.equal(specific.prompt_cache_breakpoint, undefined);
+            assert.equal(rules.text + specific.text, compiled.instructions);
+            assert.deepEqual(body.input[1], { role: "user", content: compiled.input });
+          }
           return new Response("", { status: 503 });
         },
       ),
@@ -182,10 +201,80 @@ test("the public comparisons match the exact prompts, captures and separately la
     }
   }
   assert.equal(captures.size, 26);
+  const later = report.laterExample;
+  assert.equal(later.browserTimings, null);
+  assert.deepEqual(later.steps, clubExample.steps);
+  assert.deepEqual(later.prompts, prompts);
+  assert.equal(
+    later.estimatedNanoUSD,
+    price("openai", { input: later.inputTokens, output: later.outputTokens, write: 3665 }),
+  );
+  for (const item of clubExample.steps) {
+    assert(item.alt && item.image && !item.ms && !captures.has(item.image));
+    const image = readFileSync(folder + item.image);
+    assert.equal(image.readUInt16BE(), 0xffd8);
+    assert.equal(image.readUInt16BE(image.length - 2), 0xffd9);
+  }
   assert.equal(captureType(trials.v0?.steps[2]), "Full page");
   assert.deepEqual(report.fluid.calls, [1, 0, 0]);
   assert.equal(
     report.fluid.estimatedNanoUSD[0],
     price("openai", { input: 3413, output: 491, write: 3410, cached: 0, longWrite: 0 }),
   );
+});
+
+test("the hosted wording study separates tuned requests and independent follow-ups", async () => {
+  const { wordingSummary } = await import("./report/wording.ts");
+  const study: import("./report/wording.ts").WordingStudy = JSON.parse(
+    readFileSync("public/fluid/benchmarks/wording.json", "utf8"),
+  );
+  assert.deepEqual(
+    study.baseline.rows.map((r) => r.prompt),
+    study.retest.rows.map((r) => r.prompt),
+  );
+  assert.equal(study.baseline.fixtureHash, study.retest.fixtureHash);
+  assert.notEqual(study.retest.fixtureHash, study.holdout.fixtureHash);
+  assert.notEqual(study.baseline.revision, study.retest.revision);
+  assert.equal(study.retest.revision, study.holdout.revision);
+  for (const [source, local, elapsed, cost] of [
+    [study.baseline, 2, 4460, 9512755],
+    [study.retest, 16, 52, 2318950],
+    [study.holdout, 8, 3491, 6184225],
+  ] as const) {
+    const summary = wordingSummary(source.rows);
+    assert.equal(summary.samples, 20);
+    assert.equal(summary.passed, 20);
+    assert.equal(summary.kept, 20);
+    assert.equal(summary.direct, local);
+    assert.equal(summary.elapsed, elapsed);
+    assert.equal(summary.nanoUSD, cost);
+    assert(!summary.missing);
+    for (const r of source.rows) {
+      assert.equal(r.pass, Object.values(r.checks).every(Boolean));
+      assert.equal(r.posted, r.path === "local" ? 0 : 1);
+      assert.equal(r.posted, r.calls.length);
+      for (const c of r.calls) {
+        assert(c.tokens && c.ok && c.ms <= r.elapsedMs);
+        assert.equal(price(c.provider, c.tokens), c.nanoUSD);
+      }
+    }
+  }
+});
+
+test("published experiment costs reconcile across all five sources without starting paid work", async () => {
+  const { execFileSync } = await import("node:child_process");
+  execFileSync(process.execPath, [
+    "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+    "scripts/fluid-costs.mts",
+  ]);
+  const { groups, summary } = JSON.parse(readFileSync("public/fluid/benchmarks/costs.json", "utf8"));
+  assert.equal(groups.length, 5);
+  assert.deepEqual(summary, {
+    attempts: 376,
+    reported: 368,
+    input: 1213603,
+    output: 213531,
+    unknownOutputs: 0,
+    nanoUSD: 229253022,
+  });
 });

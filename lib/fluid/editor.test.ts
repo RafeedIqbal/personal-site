@@ -1,3 +1,4 @@
+import { darkMode } from "./colors.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -86,7 +87,8 @@ test("approved substitutes keep the source gallery and explanatory note", () => 
   assert.match(edit("Use the font Rosy Custom Sans", initial).note!, /built-in/);
   assert.equal(edit("Use a wide coastal photograph for the hero", initial).design.parts[0].image, "cove");
   const dark = edit("Switch to dark mode but keep the header white.", pages);
-  assert.equal(dark.design.theme.style, "night");
+  assert.equal(dark.design.theme.style, pages.design.theme.style);
+  assert.ok(darkMode(dark.design.theme));
   assert.equal(dark.design.parts[0].settings.background, "#ffffff");
 });
 test("every v1 part validates and its static assets resolve", () => {

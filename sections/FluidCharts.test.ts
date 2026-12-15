@@ -67,3 +67,70 @@ test("histogram shows actual observations, empty bins, keyboard inspection and s
   }
   expect(requests).toEqual([]);
 });
+
+test("undo and redo recover private chart controls without sending a draft or scrolling to the hero", async ({
+  page,
+}) => {
+  await page.goto("/fluid/demo/club");
+  const editor = page.locator(".fluid-composer textarea");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Add histogram").click();
+  await editor.press("Enter");
+  const graph = page.locator(".fhist");
+  await expect(graph).toBeVisible();
+  await expect(page.locator(".fluid-demo-edits")).toHaveCount(0);
+  await graph.getByRole("slider", { name: "Bins" }).press("ArrowRight");
+  await graph.locator(".fhist-bars button").nth(2).click();
+  await button("Data").click();
+  await button("Edit values").click();
+  const draft = graph.getByRole("textbox", { name: "Observations" });
+  await expect(draft).toBeFocused();
+  await draft.fill("2, 171.917, 815, ");
+  const selected = graph.getByRole("group", { name: "Bin counts" }).getByRole("button").nth(2);
+  await expect(selected).toHaveAttribute("aria-pressed", "true");
+  await button("Undo").click();
+  await expect(graph).toHaveCount(0);
+  await expect(page.locator(".fd-hero h1")).not.toBeInViewport();
+  await button("Redo").click();
+  await expect(draft).toHaveValue("2, 171.917, 815, ");
+  await expect(draft).not.toBeFocused();
+  await expect(selected).toHaveAttribute("aria-pressed", "true");
+  await button("History").click();
+  await expect(page.getByRole("dialog")).not.toContainText("171.917");
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 664],
+]) {
+  test(
+    "the ride histogram clears the phone editor at " + width + "px without a second scroll",
+    async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/fluid/demo/club");
+      await page.getByRole("button", { name: "Add histogram", exact: true }).click();
+      const input = page.locator(".fluid-composer textarea");
+      await input.press("Enter");
+      const section = page.locator('[data-part="histogram"]');
+      await expect(section.locator(".fhist-x")).toHaveText("Distance (km)");
+      const dock = page.locator(".fluid-dock");
+      await expect
+        .poll(() =>
+          section.evaluate((el) => {
+            const dock = document.querySelector(".fluid-dock")!.getBoundingClientRect();
+            const first = el.querySelector("h2")!.getBoundingClientRect();
+            const last = el.querySelector(".fhist-x")!.getBoundingClientRect();
+            return first.top >= 0 && last.bottom + 4 < dock.top && dock.height <= innerHeight * 0.2;
+          }),
+        )
+        .toBe(true);
+      const controls = dock.getByRole("button");
+      for (const control of await controls.all()) {
+        if (await control.isVisible()) await expect(control).toBeInViewport({ ratio: 0.95 });
+      }
+      await input.fill("Make the histogram bars green");
+      await expect(input).toHaveValue("Make the histogram bars green");
+      expect((await input.boundingBox())!.width).toBeGreaterThan(width * 0.8);
+    },
+  );
+}

@@ -1,3 +1,4 @@
+import { preserveHeroLinks } from "./feature.ts";
 import { sourceIds, tracksRows } from "./rowKeys.ts";
 import { collectionVariants } from "./sets/index.ts";
 import { taskSettings, validTaskSettings } from "./taskSchema.ts";
@@ -283,6 +284,11 @@ export const settingsSchema = z.strictObject({
   date: z.iso.date().optional(),
   bins: number(1, 20).optional(),
   unit: z.string().trim().min(1).max(22).optional(),
+  featureTarget: z
+    .string()
+    .regex(/^(?:schedule|products)(?:-[1-9]\d{0,5})?$/)
+    .optional(),
+  shortcutRank: number(1, 999999).optional(),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 const requiredItems = new Set<Kind>([
@@ -340,6 +346,12 @@ export const partSchema = z
     )
       invalid("Focal points are available for single photos.");
     if (settings.feature && kind !== "hero") invalid("A live detail belongs in the hero.");
+    if (
+      settings.featureTarget &&
+      (!settings.feature ||
+        settings.featureTarget.split("-")[0] !== (settings.feature === "event" ? "schedule" : "products"))
+    )
+      invalid("This live detail needs a matching section.");
     if (settings.crop && !["hero", "article", "image", "gallery", "cards", "products"].includes(kind))
       invalid("This layout has no crop.");
     if (
@@ -433,6 +445,7 @@ export function validateEdit(design: Design, focus: string, note?: string, prior
   if (!result || (focus !== "page" && !result.parts.some((part) => part.id === focus))) {
     throw new FluidError("That change didn’t fit the page. Try a smaller edit.");
   }
+  if (prior) preserveHeroLinks(result, prior);
   // Keys are scoped to a section. Leave existing v1 snapshots alone.
   for (const part of result.parts) {
     if (

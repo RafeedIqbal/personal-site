@@ -8,6 +8,8 @@ The reading view, mobile section menu, and case disclosures work without JavaScr
 
 Open `/fluid` and select **Try live demo**, or present directly from `/fluid/demo`. Add a task, ask for “Show team workload” and switch the board to a calendar. The chart and calendar read from the same tasks while the interface changes. You can also start with a blank prompt and build a single-page website. This route uses JavaScript. The demo, catalog and direct edits work without provider credentials.
 
+Open **How it works** for an interactive system diagram, model costs and a side-by-side comparison of the same brief across nine tools. Try `/fluid/demo/club` to run the follow-up edits on a second version of the cycling club. The [evaluation guide](docs/fluid-evaluation.md) includes screenshots, prompts, results and reproduction steps.
+
 See [the interactive catalog](docs/fluid-catalog.md) for examples and design references. [Development and deployment](docs/fluid.md) covers generation, private drafts, fixed snapshots and the preview service.
 
 ## Development

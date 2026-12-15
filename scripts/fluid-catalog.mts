@@ -9,6 +9,7 @@ import { heroLayouts } from "../lib/fluid/directions.ts";
 import { elements, isExtra } from "../lib/fluid/elements.ts";
 import { modesFor, modeGallery, setMode } from "../lib/fluid/modes.ts";
 import { verifyControls } from "./fluid-controls.mts";
+import { waitForCanvasMedia } from "./fluid-ready.mts";
 import { showcase } from "../lib/fluid/showcase.ts";
 
 const origin = new URL(process.env.FLUID_LOCAL || "http://127.0.0.1:3000");
@@ -76,8 +77,7 @@ if (!suite.size || suite.has("themes")) {
 }
 
 async function inspect(page: Page) {
-  return page.evaluate(async () => {
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  return page.evaluate(() => {
     const issues = new Set<string>();
     if (document.documentElement.scrollWidth > innerWidth + 1) issues.add("page wider than viewport");
     const root = document.querySelector(".fd-page")!;
@@ -156,13 +156,9 @@ try {
   if (suite.has("controls")) await verifyControls(page, groups, mount, issues);
   for (const [name, fixture] of cases) {
     await mount(name, fixture);
-    await page.evaluate(async () => {
-      const pictures = [...document.querySelectorAll<HTMLImageElement>(".fd-page img")];
-      for (const image of pictures) image.loading = "eager";
-      await Promise.all([document.fonts.ready, ...pictures.map((img) => img.decode())]);
-    });
     for (const width of widths) {
       await page.setViewportSize({ width, height: 860 });
+      await waitForCanvasMedia(page, name);
       const bad = await inspect(page);
       if (bad.length) issues.push(name + " at " + width + "px — " + bad.slice(0, 4).join(", "));
     }

@@ -54,7 +54,7 @@ function EditSummary({
         onClick={() => setExpanded(!expanded)}
       >
         <ChevronDown size={15} aria-hidden />
-        {expanded ? "Less" : label}
+        <span className="fluid-summary-label">{expanded ? "Less" : label}</span>
         {message && !expanded && <span>· Note</span>}
       </button>
       {!expanded && (

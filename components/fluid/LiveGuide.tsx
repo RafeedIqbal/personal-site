@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import { palette, contrast } from "@/lib/fluid/colors";
+import { darkMode } from "@/lib/fluid/colors";
 import type { Part } from "@/lib/fluid/design";
 import { canGroup } from "@/lib/fluid/taskSchema";
 import { currentMode, modesFor } from "@/lib/fluid/modes";
@@ -47,10 +47,7 @@ export function LiveGuide({ part }: { part: Part }) {
       [commands[1], commands[2]] = [commands[2], commands[1]];
     }
   }
-  const paper = design.theme.background ?? palette(design.theme)[0];
-  commands.push(
-    contrast(paper, "#ffffff") > contrast(paper, "#000000") ? "Switch to light mode" : "Switch to dark mode",
-  );
+  commands.push(darkMode(design.theme) ? "Switch to light mode" : "Switch to dark mode");
   function mobile(command: string) {
     return command.replace(/^(?:Switch to |Show (?=team )|Add (?:a )?)/, "");
   }

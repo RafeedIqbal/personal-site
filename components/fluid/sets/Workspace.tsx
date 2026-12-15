@@ -656,7 +656,10 @@ export default function Workspace({ part, mode }: ViewProps) {
                 type="button"
                 aria-pressed={filter === "all" ? scope === "all" : filter === "mine" ? mine : open}
                 onClick={() => {
-                  if (segment || search) edit({ segment: "", search: "" });
+                  // “All tasks” clears every filter. Status and ownership
+                  // narrow the current search in either order.
+                  if (filter === "all" && search) edit({ segment: "", search: "" });
+                  else if (segment) edit({ segment: "" });
                   const nextMine = filter !== "all" && (filter === "mine" ? !mine : mine);
                   const nextOpen = filter !== "all" && (filter === "open" ? !open : open);
                   const next =

@@ -60,7 +60,12 @@ export default function ReportEntry({
         title="How it works"
         aria-label="How it works"
         aria-haspopup="dialog"
-        onClick={show}
+        onClick={(event) => {
+          // WebKit doesn't focus buttons on a pointer click. Give the native
+          // dialog an explicit return target for both keyboard and touch.
+          event.currentTarget.focus({ preventScroll: true });
+          show();
+        }}
       >
         <BookOpen size={16} aria-hidden />
         How it works

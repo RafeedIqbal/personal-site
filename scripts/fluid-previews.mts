@@ -13,6 +13,7 @@ import { modeGallery, setMode } from "../lib/fluid/modes.ts";
 import { directEdit } from "../lib/fluid/edits.ts";
 import { trialCommand } from "../lib/fluid/suggestions.ts";
 import { trials } from "../lib/fluid/trials.ts";
+import { waitForCanvasMedia } from "./fluid-ready.mts";
 import { showcase } from "../lib/fluid/showcase.ts";
 
 function cover(variant: HeroLayout) {
@@ -128,13 +129,8 @@ try {
       const toggle = subject.locator(".fi-open");
       if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
     }
-    await page.evaluate(async () => {
-      const pictures = [...document.querySelectorAll<HTMLImageElement>(".fd-page img")];
-      for (const img of pictures) img.loading = "eager";
-      await Promise.all([document.fonts.ready, ...pictures.map((img) => img.decode())]);
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      window.scrollTo({ top: 0, behavior: "instant" });
-    });
+    await waitForCanvasMedia(page, name);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     const preferred = Math.round((width * 9) / 16);
     // Focus the tool itself and give tall tools some extra height before
     // fitting the screenshot into the common aspect ratio.

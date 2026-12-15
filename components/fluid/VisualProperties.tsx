@@ -26,10 +26,10 @@ import { changeCopy, copyLimit, copyValue, relativePoint, type Target } from "@/
 import { styleNames, displayTheme } from "@/lib/fluid/directions";
 import { modesFor, canShow, currentMode, modeLabel, setMode } from "@/lib/fluid/modes";
 import { sectionLimits, type Arrangement } from "@/lib/fluid/sections";
-import { palette, visible, contrast } from "@/lib/fluid/colors";
+import { palette, visible, visibleAccent, contrast } from "@/lib/fluid/colors";
 import { remixColors } from "@/lib/fluid/colorways";
 import { images, assetIds, type ImageId } from "@/lib/fluid/images";
-import { featureSource } from "@/lib/fluid/feature";
+import { featureSource, sources } from "@/lib/fluid/feature";
 import { focusFor } from "@/lib/fluid/focal";
 import { imagePlaces } from "@/lib/fluid/pictures";
 import { subjectImages } from "@/lib/fluid/subjects";
@@ -120,8 +120,11 @@ function Color({
 
 // Measure the *rendered* image. A layout, font or viewport change can
 // resize its content box without changing the saved focus percentages.
-function usePhotoWindow(stage: Stage, id: string, image?: ImageId) {
-  const [frame, setFrame] = useState<{ width: number; height: number }>();
+function usePhotoWindow(stage: Stage, id: string, layout: string, image?: ImageId) {
+  // ResizeObserver reports after layout. A new device, composition, or
+  // subject must not display the previous photo's crop while it measures.
+  const key = [id, layout, image].join(":");
+  const [frame, setFrame] = useState<{ key: string; width: number; height: number }>();
   useLayoutEffect(() => {
     if (!image) return;
     const node = sectionNode(stage, id)?.querySelector<HTMLImageElement>("img.fd-picture");
@@ -137,6 +140,7 @@ function usePhotoWindow(stage: Stage, id: string, image?: ImageId) {
         const relative = width / height / (size.width / size.height);
         const cover = getComputedStyle(node).objectFit === "cover";
         setFrame({
+          key,
           width: cover ? Math.min(100, relative * 100) : 100,
           height: cover ? Math.min(100, 100 / relative) : 100,
         });
@@ -144,8 +148,8 @@ function usePhotoWindow(stage: Stage, id: string, image?: ImageId) {
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [stage, id, image]);
-  return frame;
+  }, [stage, id, image, key]);
+  return frame?.key === key ? frame : undefined;
 }
 
 function Framing({
@@ -389,6 +393,16 @@ export default function VisualProperties({
   const bg = surface?.background ?? settings?.background ?? theme.background ?? paper;
   const fg = surface?.ink ?? settings?.ink ?? theme.ink ?? ink;
   const primary = surface?.accent ?? settings?.accent ?? theme.accent ?? accent;
+  const detailOptions = (["event", "bag"] as const).flatMap((feature) => {
+    const choices = sources(design, feature);
+    const name = feature === "event" ? "Featured event" : "Shopping bag";
+    return choices.map(({ id, title }, i) => ({
+      id,
+      feature,
+      target: choices.length > 1 ? id : undefined,
+      label: choices.length > 1 ? name + " " + (i + 1) + " · " + title : name,
+    }));
+  });
   const limits = part && sectionLimits(design, part);
   const subject = part && (row ?? part);
   const canImage =
@@ -422,6 +436,7 @@ export default function VisualProperties({
   const frame = usePhotoWindow(
     stage,
     selection.id,
+    device + ":" + (part ? currentMode(design, part) : ""),
     !row && selection.field === "image" ? part?.image : undefined,
   );
   function slider(name: Dim, label: string, min: number, max: number, initial: number, step = 1) {
@@ -615,25 +630,26 @@ export default function VisualProperties({
                 </select>
               </label>
             )}
-            {part.kind === "hero" &&
-              (part.settings.feature || featureSource(design, "event") || featureSource(design, "bag")) && (
-                <label>
-                  Live detail
-                  <select
-                    aria-label="Hero live detail"
-                    value={part.settings.feature ?? ""}
-                    onChange={(e) => patch({ feature: (e.target.value || undefined) as Settings["feature"] })}
-                  >
-                    <option value="">None</option>
-                    <option value="event" disabled={!featureSource(design, "event")}>
-                      Featured event
+            {part.kind === "hero" && detailOptions.length > 0 && (
+              <label>
+                Live detail
+                <select
+                  aria-label="Hero live detail"
+                  value={featureSource(design, part.settings.feature)?.id ?? ""}
+                  onChange={(event) => {
+                    const choice = detailOptions.find((item) => item.id === event.target.value);
+                    patch({ feature: choice?.feature, featureTarget: choice?.target });
+                  }}
+                >
+                  <option value="">None</option>
+                  {detailOptions.map(({ id, label }) => (
+                    <option key={id} value={id}>
+                      {label}
                     </option>
-                    <option value="bag" disabled={!featureSource(design, "bag")}>
-                      Shopping bag
-                    </option>
-                  </select>
-                </label>
-              )}
+                  ))}
+                </select>
+              </label>
+            )}
             {items.length > 0 && (
               <label>
                 Content
@@ -764,6 +780,12 @@ export default function VisualProperties({
                 }
               />
             ),
+          )}
+          {!multiple && part?.kind !== "button" && contrast(bg, primary) < 3 && (
+            <p>
+              Accent appears as {visibleAccent(bg, visible(bg, fg), primary)} for contrast. Your original
+              swatch is saved.
+            </p>
           )}
           {page && (
             <button

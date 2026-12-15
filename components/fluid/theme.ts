@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { hasEdition } from "@/lib/fluid/directions";
 import type { Design, Font, Part, Theme } from "@/lib/fluid/design";
-import { contrast, mix, palette, readableTheme, visible, surfaceColors } from "@/lib/fluid/colors";
+import { contrast, mix, palette, readableTheme, visible, visibleAccent, surfaceColors } from "@/lib/fluid/colors";
 export { visible } from "@/lib/fluid/colors";
 
 export const faces: Record<Font, string> = {
@@ -46,7 +46,8 @@ export function tokens(theme: Theme, part?: Part): Variables {
   const isButton = part?.kind === "button";
   const bg = (!isButton ? s?.background : undefined) ?? theme.background ?? paper;
   const fg = visible(bg, s?.ink ?? theme.ink ?? ink);
-  const primary = (isButton ? s?.background : undefined) ?? s?.accent ?? theme.accent ?? accent;
+  const primary =
+    (isButton ? s?.background : undefined) ?? visibleAccent(bg, fg, s?.accent ?? theme.accent ?? accent);
   // A dark primary can disappear against a photograph. Use the first
   // brand colour that stands clear of the shaded area behind the links.
   const cover =

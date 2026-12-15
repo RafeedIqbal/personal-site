@@ -2,7 +2,7 @@ import { PanelsRightBottom, Monitor, MousePointer2, Redo2, Smartphone, Tablet, X
 import { Undo } from "./Compare";
 import type { Design, Theme } from "@/lib/fluid/design";
 import { faces } from "./theme";
-import { palette, readableTheme } from "@/lib/fluid/colors";
+import { palette, readableTheme, visibleAccent } from "@/lib/fluid/colors";
 import { styleNames } from "@/lib/fluid/directions";
 import { labelFor } from "@/lib/fluid/suggestions";
 import { warmTheme, type Timeline } from "./session";
@@ -76,7 +76,7 @@ export default function Inspector({
         <button
           type="button"
           aria-label="Pick a section"
-          title="Pick a section"
+          title={part ? "Editing " + label + " · Pick a section" : "Pick a section"}
           disabled={busy}
           aria-pressed={picking}
           onClick={togglePick}
@@ -122,7 +122,7 @@ export default function Inspector({
               <small>Looks</small>
               {looks.map((theme) => {
                 const { background, ink } = readableTheme(theme);
-                const accent = theme.accent ?? palette(theme)[2];
+                const accent = visibleAccent(background, ink, theme.accent ?? palette(theme)[2]);
                 const label = styleNames[theme.style];
                 const active =
                   theme.style === design.theme.style && background === readableTheme(design.theme).background;

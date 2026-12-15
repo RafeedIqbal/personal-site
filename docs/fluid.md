@@ -4,7 +4,7 @@ Open [the local editor](http://localhost:3000/fluid). The canvas starts blank. T
 
 ## Change the interface while you work
 
-Choose **Try live demo** or visit [Night Market](http://localhost:3000/fluid/demo) directly. This presentation link starts a fresh working example without adding a draft to History. The first design change saves a personal copy. Add a task, select its due day and mark it complete. Type “Show team workload” and apply the preview. Select your bar to see your tasks. Click the title of the task to reassign it and watch both counts change. Try “Chart tasks by day”, “Switch to calendar view”, “Show one task at a time” and “Make it easier to read”. The board, chart, list, calendar and focus view use the same task records. Cancel a preview to keep the current layout. These commands run locally.
+Choose **Try live demo** or visit [Night Market](http://localhost:3000/fluid/demo) directly. This presentation link starts a fresh working example without adding a draft to History. Ordinary in-app interactions keep the demo address. The first edit from the composer saves a personal copy at `/fluid`. Add a task, select its due day and mark it complete. Type “Show team workload” and apply the preview. Select your bar to see your tasks. Click the title of the task to reassign it and watch both counts change. Try “Chart tasks by day”, “Switch to calendar view”, “Show one task at a time” and “Make it easier to read”. The board, chart, list, calendar and focus view use the same task records. Cancel a preview to keep the current layout. These commands run locally.
 
 Ask for “Add time estimates”. Enter 2.5 hours on a task, then try “Chart hours by person” and “Group tasks by person”. Reassign the task and mark it complete. The totals and its position update. “Track story points” and “Add a cost field to each task” switch the field. Each measure has its own private values. “Hide costs” removes the field and returns the chart to task counts. Reopening the field during the same session restores your numbers.
 
@@ -17,6 +17,18 @@ From a control inside the app, **Ctrl K** or **⌘ K** jumps to the composer. Th
 For more experiments choose **Fluid → Ideas → Live apps**. Start a calculation before switching keypads or change a shop's layout with items in the bag. To change just one section on a longer page, select the section and use its variant picker. Explore **Elements → Variants** to see other choices. When a section is already on the page, its alternate views come first. Select the instance first if a page has multiple copies.
 
 History and shared links store the design, including the chosen views. The prompt log belongs to the private draft. Task edits, form answers, game progress and other activity inside the running widgets stay in the current session. A new visit or reopening a saved design starts with its original records. See [the catalog and demo guide](fluid-catalog.md) for design references and verification steps.
+
+## Visual edits
+
+Choose **Visual edits** to pick a section or an item on the canvas. Double-click editable text or use the text fields in the panel. Try moving a section and changing a font, spacing or alignment. The available controls follow the selection. Select several sections to change shared properties. A pin or a sketch can locate a change for the next prompt. A generated control such as a task checkbox gets its value from the running app. Use the preview to operate it.
+
+Switch between the phone and desktop previews before applying. For a photograph, position its focal point on the face or subject and check both crops. The inspector shows the visible portion of the actual image as the canvas changes. **Apply changes** commits the staged edits together. Exit and discard to restore the original design. Private task values remain in the current session.
+
+## How it works
+
+Open the button at the top right of `/fluid` to explore the architecture, use the interactive example, compare models and see the screenshots, costs and timing notes for nine products. The report follows the current theme. The [evaluation guide](fluid-evaluation.md) includes the exact prompts, click-through captures and an offline way to check the measurements.
+
+The [North Loop example](http://localhost:3000/fluid/demo/club) uses a later generation of the cycling brief. Bookmark Park Loop, expand an answer, then use the two suggested commands. Inspect the five bars, pin a bin, try the table and return to the rides. The example demonstrates which state belongs to the visitor and which belongs to the design. Opening it does not generate a new page or spend credits.
 
 ## A quick tour
 
@@ -134,13 +146,7 @@ FLUID_LOCAL=http://127.0.0.1:3000 npm run test:fluid:catalog -- controls
 
 The `controls` check starts in each view with an editable field, changes a representative value using Playwright, switches through the other views, changes the theme and viewport width, then returns to the original view. It compares the actual visible value. Set `FLUID_ENGINE=firefox` or `FLUID_ENGINE=webkit` to repeat it in those engines. Button-driven tools, the local app demos and shared snapshots have separate behavioral tests in `sections/FluidAdaptive.test.ts`.
 
-For an explicit provider comparison using real credits, run the following with the three keys available locally.
-
-```bash
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/fluid-eval.mts --live
-```
-
-Optional `ONLY=claude`, `ONLY=openai`, `ONLY=jev` and comma-separated `CASES=radio,coast,data` narrow the comparison. The harness writes synthetic briefs, provider responses, validated designs and timings to ignored `output/fluid/eval` files. Use `OUT` to select a different directory. Repeat the same selection with `--replay` in place of `--live` to revalidate the stored responses locally. Only the live mode calls providers. Jev has only the restyle task. Its saved result is checked directly. Compare the results visually and test their controls. A valid schema alone cannot establish that a page matches a brief.
+Follow [the evaluation guide](fluid-evaluation.md#reproducing-the-checks) for the provider matrix, paired caching experiment, phrase tests, browser comparisons and cost ledger. They run offline by default. The older `scripts/fluid-eval.mts` is a separate exploratory tool for inspecting individual responses. It accepts `--live` with provider credentials or `--replay` with previously captured responses under `output/fluid/eval`. Use `ONLY`, `CASES` and `OUT` to limit the run and choose an output folder.
 
 ## Preview deployment
 

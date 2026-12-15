@@ -27,6 +27,24 @@ export function readableTheme(theme: Theme) {
   return { background, ink: visible(background, requested), requested };
 }
 
+export function darkMode(theme: Theme) {
+  const { background, ink } = readableTheme(theme);
+  return luminance(background) < luminance(ink);
+}
+
+// Keep the actual brand pair, including a visitor’s palette. Reversing the
+// readable pair maintains contrast, and switching back restores the page
+// without touching its composition, pattern, or section-level overrides.
+export function setColorMode(theme: Theme, dark: boolean) {
+  if (darkMode(theme) === dark) return;
+  const { background, ink } = readableTheme(theme);
+  const [paper, text] = palette(theme);
+  if (ink === paper) delete theme.background;
+  else theme.background = ink;
+  if (background === text) delete theme.ink;
+  else theme.ink = background;
+}
+
 // Resolve in sRGB so the contrast check covers the actual mixed color.
 export function mix(background: string, ink: string, amount: number) {
   const rgb = [1, 3, 5].map((offset) => {
@@ -37,6 +55,18 @@ export function mix(background: string, ink: string, amount: number) {
       .padStart(2, "0");
   });
   return "#" + rgb.join("");
+}
+
+// A brand color chosen on light paper can almost disappear in dark mode.
+// Tone it only at paint time so the original swatch survives a round trip.
+// Text that uses the accent goes through the stricter --strong check below.
+export function visibleAccent(background: string, ink: string, accent: string) {
+  if (contrast(background, accent) >= 3) return accent;
+  for (let n = 5; n < 100; n += 5) {
+    const tone = mix(accent, ink, n);
+    if (contrast(background, tone) >= 3.5) return tone;
+  }
+  return ink;
 }
 
 // A readable page can still have unreadable cards, especially near middle gray.

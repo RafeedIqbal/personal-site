@@ -1,3 +1,4 @@
+import { setColorMode } from "./colors.ts";
 import { literalHeadline } from "./literal.ts";
 import { positionChart } from "./chartPlacement.ts";
 import { featureRequest, featureSource } from "./feature.ts";
@@ -533,14 +534,17 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
     if (feature) {
       const hero = pick(design, "hero");
       if (!hero) throw new FluidError("Add a hero first.");
-      if (feature === "off") delete hero.settings.feature;
-      else {
+      if (feature === "off") {
+        delete hero.settings.feature;
+        delete hero.settings.featureTarget;
+      } else {
         if (!featureSource(design, feature))
           throw new FluidError(
             feature === "event"
               ? "Use one schedule with events to connect the hero."
               : "Use one product grid to connect the shopping bag.",
           );
+        if (hero.settings.feature !== feature) delete hero.settings.featureTarget;
         hero.settings.feature = feature;
       }
       return done(hero.id, undefined, true);
@@ -1064,7 +1068,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
       if (!prior && kind === "hero" && kindsHere.length === 1) last.image = "studio";
       configure(last, s);
       if (kindsHere.length === 1) {
-        if (prior && last !== exists && !/(?:at|on) the bottom/.test(s)) positionChart(design, last);
+        if (prior && last !== exists && !/\b(?:at|on) the bottom\b/.test(s)) positionChart(design, last);
         const value = s.match(namedColor)?.[0];
         if (value) last.settings.background = hex(value);
         const length = s.match(/(\d+)\s*(?:px|pixels?)/);
@@ -1082,13 +1086,10 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
       s,
     )
   ) {
-    design.theme = { ...design.theme, style: s.includes("dark") ? "night" : "studio" };
-    delete design.theme.background;
-    delete design.theme.ink;
-    delete design.theme.pattern;
+    setColorMode(design.theme, s.includes("dark"));
     const navbar = pick(design, "navbar");
     if (navbar && /(?:header|navbar) (?:as )?white/.test(s)) navbar.settings.background = "#ffffff";
-    return done("page");
+    return done("page", undefined, true);
   }
 
   const font = detectFont(s);

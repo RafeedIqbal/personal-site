@@ -3,7 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, Link2, Plus, Tras
 import Dialog from "./Dialog";
 import Usage from "./Usage";
 import { RestoreKey, RemovalKey } from "./RemovalKey";
-import { palette, readableTheme } from "@/lib/fluid/colors";
+import { palette, readableTheme, visibleAccent } from "@/lib/fluid/colors";
 import {
   Conflict,
   deleteDraft,
@@ -455,7 +455,7 @@ function activity(draft: Draft) {
 }
 function Swatch({ theme }: { theme: Draft["design"]["theme"] }) {
   const { background, ink } = readableTheme(theme);
-  const accent = theme.accent ?? palette(theme)[2];
+  const accent = visibleAccent(background, ink, theme.accent ?? palette(theme)[2]);
   return (
     <span aria-hidden className="fluid-swatch" style={{ background }}>
       <i style={{ background: ink }} />

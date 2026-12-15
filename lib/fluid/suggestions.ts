@@ -1,3 +1,4 @@
+import { darkMode } from "./colors.ts";
 import { featureSource } from "./feature.ts";
 import { modesFor, currentMode, canShow, modeLabel } from "./modes.ts";
 import { assetIds, images, type ImageId } from "./images.ts";
@@ -154,7 +155,6 @@ export function suggestions(value: string, design: Design | null, focus = ""): S
     const mobileOverride = parts.some((p) => p.settings.mobilealign);
     const reset = mobileOverride || theme.mobilealign || parts.some((p) => p.settings.align);
     const canAlign = (to: typeof theme.align) => reset || (theme.align ?? "auto") !== to;
-    const resetColors = theme.background || theme.ink || theme.pattern;
     const commands = ["Try another palette", "Try another theme"];
     if (canAlign("center")) commands.push("Center the page");
     if (canAlign("alternate")) commands.push("Alternate section alignment");
@@ -162,8 +162,7 @@ export function suggestions(value: string, design: Design | null, focus = ""): S
     if (mobileOverride || theme.mobilealign !== "center") commands.push("Center the page on mobile");
     if (canAlign("right")) commands.push("Align the page right");
     commands.push("Remix the colors");
-    if (resetColors || theme.style !== "night") commands.push("Switch to dark mode");
-    if (resetColors || theme.style !== "studio") commands.push("Switch to light mode");
+    commands.push(darkMode(theme) ? "Switch to light mode" : "Switch to dark mode");
     if (theme.heading !== "serif") commands.push("Use a serif for headings");
     if (theme.pattern !== "grid") commands.push("Use a grid background");
     if (theme.accent !== "#008080") commands.push("Make the accent teal");

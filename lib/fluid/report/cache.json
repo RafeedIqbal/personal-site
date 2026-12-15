@@ -1,0 +1,50 @@
+[
+  {
+    "scope": "create",
+    "mode": "legacy",
+    "attempts": 18,
+    "passed": 14,
+    "hits": 0,
+    "median": 5436,
+    "nanoUSD": 12454525,
+    "input": 62015,
+    "cached": 0,
+    "output": 9408
+  },
+  {
+    "scope": "create",
+    "mode": "shared",
+    "attempts": 18,
+    "passed": 15,
+    "hits": 16,
+    "median": 4743,
+    "nanoUSD": 8023700,
+    "input": 62015,
+    "cached": 34720,
+    "output": 9677
+  },
+  {
+    "scope": "modify",
+    "mode": "legacy",
+    "attempts": 8,
+    "passed": 8,
+    "hits": 0,
+    "median": 2295,
+    "nanoUSD": 3507150,
+    "input": 21742,
+    "cached": 0,
+    "output": 1580
+  },
+  {
+    "scope": "modify",
+    "mode": "shared",
+    "attempts": 8,
+    "passed": 7,
+    "hits": 8,
+    "median": 2687.5,
+    "nanoUSD": 2819800,
+    "input": 21742,
+    "cached": 17360,
+    "output": 4416
+  }
+]

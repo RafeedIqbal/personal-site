@@ -11,15 +11,19 @@ import type { Part } from "@/lib/fluid/design";
 import { eventLabel } from "@/lib/fluid/programme";
 import { featureSource } from "@/lib/fluid/feature";
 import { cartTotals, parsePrice } from "@/lib/fluid/price";
-import { useInteractions } from "./Interactions";
-import { RowScope, useBookmarks, useRowIndex } from "./RowState";
+import { useInteractions, useScratch } from "./Interactions";
+import { RowScope, useBookmarks, useRowKeys } from "./RowState";
 
 type Action = { part: Part; jump: (id: string) => void };
 
 function Programme({ part, jump }: Action) {
-  const [current, change] = useRowIndex(0);
+  // The hero can remount when its composition changes. The event belongs
+  // to the same schedule as the bookmark and follows its row through sorts.
+  const keys = useRowKeys();
+  const [featured, setFeatured] = useScratch(part, "featured-event", keys[0]);
+  const change = (next: number) => setFeatured(keys[next]);
   const items = part.items;
-  const index = Math.min(current, items.length - 1);
+  const index = Math.max(0, keys.indexOf(featured));
   const item = items[index];
   const saved = useBookmarks(part);
   const marked = saved.values.includes(index);
@@ -104,7 +108,7 @@ export default function HeroDetail({ part, jump }: Action) {
   if (!source) return null;
   if (feature === "bag") return <Shopping part={source} jump={jump} />;
   return (
-    <RowScope part={source}>
+    <RowScope key={source.id} part={source}>
       <Programme part={source} jump={jump} />
     </RowScope>
   );
