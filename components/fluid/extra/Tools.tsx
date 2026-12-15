@@ -4,7 +4,7 @@ import { Choices } from "../Collections";
 import { type Props, Stepper, CopyText, money, numeric, limit } from "./common";
 const pad = (v: number) => String(Math.floor(v)).padStart(2, "0");
 const format = (seconds: number) => pad(seconds / 60) + ":" + pad(seconds % 60);
-function Timer({ countdown }: { countdown: boolean }) {
+function Timer({ countdown, variant }: { countdown: boolean; variant?: string }) {
   const [length, change] = useState(25);
   const [spent, setSpent] = useState(0);
   const [running, run] = useState(false);
@@ -52,6 +52,33 @@ function Timer({ countdown }: { countdown: boolean }) {
           minutes
         </div>
       )}
+      {(variant === "ring" || variant === "dial") && (
+        <svg aria-hidden className="fv-dial" viewBox="0 0 160 160">
+          <circle cx="80" cy="80" r="73" fill="none" stroke="var(--rule)" strokeWidth="8" />
+          <circle
+            cx="80"
+            cy="80"
+            r="73"
+            fill="none"
+            stroke="var(--strong)"
+            strokeWidth="8"
+            strokeLinecap="round"
+            pathLength="100"
+            transform="rotate(-90 80 80)"
+            strokeDasharray={(countdown ? (1 - spent / max) * 100 : ((spent % 60) / 60) * 100) + " 100"}
+          />
+          {!countdown &&
+            Array.from({ length: 60 }, (_, i) => (
+              <path
+                key={i}
+                d={i % 5 ? "M80 11v4" : "M80 11v9"}
+                transform={"rotate(" + i * 6 + " 80 80)"}
+                stroke="var(--field)"
+                strokeWidth={i % 5 ? 1 : 2}
+              />
+            ))}
+        </svg>
+      )}
       <div role="timer">
         {countdown ? format(Math.ceil(max - spent)) : format(spent) + "." + Math.floor((spent % 1) * 10)}
       </div>
@@ -68,6 +95,7 @@ function Timer({ countdown }: { countdown: boolean }) {
         <button onClick={reset}>Reset</button>
       </div>
       {spent === max && <p role="status">Time’s up</p>}
+      {variant === "splits" && !laps.length && <p>Start the watch and select Lap to record a split.</p>}
       {laps.map((n, i) => (
         <p key={i}>
           Lap {laps.length - i} · {format(n)}.{Math.floor((n % 1) * 10)}
@@ -77,7 +105,12 @@ function Timer({ countdown }: { countdown: boolean }) {
   );
 }
 
-function Clocks({ part: { items } }: Props) {
+function Clocks({
+  part: {
+    items,
+    settings: { variant },
+  },
+}: Props) {
   const [date, update] = useState(() => new Date());
   const [ampm, set] = useState(false);
   useEffect(() => {
@@ -103,9 +136,37 @@ function Clocks({ part: { items } }: Props) {
             zone = "UTC";
             time = format(zone);
           }
+          const [hour, minute, second] =
+            variant === "analog"
+              ? date.toLocaleTimeString("en-GB", { timeZone: zone, hour12: false }).split(":").map(Number)
+              : [];
           return (
             <div key={i} className="fx-panel">
               <b>{item.title}</b>
+              {variant === "analog" && (
+                <svg aria-hidden viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="48" fill="var(--paper)" stroke="var(--field)" />
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <path
+                      key={i}
+                      d="M50 5v6"
+                      transform={"rotate(" + i * 30 + " 50 50)"}
+                      stroke="var(--field)"
+                      strokeWidth="1.5"
+                    />
+                  ))}
+                  {[(hour + minute / 60) * 30, minute * 6, second * 6].map((angle, j) => (
+                    <path
+                      key={j}
+                      d={"M50 50V" + [25, 13, 9][j]}
+                      stroke={j === 2 ? "var(--strong)" : "var(--ink)"}
+                      strokeWidth={[4, 2.5, 1][j]}
+                      transform={"rotate(" + angle + " 50 50)"}
+                      strokeLinecap="round"
+                    />
+                  ))}
+                </svg>
+              )}
               <h3>{time}</h3>
               <small>{zone}</small>
             </div>
@@ -270,13 +331,25 @@ function Notes({ part: { items } }: Props) {
     </div>
   );
 }
-function Habits({ part: { items } }: Props) {
+function Habits({
+  part: {
+    items,
+    settings: { variant },
+  },
+}: Props) {
   const [list, set] = useState<Record<string, boolean>>({});
   return (
     <div className="fx-stack">
       {items.map((r, i) => (
         <div key={i} className="fx-row fx-ruled">
           <strong>{r.title}</strong>
+          {variant === "streaks" && (
+            <progress
+              max={7}
+              value={Array.from({ length: 7 }, (_, j) => list[i + "-" + j]).filter(Boolean).length}
+              aria-label={r.title + " this week"}
+            />
+          )}
           <div className="fx-week">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, j) => {
               const key = i + "-" + j;
@@ -369,9 +442,15 @@ function Board({ part: { items } }: Props) {
     </div>
   );
 }
-function Budget({ part: { items } }: Props) {
+function Budget({
+  part: {
+    items,
+    settings: { variant },
+  },
+}: Props) {
   const [edits, set] = useState<Record<number, string>>({});
   const v = items.map((r, i) => edits[i] ?? String(numeric(r.meta)));
+  const high = Math.max(1, ...v.map((n) => Math.abs(Number(n))));
   return (
     <div className="fx-stack">
       <div className="fx-grid">
@@ -386,6 +465,16 @@ function Budget({ part: { items } }: Props) {
                 set((old) => ({ ...old, [i]: n }));
               }}
             />
+            {variant === "bars" && (
+              <span className="fv-budget" aria-hidden>
+                <i
+                  style={{
+                    width: (100 * Math.abs(Number(v[i]))) / high + "%",
+                    backgroundColor: Number(v[i]) < 0 ? "var(--ink)" : "var(--strong)",
+                  }}
+                />
+              </span>
+            )}
           </label>
         ))}
       </div>
@@ -433,7 +522,7 @@ function tone(ctx: AudioContext, freq: number, duration: number, percussive = fa
   osc.start(now);
   osc.stop(now + duration + 0.02);
 }
-function Keyboard({ ready }: { ready: () => AudioContext | undefined }) {
+function Keyboard({ ready, variant }: { ready: () => AudioContext | undefined; variant?: string }) {
   const [held, setHeld] = useState<string[]>([]);
   function play(i: number) {
     const ctx = ready();
@@ -472,10 +561,16 @@ function Keyboard({ ready }: { ready: () => AudioContext | undefined }) {
             aria-keyshortcuts={letter}
             data-sharp={sharp}
             data-held={held.includes(letter)}
-            style={{ gridColumn: columns[i] + (sharp ? " / span 2" : "") }}
+            style={
+              variant === "pads"
+                ? undefined
+                : variant === "bars"
+                  ? { height: 100 - i * 4 + "%" }
+                  : { gridColumn: columns[i] + (sharp ? " / span 2" : "") }
+            }
             onClick={() => play(i)}
           >
-            {!sharp && name}
+            {sharp ? (variant === "pads" || variant === "bars" ? name[0] + "♯" : null) : name}
             <kbd aria-hidden="true">{letter}</kbd>
           </button>
         );
@@ -483,7 +578,12 @@ function Keyboard({ ready }: { ready: () => AudioContext | undefined }) {
     </div>
   );
 }
-function Instrument({ part: { kind } }: Props) {
+function Instrument({
+  part: {
+    kind,
+    settings: { variant },
+  },
+}: Props) {
   const audio = useRef<AudioContext | null>(null);
   const [error, fail] = useState(false),
     [playing, change] = useState(false);
@@ -528,7 +628,7 @@ function Instrument({ part: { kind } }: Props) {
     return () => clearInterval(handle);
   }, [playing, bpm]);
   if (error) return <p role="status">Audio isn’t available in this browser.</p>;
-  if (kind === "piano") return <Keyboard ready={ready} />;
+  if (kind === "piano") return <Keyboard ready={ready} variant={variant} />;
   return (
     <div className="fx-panel fx-stack">
       <div className="fx-actions">
@@ -589,7 +689,7 @@ export default function Tools(props: Props) {
   switch (kind) {
     case "timer":
     case "stopwatch":
-      return <Timer countdown={kind === "timer"} />;
+      return <Timer countdown={kind === "timer"} variant={props.part.settings.variant} />;
     case "clocks":
       return <Clocks {...props} />;
     case "converter":
@@ -607,6 +707,13 @@ export default function Tools(props: Props) {
     case "code":
       return (
         <div className="fx-code fx-panel fx-stack">
+          {props.part.settings.variant === "terminal" && (
+            <div className="fv-editor" aria-hidden>
+              <i />
+              <i />
+              <i />
+            </div>
+          )}
           <pre>
             <code>
               {text?.split("\n").map((line, i) => (

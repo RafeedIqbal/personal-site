@@ -172,7 +172,13 @@ function Scratch({ part }: Props) {
   );
 }
 
-function Explore({ part: { kind, items } }: Props) {
+function Explore({
+  part: {
+    kind,
+    items,
+    settings: { variant },
+  },
+}: Props) {
   const { active, select, step } = usePick(items.length);
   const picked = items[active];
   const max = Math.max(...items.map((r) => numeric(r.meta, 1)), 1);
@@ -191,6 +197,20 @@ function Explore({ part: { kind, items } }: Props) {
       />
     </div>
   );
+  if (kind === "orbit" && variant === "axis")
+    return (
+      <div className="fx-stack">
+        <div className="fv-planets">
+          {items.map((r, i) => (
+            <button key={i} aria-pressed={active === i} onClick={() => select(i)}>
+              <i style={{ width: 28 + ((i * 23) % 54) + "px" }} />
+              {r.title}
+            </button>
+          ))}
+        </div>
+        {readout}
+      </div>
+    );
   if (kind === "orbit") {
     const count = Math.min(8, items.length);
     return (
@@ -227,11 +247,17 @@ function Explore({ part: { kind, items } }: Props) {
             onClick={() => select(i)}
             style={
               kind === "bookshelf"
-                ? { height: 202 + ((i * 53) % 102) + "px" }
-                : { fontSize: 1 + limit(numeric(r.meta, 1) / max, 0, 1) * 2.2 + "em" }
+                ? !variant || variant === "spines"
+                  ? { height: 202 + ((i * 53) % 102) + "px" }
+                  : undefined
+                : !variant || variant === "cloud"
+                  ? { fontSize: 1 + limit(numeric(r.meta, 1) / max, 0, 1) * 2.2 + "em" }
+                  : undefined
             }
           >
-            {r.title}
+            {kind === "bookshelf" && variant === "covers" && <i aria-hidden />}
+            <span>{r.title}</span>
+            {(variant === "index" || variant === "library") && <small>{r.meta}</small>}
           </button>
         ))}
       </div>

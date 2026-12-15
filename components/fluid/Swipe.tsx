@@ -20,9 +20,20 @@ export default function Swipe({
     if (!el || active < 0) return;
     const current = el.children[active] as HTMLElement | undefined;
     if (!current) return;
-    const width = () => Math.min(current.offsetLeft, el.scrollWidth - el.clientWidth);
     let timer: number;
+    let width = -1;
+    const align = () => {
+      if (width === el.clientWidth) return false;
+      // scrollend can arrive before ResizeObserver. A different track
+      // width means this scroll was caused by layout, not a new selection.
+      width = el.clientWidth;
+      clearTimeout(timer);
+      const left = Math.min(current.offsetLeft, el.scrollWidth - width);
+      if (Math.abs(el.scrollLeft - left) > 1) el.scrollTo({ left, behavior: "instant" });
+      return true;
+    };
     const read = () => {
+      if (align() || !width) return;
       const selected = Array.from(el.children).reduce(
         (best, item, index) => {
           const delta = Math.abs((item as HTMLElement).offsetLeft - el.scrollLeft);
@@ -36,12 +47,13 @@ export default function Swipe({
       clearTimeout(timer);
       timer = window.setTimeout(read, 120);
     };
-    // Programmatic changes do not scroll the outer document. The browser
-    // retains the snap position on resize and native momentum scroll.
-    if (Math.abs(el.scrollLeft - width()) > 1) el.scrollTo({ left: width(), behavior: "instant" });
+    align();
+    const resize = new ResizeObserver(align);
+    resize.observe(el);
     el.addEventListener("scroll", scroll);
     el.addEventListener("scrollend", read);
     return () => {
+      resize.disconnect();
       el.removeEventListener("scrollend", read);
       el.removeEventListener("scroll", scroll);
       clearTimeout(timer);

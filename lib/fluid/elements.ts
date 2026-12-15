@@ -4,6 +4,7 @@ import { parsePrice } from "./price.ts";
 // The original catalog stored this hint as section copy. Recognize it in
 // earlier designs so the renderer can put the notice beside the action.
 export const transactionNotice = "A local demo. No payment or booking is made.";
+import { additions } from "./sets/index.ts";
 type Group = "visual" | "shop" | "people" | "charts" | "tools" | "play" | "print";
 function element(group: Group, label: string, aliases: string, guide: string, rows = true) {
   return { group, label, aliases: aliases ? aliases.split("|") : [], guide, rows };
@@ -521,6 +522,7 @@ export const elements = {
     "A scratch-to-reveal tile with a keyboard option. Prize message in text.",
     false,
   ),
+  ...additions,
 } as const;
 export type ExtraKind = keyof typeof elements;
 export const extraKinds = Object.keys(elements) as ExtraKind[];

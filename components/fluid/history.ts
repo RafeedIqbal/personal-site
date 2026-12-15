@@ -11,7 +11,7 @@ export type Draft = {
   receipts?: (Receipt | null)[];
   focus: string;
 };
-export type DraftAction = "edit" | "look" | "undo" | "redo" | "section";
+export type DraftAction = "edit" | "view" | "look" | "undo" | "redo" | "section";
 export function draftActions(draft: Draft): DraftAction[] {
   // Before action metadata, the editor used these exact labels.
   return (

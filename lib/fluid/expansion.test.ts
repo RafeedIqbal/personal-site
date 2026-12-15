@@ -1,8 +1,11 @@
+import sharp from "sharp";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { insert, start } from "./catalog.ts";
+import { trials } from "./trials.ts";
+import { modeGallery } from "./modes.ts";
 import { alignment } from "./alignment.ts";
 import { kinds, styles, readDesign, patterns, fonts, type Design } from "./design.ts";
 import { direction, exampleCommand, heroLayouts, styleNames, originalPalettes } from "./directions.ts";
@@ -30,7 +33,7 @@ function run(prompt: string, design: Design | null = null) {
 }
 
 test("every catalog item can be requested by its completion or planned in a larger brief", () => {
-  assert.ok(kinds.length >= 108);
+  assert.ok(kinds.length >= 300);
   const starters = new Set<string>();
   for (const k of kinds) {
     const prompt = addCommand(k);
@@ -66,20 +69,43 @@ test("every catalog item can be requested by its completion or planned in a larg
   assert.equal(run("Add a drawing pad", menu).theme.style, menu.theme.style);
   assert.deepEqual(menu, before);
 });
-test("Explore has a complete preview sheet set in catalog order", () => {
+test("Explore sheets match catalog order and every tile in a category has a distinct render", async () => {
   const location = "public/fluid/previews/";
   const digest = createHash("sha256")
-    .update(JSON.stringify([kinds, styles, heroLayouts]))
+    .update(JSON.stringify([kinds, styles, heroLayouts, modeGallery, trials.map(([kind]) => kind)]))
     .digest("hex");
   assert.equal(
     readFileSync(location + "order.sha256", "utf8").trim(),
     digest,
     "Run scripts/fluid-previews.mts",
   );
-  for (const [section, list] of Object.entries({ elements: kinds, themes: styles, covers: heroLayouts })) {
+  for (const [section, list] of Object.entries({
+    elements: kinds,
+    themes: styles,
+    covers: heroLayouts,
+    variants: modeGallery,
+    trials,
+  })) {
+    const seen = new Set<string>();
     for (let i = 0; i < Math.ceil(list.length / 12); i++) {
       const buffer = readFileSync(location + section + "-" + i + ".webp");
-      assert.equal(buffer.toString("ascii", 8, 12), "WEBP");
+      const { data, info } = await sharp(buffer).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      assert.equal(info.width, 384 * 4);
+      assert.equal(info.height, 216 * 3);
+      const stride = info.width * info.channels;
+      // Compare actual pixels. Reusing a sprite under another name must not
+      // be able to pass a file signature or index-only check.
+      for (let t = 0; t < Math.min(12, list.length - i * 12); t++) {
+        const tile = createHash("sha256");
+        const origin = Math.floor(t / 4) * 216 * stride + (t % 4) * 384 * info.channels;
+        for (let row = 0; row < 216; row++) {
+          const offset = origin + row * stride;
+          tile.update(data.subarray(offset, offset + 384 * info.channels));
+        }
+        const hash = tile.digest("hex");
+        assert.ok(!seen.has(hash), "Duplicate preview in " + section + " at " + (i * 12 + t));
+        seen.add(hash);
+      }
     }
   }
 });
@@ -101,7 +127,7 @@ test("all theme examples have their own interactive site and open without infere
   assert.ok(sets.size >= 55);
 });
 test("themes, cover layouts, patterns and responsive photographs are real choices", () => {
-  assert.ok(styles.length >= 66 && heroLayouts.length >= 24 && patterns.length >= 19 && fonts.length >= 21);
+  assert.ok(styles.length >= 200 && heroLayouts.length >= 75 && patterns.length >= 19 && fonts.length >= 33);
   const design = run("Add a hero");
   const palettes = new Set<string>(),
     wide = new Set<string>(),
@@ -539,7 +565,11 @@ test("starter prompts have distinct offline designs, with explicit device and co
     }
     assert.equal(themes.size, starters.length);
     const radio = await localExamples(
-      { prompt: "A 90s college radio site without a footer. Do not add a sidebar.", design: null, focus: "" },
+      {
+        prompt: "A 90s college radio site without a footer. Do not add a sidebar.",
+        design: null,
+        focus: "",
+      },
       new Store(db),
       {},
       new AbortController().signal,

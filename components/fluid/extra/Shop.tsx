@@ -30,13 +30,16 @@ function Quantity({ name, value, set }: { name: string; value: number; set: (n: 
     </div>
   );
 }
-function Cart({ part: { kind, items, settings, title } }: Props) {
-  const [qty, update] = useState<Record<number, number>>({});
+function Cart({ part }: Props) {
+  const { kind, items, settings, title } = part;
+  const [privateQty, update] = useState<Record<number, number>>({});
   const [expanded, set] = useState(false);
+  const { offer, bagFor } = useInteractions();
+  const shared = kind === "products" ? bagFor?.(part) : undefined;
+  const qty = shared?.quantities ?? privateQty;
   const count = items.reduce((n, _, i) => n + (qty[i] || 0), 0);
   const prices = items.map((r) => parsePrice(r.meta));
   const product = kind === "products";
-  const { offer } = useInteractions();
   const applied = product && offer?.active ? offer : undefined;
   const total = cartTotals(prices, qty, applied?.percent);
   const [filter, choose] = useState("All");
@@ -55,7 +58,8 @@ function Cart({ part: { kind, items, settings, title } }: Props) {
   const custom = kind === "customizer";
   const cards = product && settings.variant !== "list";
   function change(i: number, v: number) {
-    update((q) => ({ ...q, [i]: v }));
+    if (shared) shared.change(i, v);
+    else update((q) => ({ ...q, [i]: v }));
   }
   return (
     <div className="fx-stack">
@@ -76,7 +80,11 @@ function Cart({ part: { kind, items, settings, title } }: Props) {
           </button>
         </div>
       )}
-      <div className={kind === "estimate" || settings.variant === "list" ? "fx-stack" : "fx-grid"}>
+      <div
+        className={
+          "fv-products " + (kind === "estimate" || settings.variant === "list" ? "fx-stack" : "fx-grid")
+        }
+      >
         {matches.map(({ r, i }) => (
           <div
             className={
@@ -144,7 +152,7 @@ function Cart({ part: { kind, items, settings, title } }: Props) {
             {total}
           </strong>
           <div className="fx-actions">
-            <button disabled={!count} onClick={() => update({})}>
+            <button disabled={!count} onClick={() => (shared ? shared.clear() : update({}))}>
               Clear
             </button>
             <button aria-expanded={expanded} onClick={() => set(!expanded)}>
@@ -277,9 +285,9 @@ function Booking({ part: { items, settings } }: Props) {
     </div>
   );
 }
-function Seats() {
+function Seats({ part }: Props) {
   const local = useSet<string>();
-  const seats = useInteractions().seats ?? local;
+  const seats = useInteractions().seatsFor?.(part) ?? local;
   return (
     <div className="fx-theater">
       <div>Screen</div>
@@ -305,7 +313,12 @@ function Seats() {
     </div>
   );
 }
-function Pledge({ part: { items } }: Props) {
+function Pledge({
+  part: {
+    items,
+    settings: { variant },
+  },
+}: Props) {
   const [gift, set] = useState(0);
   const goal = Math.max(1, numeric(items[1].meta, 5000)),
     current = Math.max(0, numeric(items[0].meta, 500)) + gift;
@@ -315,7 +328,37 @@ function Pledge({ part: { items } }: Props) {
         <strong className="fx-number">{money(current)}</strong>
         <span>of {money(goal)}</span>
       </div>
-      <Bar percent={(current / goal) * 100} />
+      {variant === "dial" ? (
+        <div className="fv-donation">
+          <svg aria-hidden="true" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="43" fill="none" stroke="var(--paper)" strokeWidth="10" />
+            <circle
+              cx="50"
+              cy="50"
+              r="43"
+              pathLength="100"
+              fill="none"
+              stroke="var(--strong)"
+              strokeDasharray={Math.min((current / goal) * 100, 100) + " 100"}
+              transform="rotate(-90 50 50)"
+              strokeWidth="10"
+            />
+          </svg>
+          <strong>{Math.round((current / goal) * 100)}%</strong>
+        </div>
+      ) : variant === "steps" ? (
+        <div className="fv-steps" aria-label="Funding milestones" role="group">
+          {[0.25, 0.5, 0.75, 1].map((level) => (
+            <div key={level} data-met={current >= level * goal}>
+              <strong>{level * 100}%</strong>
+              <span>{money(level * goal)}</span>
+              {current >= level * goal && <span>Reached</span>}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <Bar percent={(current / goal) * 100} />
+      )}
       <div className="fx-actions">
         {[10, 25, 50].map((n) => (
           <button key={n} onClick={() => set((current) => current + n)}>
@@ -402,8 +445,26 @@ export default function Shop(props: Props) {
         </div>
       );
     case "seating":
-      return <Seats />;
+      return <Seats {...props} />;
     case "specs":
+      if (props.part.settings.variant === "options")
+        return (
+          <div className="fv-compare-list">
+            {["Option A", "Option B"].map((label, n) => (
+              <div key={label}>
+                <h3>{label}</h3>
+                <dl>
+                  {items.map((r, i) => (
+                    <div key={i}>
+                      <dt>{r.title}</dt>
+                      <dd>{n ? r.meta || r.text : r.tag}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+          </div>
+        );
       return (
         <div className="fx-specs">
           <div>
@@ -423,6 +484,8 @@ export default function Shop(props: Props) {
     case "coupon":
       return (
         <div className="fx-coupon fx-row">
+          {props.part.settings.variant === "badge" && <Tickets aria-hidden size={44} />}
+          {props.part.settings.variant === "strip" && <span>{title}</span>}
           {opened ? (
             <>
               <strong>{couponCode(text)}</strong>

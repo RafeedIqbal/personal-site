@@ -1,40 +1,105 @@
-import dynamic from "next/dynamic";
+import { isAddition, additions } from "@/lib/fluid/sets/index";
+import { createContext, useContext, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { elements, isExtra } from "@/lib/fluid/elements";
 import type { Part } from "@/lib/fluid/design";
 import type { Props } from "./common";
 
-const load = {
-  visual: () => import("./Visual"),
-  shop: () => import("./Shop"),
-  people: () => import("./People"),
-  charts: () => import("./Charts"),
-  tools: () => import("./Tools"),
-  play: () => import("./Play"),
-  print: () => import("./Print"),
+// Keep one resource per collection. Both the prompt preloader and the
+// renderer read the same settled component, so a warmed collection can
+// paint in the first frame. Loading one group never replaces another.
+function collection(load: () => Promise<{ default: ComponentType<Props> }>) {
+  const listeners = new Set<() => void>();
+  let current: { default: ComponentType<Props> } | "failed" | undefined;
+  let pending: Promise<void> | undefined;
+  const notify = () => listeners.forEach((listener) => listener());
+  function warm() {
+    pending ??= load()
+      .then(
+        (module) => {
+          current = module;
+        },
+        () => {
+          current = "failed";
+        },
+      )
+      .then(notify);
+    return pending;
+  }
+  return {
+    warm,
+    read: () => current,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      void warm();
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    retry() {
+      pending = undefined;
+      current = undefined;
+      void warm();
+      notify();
+    },
+  };
+}
+const loading = () => undefined;
+const groups = {
+  time: collection(() => import("../sets/Time")),
+  interface: collection(() => import("../sets/Interface")),
+  optics: collection(() => import("../sets/Optics")),
+  letters: collection(() => import("../sets/Letters")),
+  retail: collection(() => import("../sets/Retail")),
+  stories: collection(() => import("../sets/Stories")),
+  community: collection(() => import("../sets/Community")),
+  travel: collection(() => import("../sets/Travel")),
+  plots: collection(() => import("../sets/Plots")),
+  playroom: collection(() => import("../sets/Playroom")),
+  lab: collection(() => import("../sets/Lab")),
+  sound: collection(() => import("../sets/Sound")),
+  visual: collection(() => import("./Visual")),
+  shop: collection(() => import("./Shop")),
+  people: collection(() => import("./People")),
+  charts: collection(() => import("./Charts")),
+  tools: collection(() => import("./Tools")),
+  play: collection(() => import("./Play")),
+  print: collection(() => import("./Print")),
 };
 export function warmWidgets(parts: Pick<Part, "kind">[]) {
-  const groups = new Set(parts.flatMap((p) => (isExtra(p.kind) ? [elements[p.kind].group] : [])));
-  return Promise.allSettled([...groups].map((key) => load[key]()));
+  const keys = new Set(parts.flatMap((p) => (isExtra(p.kind) ? [elements[p.kind].group] : [])));
+  return Promise.allSettled([...keys].map((key) => groups[key].warm()));
 }
-function Placeholder() {
-  return <div className="fx-placeholder" aria-label="Loading section" role="progressbar" />;
+
+function Loaded({ group, props }: { group: keyof typeof groups; props: Props }) {
+  const resource = groups[group];
+  const loaded = useSyncExternalStore(resource.subscribe, resource.read, loading);
+  if (!loaded) return <div className="fx-placeholder" aria-label="Loading section" role="progressbar" />;
+  if (loaded === "failed")
+    return (
+      <div role="status">
+        This section couldn’t load.{" "}
+        <button type="button" className="fa-key" onClick={resource.retry}>
+          Try again
+        </button>
+      </div>
+    );
+  return <loaded.default {...props} />;
 }
-const blocks = {
-  visual: dynamic<Props>(load.visual, { ssr: false, loading: Placeholder }),
-  shop: dynamic<Props>(load.shop, { ssr: false, loading: Placeholder }),
-  people: dynamic<Props>(load.people, { ssr: false, loading: Placeholder }),
-  charts: dynamic<Props>(load.charts, { ssr: false, loading: Placeholder }),
-  tools: dynamic<Props>(load.tools, { ssr: false, loading: Placeholder }),
-  play: dynamic<Props>(load.play, { ssr: false, loading: Placeholder }),
-  print: dynamic<Props>(load.print, { ssr: false, loading: Placeholder }),
-};
+
+export const FirstWorkspace = createContext<((props: Props) => ReactNode) | null>(null);
+
 export default function Extra(props: Props) {
+  const renderBoard = useContext(FirstWorkspace);
   const { kind } = props.part;
   if (!isExtra(kind)) return null;
-  const Block = blocks[elements[kind].group];
+  const group = elements[kind].group;
   return (
-    <div className="fx">
-      <Block {...props} />
+    <div
+      className="fx"
+      data-set={group}
+      data-mode={props.part.settings.variant ?? (isAddition(kind) ? additions[kind].modes[0] : undefined)}
+    >
+      {renderBoard && kind === "workspace" ? renderBoard(props) : <Loaded group={group} props={props} />}
     </div>
   );
 }

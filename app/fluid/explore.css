@@ -51,6 +51,40 @@
 .fluid-explore-tabs button:hover {
   border-color: #31574a;
 }
+.fluid-explore-switch {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 11px;
+  padding: 3px;
+  margin-top: 14px;
+  background: #eef2ef;
+  gap: 2px;
+}
+.fluid-explore-switch button {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  justify-content:center;
+  padding: 6px clamp(6px,2.2vw,13px);
+  font: 550 clamp(12px,3.6vw,14px)/1.45 var(--fluid-font);
+  color:#43584d;
+  border-radius:8px;
+  min-height:36px;
+}
+.fluid-explore-switch button[aria-pressed=true] {
+  background: white;
+  color:#113e2b;
+  box-shadow:0 1px 4px #203a291e;
+}
+.fluid-explore-switch span {
+  font-size: 0.92em;
+  font-variant-numeric:tabular-nums;
+  color:#50675b;
+}
+.fluid-explore-switch~.fluid-browser {
+  max-height: min(25rem, max(12rem, 100dvh - 330px));
+}
 .fluid-explore-filters {
   display: flex;
   align-items: stretch;
@@ -134,7 +168,17 @@
     border-color 0.17s ease,
     background 0.17s ease;
 }
-.fluid-browser > button:hover {
+/* The native scroller can reserve space without decoding offscreen sheets.
+   Always keep the buttons in the tab order and searchable DOM. */
+.fluid-browser > button:has(.fluid-example) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 186px;
+}
+.fluid-browser > button[aria-disabled=true] {
+  color:#55665d;
+  cursor:default;
+}
+.fluid-browser > button:not([aria-disabled=true]):hover {
   border-color: #639783;
   background: #f6fcf8;
 }
@@ -203,6 +247,9 @@
   aspect-ratio: 16 / 9;
   border-bottom: 1px solid #0001;
 }
+.fluid-browser button[data-near] .fluid-example {
+  background-image:var(--sheet-image);
+}
 .fluid-example {
   display: block;
   width: 100%;
@@ -218,6 +265,15 @@
   grid-template-columns: 2fr 1fr 1fr;
   width: 100%;
   height: 60px;
+}
+.fluid-browser[data-category] > button.fluid-more-results {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  min-height: 44px;
+  font-size: 0.875rem;
 }
 .fluid-no-matches {
   display: flex;
@@ -237,6 +293,7 @@
     gap: 8px;
   }
   .fluid-browser[data-category="All"] > button {
+    contain-intrinsic-block-size: auto 82px;
     grid-template-columns: clamp(76px, 25vw, 120px) minmax(0, 1fr);
     align-items: center;
     align-content: center;
@@ -279,10 +336,14 @@
     [data-category="Themes"],
     [data-category="Colors"],
     [data-category="Covers"],
-    [data-category="Elements"]
+    [data-category="Elements"],
+    [data-category="Variants"]
   ) {
     gap: 10px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fluid-browser > button:has(.fluid-example) {
+    contain-intrinsic-block-size: auto 146px;
   }
   .fluid-browser .fluid-sample-caption {
     padding: 9px 22px 9px 9px;
@@ -298,6 +359,16 @@
   }
 }
 @media (max-width: 383px) {
+  .fluid-explore-switch:has(> :nth-child(3)) {
+    width:100%;
+  }
+  .fluid-explore-switch:has(> :nth-child(3)) button {
+    flex:1;
+    padding-inline:4px;
+  }
+  .fluid-explore-switch:has(> :nth-child(3)) span {
+    display:none;
+  }
   .fluid-explore-tabs:has(> :nth-child(5)) {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));

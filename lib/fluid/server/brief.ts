@@ -1,8 +1,9 @@
 import { type Design, type Kind, type Style } from "../design.ts";
 import { families, seedFor, type Swatch } from "../palettes.ts";
-import { colorNames, detectStyle, mentions } from "../edits.ts";
+import { colorNames, detectStyle, mentions, namedStyle } from "../edits.ts";
 import { elements, isExtra } from "../elements.ts";
-import { styleNames } from "../directions.ts";
+import { toolsFor, wantsApp } from "./applications.ts";
+import { isAddition, additions } from "../sets/index.ts";
 
 type Subject = [pattern: RegExp, directions: Style[], components: Kind[], suggestion?: string];
 // The cues match subjects, not fixed templates. The planner can combine different
@@ -280,11 +281,7 @@ const strongStyles =
   /\b(?:swiss|art deco|phosphor|pixel arcade|wireframe|y2k|vaporwave|synthwave|brutalist|bauhaus|memphis|pop art|blueprint|art nouveau|cyberpunk|geocities|web 1\.0|photocopied|constructivist|film noir)\b/;
 export function namedDirection(request: string) {
   const text = normalize(request);
-  const name = (Object.keys(styleNames) as Style[]).find((k) =>
-    [" theme", " style", " aesthetic"].some((suffix) =>
-      (" " + text).includes(" " + styleNames[k].toLowerCase() + suffix),
-    ),
-  );
+  const name = namedStyle(text);
   // A subject can occur earlier than the style in the lookup table.
   // “A Bauhaus sneaker shop” should follow the requested art direction.
   const style = strongStyles.exec(text)?.[0];
@@ -406,10 +403,21 @@ export function themeCandidates(request: string, prior?: Design | null, variatio
   const styles = new Set<Style>();
   if (exact) styles.add(exact);
   const detected = detectStyle(prompt);
-  const group = rangeForSubject ?? matched[0]?.[1] ?? fallback;
-  const range = rotate(group, seed);
+  // A tool also has an art direction of its own. Mix those into the
+  // subject's pool so a request for a tool can lead with its matching theme.
+  const tools = toolsFor(prompt);
+  const requested = requestedKinds(request)
+    .filter(isAddition)
+    .map((k) => additions[k].style);
+  const relatedStyles = [...new Set([...requested, ...tools.styles])];
+  const group =
+    rangeForSubject ??
+    matched[0]?.[1] ??
+    (relatedStyles.length ? (["studio", "slate", "ink"] as Style[]) : fallback);
+  const range = rotate(rangeForSubject ?? [...new Set([...relatedStyles, ...group])], seed);
   if (!matched.length && !rangeForSubject && detected) styles.add(detected);
   styles.add(range[0]);
+  if (relatedStyles.length) styles.add(relatedStyles[0]);
   if (detected) styles.add(detected);
   if (rangeForSubject && suggested) styles.add(suggested);
   for (const [, options] of matched.slice(1, 4)) styles.add(options[seed % options.length]);
@@ -441,10 +449,12 @@ export function shortlist(request: string, design: Design | null): Kind[] {
   ) {
     const relevant = subjects.filter(([pattern]) => pattern.test(prompt));
     add(core);
+    const tools = toolsFor(prompt);
+    for (const kind of tools.kinds) if (choices.size < 22) choices.add(kind);
     for (const [, , parts] of relevant) {
       for (const k of parts) if (choices.size < 28) choices.add(k);
     }
-    if (!relevant.length) {
+    if (!relevant.length && !tools.kinds.length) {
       add([
         "sidebar",
         "bento",
@@ -484,6 +494,15 @@ export function artDirection(request: string, existing: Design | null) {
     leads.unshift("Feature named items and pastry or drink pictures. Avoid generic covers.");
   if (/floral|florist|flower|botani/.test(prompt))
     leads.unshift("Match captions to the actual flowers in the library, e.g. daisy, blossom, rose and lily.");
+  const { hint, kinds: tools } = toolsFor(prompt);
+  if (hint) leads.unshift(hint);
+  if (tools.length && wantsApp(prompt)) {
+    leads.unshift(
+      "Lead with the working interface. Consider " +
+        tools.slice(0, 4).join(", ") +
+        ". Skip marketing sections unless requested. View changes belong on the same tool.",
+    );
+  }
   if (explicitParts.length)
     leads.unshift(
       "Prefer requested controls where relevant: " + [...new Set(explicitParts)].join(", ") + ".",

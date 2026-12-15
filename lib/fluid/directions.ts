@@ -1,4 +1,6 @@
-import type { Font } from "./design.ts";
+import { style, editions } from "./editions.ts";
+import { compositionIds } from "./compositions.ts";
+import type { Design, Font, Theme, Style } from "./design.ts";
 
 export const heroLayouts = [
   "split",
@@ -25,6 +27,7 @@ export const heroLayouts = [
   "badge",
   "stamp",
   "console",
+  ...compositionIds,
 ] as const;
 export type HeroLayout = (typeof heroLayouts)[number];
 export const patterns = [
@@ -59,38 +62,6 @@ export type Palette = readonly [
   width: number,
   spacing: number,
 ];
-type Treatment =
-  | "press"
-  | "signal"
-  | "organic"
-  | "graphic"
-  | "print"
-  | "classic"
-  | "soft"
-  | "console"
-  | "frame"
-  | "sport"
-  | "sleek"
-  | "raw";
-type Nav = "bar" | "pill" | "numbered" | "toolbar" | "line" | "flag" | "tabs" | "stitch";
-function style(
-  label: string,
-  description: string,
-  colors: string,
-  display: Font,
-  body: Font,
-  treatment: Treatment,
-  hero: HeroLayout,
-  nav: Nav,
-  pattern: Palette[5],
-  radius: number,
-  width: number,
-  spacing: number,
-) {
-  const [paper, ink, accent] = colors.split(" ").map((hex) => "#" + hex);
-  const palette: Palette = [paper, ink, accent, display, body, pattern, radius, width, spacing];
-  return { label, description, palette, treatment, hero, nav };
-}
 // Colors, type and composition travel together. Each can still be overridden independently.
 export const directions = {
   swiss: style(
@@ -857,6 +828,7 @@ export const directions = {
     1170,
     62,
   ),
+  ...editions,
 } as const;
 export type NewStyle = keyof typeof directions;
 export const newStyles = Object.keys(directions) as NewStyle[];
@@ -864,6 +836,53 @@ export function direction(name: string) {
   return Object.hasOwn(directions, name) ? directions[name as NewStyle] : undefined;
 }
 
+// An earlier shared seed has no edition marker. Its shipped typography,
+// navigation and geometry must survive the catalog expansion.
+export function hasEdition(design: Design) {
+  return design.edition === "atlas" || !!direction(design.theme.style)?.family;
+}
+// Keep the original twelve and the first gallery compatible with
+// snapshots. New pages give those themes their own default composition.
+const atlasCovers: Partial<Record<Style, HeroLayout>> = {
+  poster: "poster",
+  kitchen: "banner",
+  candy: "porthole",
+  lavender: "crescent",
+  spa: "inset",
+  petal: "wrap",
+  toy: "splitter",
+};
+export function preferredCover(style: Style, atlas: boolean) {
+  return (atlas && atlasCovers[style]) || direction(style)?.hero;
+}
+export function displayTheme(design: Design): Theme {
+  const { theme } = design;
+  if (!hasEdition(design)) return theme;
+  switch (theme.style) {
+    case "candy":
+      return { ...theme, heading: theme.heading ?? "chunk" };
+    case "signal":
+      return { ...theme, heading: theme.heading ?? "tech", pattern: theme.pattern ?? "grid" };
+    case "night":
+      return { ...theme, heading: theme.heading ?? "syne" };
+    case "garden":
+      return { ...theme, body: theme.body ?? "alegreya" };
+    case "index":
+      return { ...theme, heading: theme.heading ?? "system" };
+    default:
+      return theme;
+  }
+}
+export function motifFor(name: string) {
+  if (name === "poster") return "banner";
+  if (name === "candy") return "groove";
+  if (name === "kitchen") return "twine";
+  if (name === "signal") return "pulse";
+  if (name === "night") return "groove";
+  if (name === "garden") return "leaflet";
+  if (name === "index") return "margin";
+  return direction(name)?.motif;
+}
 export const originalNames = {
   studio: "Studio",
   orbital: "Orbital",

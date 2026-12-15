@@ -4,7 +4,14 @@ import Swipe from "../Swipe";
 import { Picture, Choices } from "../Collections";
 import { type Props, usePick, useSet, Switcher, numeric, limit, Finder } from "./common";
 
-function Directory({ part: { items, kind, title } }: Props) {
+function Directory({
+  part: {
+    items,
+    kind,
+    title,
+    settings: { variant },
+  },
+}: Props) {
   const [query, change] = useState(""),
     [filter, choose] = useState("All"),
     [savedOnly, only] = useState(false);
@@ -39,9 +46,14 @@ function Directory({ part: { items, kind, title } }: Props) {
       {categories.length > 0 && (
         <Choices label={"Filter " + title} labels={["All", ...categories]} active={active} select={choose} />
       )}
-      <div>
+      <div className="fv-results">
         {list.map(({ item: r, i }) => (
           <div className="fx-row fx-ruled" key={i}>
+            {(variant === "alphabet" || variant === "rolodex") && (
+              <span className="fv-initial" aria-hidden>
+                {Array.from(r.title)[0]?.toUpperCase()}
+              </span>
+            )}
             <div>
               <small>
                 {r.tag} {r.meta}
@@ -120,13 +132,26 @@ function Reviews({ part: { items } }: Props) {
   );
 }
 export default function People(props: Props) {
-  const { items, kind } = props.part;
+  const {
+    items,
+    kind,
+    settings: { variant },
+  } = props.part;
   const pick = usePick(items.length);
   const item = items[pick.active];
   switch (kind) {
     case "testimonials":
       return (
         <div className="fx-testimonial">
+          {variant === "column" && (
+            <div className="fv-authors">
+              {items.map((r, i) => (
+                <button key={i} type="button" onClick={() => pick.select(i)} aria-pressed={i === pick.active}>
+                  {r.title}
+                </button>
+              ))}
+            </div>
+          )}
           <Quote aria-hidden size={36} />
           <Swipe label={props.part.title} active={pick.active} select={pick.select}>
             {items.map((r, i) => (
@@ -213,9 +238,11 @@ export default function People(props: Props) {
                 onClick={() => pick.select(i)}
               >
                 {i + 1}
+                {variant === "outline" && <span>{r.title}</span>}
               </button>
             ))}
           </div>
+          {variant === "ribbon" && <progress aria-label="Steps" max={items.length} value={pick.active + 1} />}
           <div className="fx-row">
             <div>
               <h3>{item.title}</h3>

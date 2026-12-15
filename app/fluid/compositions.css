@@ -1,0 +1,1793 @@
+/* All layouts use the section's own inline size. Separate title, art and
+   caption tracks keep the actions in DOM order without forcing them into a
+   single stack or using absolute positions for live text. */
+.fh {
+  --fh-space: clamp(17px, 3cqw, 52px);
+  --pad: clamp(18px, 4cqw, 68px);
+  --big: clamp(275px, 47cqw, 710px);
+  --shot: var(
+    --still,
+    radial-gradient(circle at 71% 26%, var(--paper) 0 8%, transparent 8.2%),
+    linear-gradient(37deg, var(--ink) 0 31%, transparent 31.2%),
+    linear-gradient(-42deg, var(--strong) 0 45%, var(--wash) 45.2%)
+  );
+}
+.fd-page .fd-section .fd-inner .fd-hero.fh {
+  grid-template-areas: var(--areas, "title art" "deck art");
+  grid-template-columns: var(--grid, minmax(0, 1fr) minmax(0, 1fr));
+  grid-template-rows: var(--rows, auto);
+  gap: var(--fh-space);
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  text-align: var(--place);
+}
+.fh > * {
+  min-width: 0;
+  position: relative;
+}
+.fd-page .fd-inner .fd-hero.fh .fh-title {
+  grid-area: title;
+  align-self: var(--title-align, end);
+  z-index: 2;
+  --hero-target: var(--target, 14.5cqi);
+  --hero-max: var(--max-head, 9.5rem);
+}
+.fd-page .fd-inner .fd-hero.fh .fh-deck {
+  grid-area: deck;
+  align-self: var(--deck-align, start);
+  z-index: 2;
+  container-type: inline-size;
+  width: 100%;
+  text-align: var(--place);
+}
+.fd-page .fh .fh-deck p {
+  margin-top: 0;
+  font-size: calc(clamp(1rem, 0.96rem + 0.8cqi, 1.48rem) * var(--copy-scale));
+  max-width: 48ch;
+  line-height: 1.48;
+}
+.fh .fh-deck .fd-shortcuts {
+  margin-top: clamp(16px, 4cqw, 36px);
+}
+.fh .fh-deck .fd-shortcuts:first-child {
+  margin-top: 0;
+}
+.fh .fd-shortcuts a {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.fh-art {
+  grid-area: art;
+  align-self: stretch;
+  isolation: isolate;
+  min-height: var(--height, var(--media, var(--big)));
+  color: var(--ink);
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+.fh-tile,
+.fh-mark,
+.fh-graphic,
+.fh-calibration,
+.fh-petals,
+.fh-wave {
+  position: absolute;
+  display: block;
+}
+.fh-tile,
+.fh-graphic,
+.fh-calibration,
+.fh-petals {
+  inset: 0;
+}
+.fh-tile {
+  overflow: hidden;
+  border-radius: inherit;
+}
+.fh-art > .fh-repeat,
+.fh-graphic,
+.fh-initial {
+  background-image: var(--shot);
+  background-size: cover;
+  background-position: center;
+}
+.fh-art > .fh-repeat-1 {
+  background-position: 15% center;
+}
+.fh-art > .fh-repeat-2 {
+  background-position: 85% center;
+}
+.fd-page .fd-section[data-part="hero"] .fd-inner .fh .fh-tile > .fd-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  max-width: 100%;
+  max-height: none;
+  border-radius: 0;
+  object-fit: cover;
+  box-shadow: none;
+  border: none;
+  padding: 0;
+}
+.fh-calibration,
+.fh-petals {
+  width: 100%;
+  height: 100%;
+}
+.fh[data-family="press"] .fh-art,
+.fh[data-family="paper"] .fh-art {
+  border-radius: 0;
+}
+.fh:is(
+  [data-layout="folio"],
+  [data-layout="dispatch"],
+  [data-layout="hourmark"],
+  [data-layout="porthole"],
+  [data-layout="crescent"],
+  [data-layout="prism"],
+  [data-layout="concertina"],
+  [data-layout="tickets"],
+  [data-layout="loupe"],
+  [data-layout="radar"],
+  [data-layout="matrix"],
+  [data-layout="panels"],
+  [data-layout="letterform"]
+) {
+  --areas: "art title" "art deck";
+  --grid: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+@container fd-measure (min-width:43.01rem) {
+  [data-explicit="true"][data-place="left"]
+    .fh:not([data-family="immersive"]):is(
+      [data-layout="folio"],
+      [data-layout="dispatch"],
+      [data-layout="hourmark"],
+      [data-layout="porthole"],
+      [data-layout="crescent"],
+      [data-layout="prism"],
+      [data-layout="concertina"],
+      [data-layout="tickets"],
+      [data-layout="loupe"],
+      [data-layout="radar"],
+      [data-layout="matrix"]
+    ) {
+    --areas: "title art" "deck art";
+  }
+  [data-explicit="true"][data-place="right"]
+    .fh:is(
+      [data-layout="stair"],
+      [data-layout="lattice"],
+      [data-layout="fieldnotes"],
+      [data-layout="disc"],
+      [data-layout="handset"],
+      [data-layout="shards"]
+    ) {
+    --areas: "art title" "art deck";
+  }
+}
+/* Editorial compositions */
+.fh[data-layout="mast"] {
+  --areas: "title title" "art deck";
+  --grid: 2fr 1fr;
+  --target: 11.6cqi;
+  --max-head: 13rem;
+  --media: clamp(210px, 26cqw, 440px);
+}
+.fh[data-layout="mast"] .fh-title {
+  border-block: 1px solid currentColor;
+  padding-block: 1.4cqw;
+}
+.fh[data-layout="mast"] .fh-deck {
+  border-top: 4px solid;
+  padding-top: var(--fh-space);
+}
+.fh[data-layout="dispatch"] {
+  --grid: minmax(0, 1.45fr) minmax(0, 1fr);
+  --title-align: start;
+  --deck-align: end;
+  --target: 16cqi;
+  --media: clamp(280px, 52cqw, 760px);
+}
+.fh[data-layout="dispatch"] .fh-title:before {
+  content: "";
+  display: block;
+  height: clamp(12px, 2cqw, 38px);
+  background: repeating-linear-gradient(125deg, var(--ink) 0 2px, transparent 2px 9px);
+  margin-bottom: var(--fh-space);
+}
+.fh[data-layout="dispatch"] .fh-deck {
+  border-bottom: 5px double;
+  padding-bottom: var(--fh-space);
+}
+.fh[data-layout="dispatch"] .fh-art {
+  background: var(--accent);
+}
+.fh[data-layout="dispatch"] .fh-original {
+  inset: 2.8% 2.8% 0 0;
+}
+.fh[data-layout="catalogue"] {
+  --areas: "art title" "art deck";
+  --grid: minmax(0, 0.68fr) minmax(0, 1.32fr);
+  --target: 12.4cqi;
+  --media: clamp(260px, 40cqw, 690px);
+  border-top: 1px solid;
+  border-bottom: 1px solid;
+  padding-block: var(--fh-space);
+}
+.fh[data-layout="catalogue"] .fh-art {
+  margin-inline-start: 13%;
+  border-left: 1px solid;
+}
+.fh[data-layout="catalogue"] .fh-original {
+  inset: 0 0 0 var(--fh-space);
+}
+.fh[data-layout="catalogue"] .fh-art:before {
+  content: "01";
+  position: absolute;
+  left: -5%;
+  transform: translateX(-100%);
+  font:
+    600 clamp(1rem, 2.3cqw, 3rem)/1 ui-monospace,
+    monospace;
+}
+.fh[data-layout="catalogue"] .fh-art:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -13%;
+  height: 38%;
+  width: 8%;
+  background: repeating-linear-gradient(currentColor 0 1px, transparent 1px 5px);
+}
+.fh[data-layout="folio"] {
+  --grid: 1fr 1fr;
+  --media: clamp(290px, 42cqw, 680px);
+  background: linear-gradient(90deg, var(--soft) 46%, var(--rule) 49.9%, var(--field) 50%, var(--soft) 50.4%);
+  padding: var(--pad);
+  box-shadow:
+    0 5px var(--paper),
+    0 6px var(--rule),
+    0 11px var(--paper),
+    0 12px var(--rule),
+    0 20px 18px -18px #0004;
+}
+.fh[data-layout="folio"] .fh-art {
+  margin-inline-end: var(--fh-space);
+  align-self: center;
+  min-height: auto;
+  aspect-ratio: 0.9;
+}
+.fh[data-layout="folio"] :is(.fh-title, .fh-deck) {
+  padding-inline-start: var(--fh-space);
+}
+.fh[data-layout="folio"] .fh-deck:before {
+  content: "";
+  display: block;
+  width: 6em;
+  max-width: 40%;
+  height: 1px;
+  background: var(--field);
+  margin: 0 var(--end) 1.4em var(--start);
+}
+.fh[data-layout="obelisk"] {
+  --areas: "title art deck";
+  --grid: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 0.88fr);
+  --title-align: center;
+  --deck-align: center;
+  --target: 19cqi;
+  --media: clamp(350px, 55cqw, 780px);
+}
+.fh[data-layout="obelisk"] .fh-original {
+  border-radius: 100cqw 100cqw 0 0;
+}
+.fh[data-layout="obelisk"] .fh-mark {
+  background: var(--accent);
+  width: 20%;
+  left: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  bottom: 0;
+  translate: 0 32%;
+  border: 6px solid var(--paper);
+}
+.fh[data-layout="cutline"] {
+  --areas: "title art" "deck deck";
+  --grid: 2.1fr 0.9fr;
+  --target: 15cqi;
+  --title-align: center;
+  --media: clamp(145px, 17cqw, 300px);
+  --max-head: 12rem;
+}
+.fh[data-layout="cutline"] .fh-art {
+  border: 1px solid;
+  align-self: center;
+  min-height: 0;
+  aspect-ratio: 1.42;
+  width: 100%;
+}
+.fh[data-layout="cutline"] .fh-original {
+  inset: 9px;
+}
+.fh[data-layout="cutline"] .fh-deck,
+.fh[data-layout="cinemascope"] .fh-deck,
+.fh[data-layout="film"] .fh-deck {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--fh-space);
+  border-top: 1px solid;
+  padding-top: var(--fh-space);
+}
+.fd-page
+  .fd-inner
+  .fh:is([data-layout="cutline"], [data-layout="cinemascope"], [data-layout="film"])
+  .fh-deck
+  > p {
+  margin-inline: 0;
+  max-width: 60%;
+}
+.fh:is([data-layout="cutline"], [data-layout="cinemascope"], [data-layout="film"]) .fd-shortcuts {
+  margin-block: 0;
+}
+.fh[data-layout="columns"] {
+  --areas: "title" "art" "deck";
+  --grid: 1fr;
+  --target: 8.5cqi;
+  --media: clamp(200px, 36cqw, 560px);
+}
+.fh[data-layout="columns"] .fh-art {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2cqw;
+}
+.fh[data-layout="columns"] .fh-tile {
+  inset-inline: 0 67.75%;
+  background-size: 310% auto;
+}
+.fh[data-layout="columns"] .fh-original {
+  clip-path: inset(0 67.75% 0 0);
+  inset: 0;
+}
+.fh[data-layout="columns"] .fh-repeat-1 {
+  inset-inline: 33.875%;
+  background-position: center;
+}
+.fh[data-layout="columns"] .fh-repeat-2 {
+  inset-inline: 67.75% 0;
+  background-position: right center;
+}
+.fh[data-layout="billboard"] {
+  --areas: "title title" "deck art";
+  --grid: 1.65fr 1fr;
+  --target: 12cqi;
+  --media: clamp(150px, 19cqw, 300px);
+  padding: 1.8cqw;
+  border: 2px solid;
+}
+.fh[data-layout="billboard"] .fh-title {
+  background: var(--ink);
+  color: var(--paper);
+  padding: var(--pad);
+}
+.fd-page .fh[data-layout="billboard"] h1 {
+  color: inherit;
+  text-shadow: none;
+}
+.fh[data-layout="billboard"] .fh-deck {
+  padding: var(--fh-space);
+}
+.fh[data-layout="contents"] {
+  --areas: "art title" "deck deck";
+  --grid: 0.75fr 1.75fr;
+  --title-align: end;
+  --target: 13.1cqi;
+  --media: clamp(174px, 20cqw, 362px);
+}
+.fh[data-layout="contents"] .fh-original {
+  border-radius: 100% 0 0;
+}
+.fh[data-layout="contents"] .fh-deck {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--fh-space);
+  padding-top: var(--fh-space);
+  border-top: 1px solid;
+}
+.fd-page .fh:is([data-layout="contents"], [data-layout="dashboard"]) .fh-deck .fd-shortcuts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  gap: 0;
+  counter-reset: link;
+}
+.fd-page .fh:is([data-layout="contents"], [data-layout="dashboard"]) .fh-deck .fd-shortcuts a {
+  background: none;
+  color: var(--ink);
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  box-shadow: none;
+  justify-content: space-between;
+  padding: 1em 0;
+  text-align: start;
+}
+.fh[data-layout="contents"] .fd-shortcuts a:before {
+  counter-increment: link;
+  content: counter(link, decimal-leading-zero);
+  font: 500 0.86em/1 monospace;
+  color: var(--strong);
+}
+.fd-page .fh:is([data-layout="contents"], [data-layout="dashboard"]) .fh-deck .fd-shortcuts a:hover {
+  background: var(--soft);
+}
+.fh[data-layout="broadsheet"] {
+  --areas: "title" "art" "deck";
+  --grid: 1fr;
+  --target: 10.2cqi;
+  --media: clamp(188px, 27cqw, 412px);
+  border-top: 7px double;
+}
+.fh[data-layout="broadsheet"] .fh-title {
+  padding-block: 1.2cqw;
+  border-bottom: 3px solid;
+}
+.fd-page .fd-inner .fh[data-layout="broadsheet"] .fh-deck p {
+  column-width: 26ch;
+  column-count: 2;
+  column-gap: 4cqw;
+  max-width: none;
+  column-rule: 1px solid var(--rule);
+}
+.fh[data-layout="broadsheet"] .fh-original {
+  inset-inline: 7%;
+}
+.fh[data-layout="broadsheet"] .fh-art:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-inline: 1px solid var(--field);
+  background: linear-gradient(90deg, var(--wash) 4%, transparent 4% 96%, var(--wash) 96%);
+}
+
+/* Cut paper, silhouettes and sectional forms */
+.fh[data-layout="pavilion"] {
+  --areas: ". title ." ". deck .";
+  --grid: minmax(0, 1fr) minmax(0, 2.5fr) minmax(0, 1fr);
+  --target: 15.6cqi;
+  min-height: var(--height, clamp(300px, 43cqw, 640px));
+}
+.fd-page .fh:is([data-layout="pavilion"], [data-layout="rails"], [data-layout="orbits"]) .fh-art {
+  grid-area: auto;
+  min-height: 0;
+  position: absolute;
+  inset: 0;
+}
+.fh[data-layout="pavilion"] .fh-tile {
+  inset: 0 auto 0 0;
+  width: 21%;
+  border-radius: 18cqw 18cqw 0 0;
+  background-size: auto 115%;
+}
+.fh[data-layout="pavilion"] .fh-repeat {
+  inset: 0 0 0 auto;
+  background-position: 82% center;
+}
+.fh[data-layout="pavilion"] .fh-art:before {
+  content: "";
+  position: absolute;
+  width: 6cqw;
+  height: 1px;
+  background: var(--field);
+  top: 10%;
+  left: 47%;
+}
+.fh[data-layout="porthole"] .fh-art,
+.fh[data-layout="crescent"] .fh-art,
+.fh[data-layout="blossom"] .fh-art,
+.fh[data-layout="radar"] .fh-art,
+.fh[data-layout="lattice"] .fh-art {
+  align-self: center;
+  min-height: 0;
+  aspect-ratio: 1;
+}
+.fh[data-layout="porthole"] .fh-art {
+  margin: 3%;
+  border-radius: 50%;
+  background: var(--soft);
+  box-shadow:
+    0 0 0 0.38cqw var(--paper),
+    0 0 0 0.48cqw currentColor;
+}
+.fh[data-layout="porthole"] .fh-original {
+  inset: 7%;
+  border: clamp(6px, 1.2cqw, 24px) solid var(--ink);
+}
+.fh[data-layout="porthole"] .fh-title {
+  border-block-end: 1px solid var(--field);
+  padding-bottom: var(--fh-space);
+}
+.fh[data-layout="stair"] {
+  --grid: minmax(0, 1fr) minmax(0, 1.35fr);
+  --title-align: end;
+  --deck-align: center;
+  --target: 20cqi;
+}
+.fh[data-layout="stair"] .fh-art {
+  border-radius: 0;
+  background: var(--wash);
+  clip-path: polygon(0 66%, 25% 66%, 25% 44%, 50% 44%, 50% 22%, 75% 22%, 75% 0, 100% 0, 100% 100%, 0 100%);
+}
+.fh[data-layout="stair"] .fh-original {
+  clip-path: polygon(0 70%, 29% 70%, 29% 48%, 54% 48%, 54% 26%, 79% 26%, 79% 0, 100% 0, 100% 100%, 0 100%);
+}
+.fh[data-layout="blossom"] {
+  --areas: "art" "title" "deck";
+  --grid: 1fr;
+  --target: 8.2cqi;
+  --fh-space: clamp(12px, 1.65cqw, 22px);
+}
+.fh[data-layout="blossom"] .fh-art {
+  width: min(38cqw, 455px);
+  min-width: min(219px, 92%);
+  justify-self: center;
+}
+.fh[data-layout="blossom"] .fh-original {
+  inset: 10%;
+  border-radius: 50%;
+  border: clamp(5px, 0.9cqw, 15px) solid var(--paper);
+  z-index: 1;
+}
+.fh[data-layout="blossom"] .fh-petals {
+  transform: scale(1.13);
+}
+.fh[data-layout="prism"] .fh-art {
+  border-radius: 0;
+}
+.fh[data-layout="prism"] .fh-original {
+  clip-path: polygon(0 45%, 50% 0, 50% 66%);
+}
+.fh[data-layout="prism"] .fh-repeat-1 {
+  clip-path: polygon(53% 0, 100% 45%, 53% 66%);
+  background-size: 150% auto;
+  background-position: 78% 36%;
+}
+.fh[data-layout="prism"] .fh-repeat-2 {
+  clip-path: polygon(0 49%, 50% 70%, 50% 100%);
+  filter: saturate(0.4);
+  background-position: center 100%;
+}
+.fh[data-layout="prism"] .fh-repeat-3 {
+  clip-path: polygon(53% 70%, 100% 49%, 53% 100%);
+  filter: grayscale(1);
+  background-position: 0 75%;
+}
+.fh[data-layout="prism"] .fh-art:before {
+  content: "";
+  position: absolute;
+  inset: 18% 9%;
+  background: var(--accent);
+  transform: rotate(-14deg);
+  z-index: -1;
+}
+.fh[data-layout="lattice"] {
+  --grid: 1fr 1.18fr;
+  --target: 16cqi;
+}
+.fh[data-layout="lattice"] .fh-art {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 4%;
+  border-radius: 0;
+}
+.fh[data-layout="lattice"] .fh-tile {
+  position: relative;
+  background-size: 315% 315%;
+}
+.fh[data-layout="lattice"] .fh-repeat-1 {
+  border-radius: 50%;
+  background: var(--accent);
+}
+.fh[data-layout="lattice"] .fh-repeat-2 {
+  background-position: 100% 15%;
+  border-radius: 0 100% 0 0;
+}
+.fh[data-layout="lattice"] .fh-repeat-3 {
+  background-position: 0 50%;
+  border-radius: 0 0 0 100%;
+}
+.fh[data-layout="lattice"] .fh-repeat-5 {
+  background-position: 100% 50%;
+}
+.fh[data-layout="lattice"] .fh-repeat-6 {
+  background: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 7px);
+}
+.fh[data-layout="lattice"] .fh-repeat-7 {
+  background-position: 50% 100%;
+  border-radius: 50% 50% 0 0;
+}
+.fh[data-layout="lattice"] .fh-repeat-8 {
+  background: none;
+}
+.fh[data-layout="crescent"] .fh-art {
+  border-radius: 50%;
+  background: var(--soft);
+}
+.fh[data-layout="crescent"] .fh-original {
+  mask-image: radial-gradient(ellipse 46% 46% at 74% 36%, transparent 98.9%, black 99.6%);
+}
+.fh[data-layout="crescent"] .fh-mark {
+  width: 31%;
+  aspect-ratio: 1;
+  top: 15%;
+  right: 16%;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow:
+    0 0 0 1cqw var(--soft),
+    0 0 0 1.09cqw var(--field);
+}
+.fh[data-layout="swoop"] {
+  --areas: "title" "deck" "art";
+  --grid: 1fr;
+  --target: 10cqi;
+  --fh-space: clamp(12px, 1.7cqw, 36px);
+  --media: clamp(190px, 31cqw, 460px);
+}
+.fh[data-layout="swoop"] .fh-art {
+  background: var(--accent);
+  clip-path: ellipse(87% 95% at 75% 100%);
+  border-radius: 0;
+}
+.fh[data-layout="swoop"] .fh-original {
+  clip-path: ellipse(88% 90% at 72% 100%);
+}
+.fh[data-layout="vault"] {
+  --areas: "title" "deck";
+  --grid: 1fr;
+  --target: 14cqi;
+  --rows: 1fr auto;
+  padding: clamp(130px, 22cqw, 360px) 20% 0;
+  min-height: var(--height, clamp(390px, 58cqw, 875px));
+}
+.fh[data-layout="vault"] .fh-art,
+.fh[data-layout="wrap"] .fh-art,
+.fh[data-layout="wraparound"] .fh-art,
+.fh[data-layout="inset"] .fh-art {
+  position: absolute;
+  inset: 0;
+  grid-area: auto;
+  min-height: 0;
+}
+.fh[data-layout="vault"] .fh-art {
+  border-radius: 100cqw 100cqw 0 0;
+}
+.fh[data-layout="vault"] .fh-art:after {
+  content: "";
+  position: absolute;
+  inset: 12cqw 12% 0;
+  border-radius: 50% 50% 0 0 / 15cqw 15cqw 0 0;
+  background: var(--paper);
+}
+.fh[data-layout="vault"] .fh-art .fh-mark {
+  border: 1px solid var(--paper);
+  inset: 9cqw 10% 0;
+  border-bottom: none;
+  border-radius: 50% 50% 0 0 / 16cqw 16cqw 0 0;
+}
+.fh[data-layout="hourmark"] .fh-art {
+  border-radius: 0;
+}
+.fh[data-layout="hourmark"] .fh-original {
+  clip-path: polygon(0 0, 100% 0, 50% 49%);
+  filter: grayscale(1);
+}
+.fh[data-layout="hourmark"] .fh-repeat {
+  clip-path: polygon(50% 51%, 100% 100%, 0 100%);
+}
+.fh[data-layout="hourmark"] .fh-art:after {
+  content: "";
+  position: absolute;
+  width: 8%;
+  aspect-ratio: 1;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.fh[data-layout="steps"] {
+  --areas: "title title ." ". art art" ". . deck";
+  --grid: 1fr 1fr 1.4fr;
+  --target: 14cqi;
+  --media: clamp(145px, 19cqw, 315px);
+}
+.fh[data-layout="steps"] .fh-title {
+  border-inline-start: 0.1em solid var(--ink);
+  padding: 0.2em;
+}
+.fh[data-layout="steps"] .fh-art:before {
+  content: "";
+  position: absolute;
+  width: 28%;
+  height: 100%;
+  right: 103%;
+  background: linear-gradient(135deg, transparent 48.8%, var(--accent) 49% 51%, transparent 51.2%);
+}
+/* Paper formats and physical objects */
+.fh[data-layout="fieldnotes"] {
+  --target: 15cqi;
+  --media: clamp(260px, 43cqw, 610px);
+  background: var(--soft);
+  padding: var(--pad) var(--pad) var(--pad) calc(var(--pad) * 1.7);
+}
+.fh[data-layout="fieldnotes"]:before {
+  content: "";
+  position: absolute;
+  left: 1.4%;
+  top: 4%;
+  bottom: 4%;
+  width: 3%;
+  background: repeating-linear-gradient(var(--ink) 0 3px, transparent 3px 17px);
+}
+.fh[data-layout="fieldnotes"]:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5%;
+  width: 1px;
+  background: var(--accent);
+}
+.fh[data-layout="fieldnotes"] .fh-art {
+  align-self: center;
+  margin: 6% 2%;
+  transform: rotate(4deg);
+  background: var(--paper);
+  box-shadow: 0 6px 22px #0003;
+}
+.fh[data-layout="fieldnotes"] .fh-original {
+  inset: 5% 5% 15%;
+}
+.fh[data-layout="fieldnotes"] .fh-mark {
+  height: 9%;
+  width: 45%;
+  top: -4%;
+  left: 25%;
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  rotate: -8deg;
+  box-shadow: 0 2px 4px #0002;
+}
+.fh[data-layout="postage"] {
+  --areas: "title art" "deck art";
+  --grid: 1.2fr 1fr;
+  --media: clamp(210px, 32cqw, 490px);
+  border: clamp(6px, 0.85cqw, 14px) solid transparent;
+  background:
+    linear-gradient(var(--paper), var(--paper)) padding-box,
+    repeating-linear-gradient(
+        125deg,
+        var(--strong) 0 19px,
+        var(--paper) 19px 38px,
+        var(--ink) 38px 57px,
+        var(--paper) 57px 76px
+      )
+      border-box;
+  padding: var(--pad);
+}
+.fh[data-layout="postage"] .fh-art {
+  border-inline-start: 1px solid var(--field);
+}
+.fh[data-layout="postage"] .fh-original {
+  inset: 0 0 3% 22%;
+  border: clamp(4px, 0.65cqw, 14px) dotted var(--paper);
+}
+.fh[data-layout="postage"] .fh-mark {
+  inset: auto auto 4% 4%;
+  border: 5px double var(--ink);
+  width: 30%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-linear-gradient(transparent 0 7px, var(--ink) 7px 8px);
+  rotate: -22deg;
+  opacity: 0.72;
+}
+.fh[data-layout="disc"] {
+  --target: 16cqi;
+}
+.fh[data-layout="disc"] .fh-art {
+  align-self: center;
+  min-height: 0;
+  aspect-ratio: 1.37;
+}
+.fh[data-layout="disc"] .fh-original {
+  right: 28%;
+  box-shadow: 0 7px 15px #0003;
+}
+.fh[data-layout="disc"] .fh-mark {
+  aspect-ratio: 1;
+  inset: 2% 0 2% auto;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--paper) 0 1%, var(--accent) 1.2% 14%, transparent 14.5%),
+    repeating-radial-gradient(#171615 0 3px, #383836 3px 4px);
+}
+.fh[data-layout="tickets"] {
+  --grid: 0.84fr 1.5fr;
+  --target: 13.4cqi;
+  --media: clamp(240px, 36cqw, 490px);
+  padding: var(--pad);
+  background: var(--wash);
+  mask-image:
+    radial-gradient(circle at 0 50%, transparent 0 15px, black 16px),
+    radial-gradient(circle at 100% 50%, transparent 0 15px, black 16px);
+  mask-composite: intersect;
+}
+.fh[data-layout="tickets"] .fh-art {
+  border-inline-end: 2px dashed var(--field);
+}
+.fh[data-layout="tickets"] .fh-original {
+  right: var(--fh-space);
+  bottom: 18%;
+}
+.fh[data-layout="tickets"] .fh-mark {
+  inset: 87% var(--fh-space) 0 0;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--ink) 0 2px,
+    transparent 2px 4px,
+    var(--ink) 4px 10px,
+    transparent 10px 16px,
+    var(--ink) 16px 17px,
+    transparent 17px 20px
+  );
+}
+.fh[data-layout="collage"] {
+  --areas: "art" "title" "deck";
+  --grid: 1fr;
+  --target: 8.6cqi;
+  --media: clamp(200px, 29cqw, 500px);
+}
+.fh[data-layout="collage"] .fh-art {
+  width: min(100%, 76rem);
+  justify-self: center;
+}
+.fh[data-layout="collage"] .fh-tile {
+  inset: 9% 34%;
+  border: clamp(6px, 1cqw, 18px) solid var(--paper);
+  border-bottom-width: 2.5cqw;
+  box-shadow: 0 5px 17px #0003;
+}
+.fh[data-layout="collage"] .fh-original {
+  z-index: 2;
+  rotate: 1deg;
+}
+.fh[data-layout="collage"] .fh-repeat-1 {
+  rotate: -14deg;
+  left: 10%;
+  right: 58%;
+  background-size: auto 140%;
+}
+.fh[data-layout="collage"] .fh-repeat-2 {
+  rotate: 13deg;
+  left: 58%;
+  right: 10%;
+  background-position: 98% center;
+  background-size: auto 150%;
+}
+.fh[data-layout="film"] {
+  --areas: "art" "title" "deck";
+  --target: 9cqi;
+  --grid: 1fr;
+  --media: clamp(155px, 24cqw, 365px);
+}
+.fh[data-layout="film"] .fh-art {
+  background: #191815;
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  gap: 1%;
+  padding: clamp(12px, 2.2cqw, 25px) 1%;
+}
+.fh[data-layout="film"] .fh-art:before,
+.fh[data-layout="film"] .fh-art:after {
+  content: "";
+  position: absolute;
+  inset: 4px 0 auto;
+  height: clamp(4px, 1.25cqw, 14px);
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 0.6%,
+    var(--paper) 0.6% 1.5%,
+    transparent 1.5% 2.2%
+  );
+}
+.fh[data-layout="film"] .fh-art:after {
+  top: auto;
+  bottom: 4px;
+}
+.fh[data-layout="film"] .fh-tile {
+  position: relative;
+}
+.fh[data-layout="film"] .fh-repeat-1 {
+  order: -1;
+  filter: grayscale(0.86);
+  background-size: auto 150%;
+}
+.fh[data-layout="film"] .fh-repeat-2 {
+  filter: sepia(0.58);
+  background-size: auto 190%;
+}
+.fh[data-layout="concertina"] .fh-art {
+  align-self: center;
+  min-height: 0;
+  aspect-ratio: 1.23;
+  filter: drop-shadow(0 13px 11px #0002);
+}
+.fh[data-layout="concertina"] .fh-tile {
+  inset: 0;
+  clip-path: polygon(
+    0 11%,
+    20% 0,
+    40% 11%,
+    60% 0,
+    80% 11%,
+    100% 0,
+    100% 89%,
+    80% 100%,
+    60% 89%,
+    40% 100%,
+    20% 89%,
+    0 100%
+  );
+}
+.fh[data-layout="concertina"] .fh-repeat {
+  background: none;
+  z-index: 1;
+}
+.fh[data-layout="concertina"] .fh-repeat-1 {
+  background: repeating-linear-gradient(90deg, #0002, #0000 20%, #fff2 20%, #0001 40%);
+}
+.fh[data-layout="concertina"] .fh-repeat-2 {
+  background: repeating-linear-gradient(90deg, transparent 0 calc(20% - 1px), #0003 calc(20% - 1px) 20%);
+}
+.fh[data-layout="cardfile"] {
+  --target: 14cqi;
+  --grid: 1.5fr 1fr;
+  --media: clamp(190px, 29cqw, 390px);
+  margin-top: 4%;
+  background: var(--soft);
+  border: 1px solid var(--ink);
+  padding: var(--pad);
+  border-radius: var(--radius);
+  box-shadow:
+    0 7px var(--paper),
+    0 8px var(--ink),
+    0 14px var(--paper),
+    0 15px var(--ink);
+}
+.fh[data-layout="cardfile"]:before {
+  content: "";
+  height: 3cqw;
+  position: absolute;
+  bottom: 100%;
+  width: 24%;
+  left: 3%;
+  background: var(--accent);
+  border-radius: 12px 12px 0 0;
+  border: 1px solid var(--ink);
+}
+.fh[data-layout="cardfile"] .fh-original {
+  inset: 0 5% 2%;
+  border-radius: 50%;
+}
+.fh[data-layout="cardfile"] .fh-mark {
+  width: 13%;
+  height: 4px;
+  background: var(--field);
+  top: 2%;
+  left: 0;
+  rotate: 12deg;
+}
+.fh[data-layout="cardfile"] .fh-mark-2 {
+  top: 6%;
+}
+.fh[data-layout="wrap"] {
+  --areas: "title" "deck";
+  --grid: 1fr;
+  --target: 10cqi;
+  --rows: auto auto;
+  --fh-space: 0;
+  padding-block: clamp(105px, 14cqw, 198px);
+}
+.fh[data-layout="wrap"] .fh-title,
+.fh[data-layout="wrap"] .fh-deck {
+  background: var(--paper);
+  padding: var(--fh-space) var(--pad) var(--pad);
+}
+.fh[data-layout="wrap"] .fh-title {
+  padding-block: var(--pad) 1.2em;
+}
+.fh[data-layout="wrap"] .fh-art {
+  border-inline: 1px solid var(--rule);
+}
+.fh[data-layout="wrap"] .fh-mark {
+  inset: 4% 3%;
+  border: 1px solid white;
+}
+
+/* Screens, instruments and media */
+.fh[data-layout="monitor"] {
+  --areas: "title" "deck" "art";
+  --grid: minmax(0, 1fr);
+  --target: 8.7cqi;
+  --media: clamp(230px, 37cqw, 540px);
+  --fh-space: clamp(14px, 1.8cqw, 24px);
+}
+.fh[data-layout="monitor"] .fh-art {
+  width: 77%;
+  margin: 1.6cqw auto 0;
+}
+.fh[data-layout="monitor"] .fh-original {
+  bottom: 14%;
+  border-radius: clamp(8px, 1.25cqw, 23px);
+  border: clamp(6px, 1.1cqw, 17px) solid var(--ink);
+  border-bottom-width: clamp(12px, 2.1cqw, 32px);
+  box-shadow: 0 15px 35px #0002;
+}
+.fh[data-layout="monitor"] .fh-mark {
+  left: 42%;
+  right: 42%;
+  top: 86%;
+  bottom: 1.9%;
+  background: linear-gradient(var(--field), var(--ink));
+  clip-path: polygon(13% 0, 87% 0, 100% 100%, 0 100%);
+}
+.fh[data-layout="monitor"] .fh-mark-2 {
+  clip-path: none;
+  inset: 97.8% 35% 0;
+  border-radius: 1em;
+  background: var(--ink);
+}
+.fh[data-layout="handset"] {
+  --grid: 0.92fr 1.08fr;
+  --target: 17cqi;
+  --media: clamp(340px, 53cqw, 695px);
+}
+.fh[data-layout="handset"] .fh-art {
+  align-self: center;
+  min-height: 0;
+  aspect-ratio: 0.82;
+  margin-inline: 7%;
+  background: radial-gradient(circle at center, var(--wash) 0 60%, transparent 60.3%);
+}
+.fh[data-layout="handset"] .fh-tile {
+  inset: 1% 40% 6% 9%;
+  border-radius: clamp(16px, 3.2cqw, 52px);
+  border: clamp(5px, 0.7cqw, 11px) solid var(--ink);
+  outline: 1px solid var(--field);
+  box-shadow: 0 15px 24px -8px #0004;
+  rotate: -7deg;
+  z-index: 2;
+}
+.fh[data-layout="handset"] .fh-tile:before {
+  content: "";
+  position: absolute;
+  inset: 2% 33% auto;
+  height: 3.6%;
+  background: var(--ink);
+  border-radius: 8em;
+  z-index: 1;
+}
+.fh[data-layout="handset"] .fh-repeat {
+  inset: 16% 5% 2% 49%;
+  background-position: 86% center;
+  rotate: 11deg;
+  filter: grayscale(0.85);
+  z-index: 1;
+}
+.fh[data-layout="loupe"] {
+  --areas: "art art" "deck title";
+  --grid: 1fr 1.45fr;
+  --target: 12.1cqi;
+  --media: clamp(270px, 39cqw, 520px);
+  --title-align: center;
+  --deck-align: center;
+}
+.fh[data-layout="loupe"] .fh-art {
+  padding: var(--pad);
+  background: var(--ink);
+  border-radius: 0;
+}
+.fh[data-layout="loupe"] .fh-original {
+  inset: 4% 3% 9%;
+  border-radius: 0;
+}
+.fh[data-layout="loupe"] .fh-art:before {
+  content: "";
+  position: absolute;
+  bottom: 3.1%;
+  left: 3%;
+  right: 3%;
+  height: 2.8%;
+  background: repeating-linear-gradient(90deg, var(--paper) 0 1px, transparent 1px 1%);
+}
+.fh[data-layout="loupe"] .fh-mark {
+  inset: 23% auto auto 37%;
+  width: 6%;
+  height: 11%;
+  color: #fff;
+  border: 2px solid;
+  border-width: 2px 0 0 2px;
+  filter: drop-shadow(0 0 2px #0007);
+}
+.fh[data-layout="loupe"] .fh-mark-2 {
+  inset: 23% 37% auto auto;
+  rotate: 90deg;
+}
+.fh[data-layout="loupe"] .fh-mark-3 {
+  inset: auto auto 27% 37%;
+  rotate: -90deg;
+}
+.fh[data-layout="loupe"] .fh-mark-4 {
+  inset: auto 37% 27% auto;
+  rotate: 180deg;
+}
+.fh[data-layout="player"] {
+  --areas: "art title" "art deck";
+  --grid: 0.9fr 1.5fr;
+  --media: clamp(280px, 39cqw, 620px);
+  border: 1px solid var(--field);
+  background: var(--soft);
+  padding: clamp(15px, 2cqw, 24px);
+  border-radius: clamp(18px, 3cqw, 65px);
+  box-shadow:
+    inset 0 2px #fff4,
+    0 0.35em 0 var(--rule);
+}
+.fh[data-layout="player"] .fh-original {
+  inset: 0 0 24%;
+  border-radius: max(9px, var(--radius));
+}
+.fh[data-layout="player"] .fh-wave {
+  inset: auto 0 0;
+  width: 100%;
+  height: 23%;
+}
+.fh[data-layout="browser"] {
+  --areas: "title" "art" "deck";
+  --grid: minmax(0, 1fr);
+  --target: 6.8cqi;
+  --media: clamp(230px, 34cqw, 490px);
+  --fh-space: 0;
+  border: 2px solid;
+  border-radius: clamp(14px, 1.5cqw, 24px);
+  box-shadow: 0.5em 0.5em var(--ink);
+  margin-right: 0.55em;
+}
+.fh[data-layout="browser"] .fh-title {
+  padding: 2cqw 10%;
+  border-bottom: 2px solid;
+  min-height: 58px;
+  display: grid;
+  align-content: center;
+}
+.fh[data-layout="browser"] .fh-title:before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 2%;
+  width: 1cqw;
+  height: 1cqw;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow:
+    1.8cqw 0 var(--field),
+    3.6cqw 0 var(--ink);
+}
+.fh[data-layout="browser"] .fh-art {
+  border-radius: 0;
+}
+.fh[data-layout="browser"] .fh-mark {
+  bottom: 0;
+  left: 3%;
+  width: 14%;
+  height: 1.2cqw;
+  background: var(--paper);
+  border-radius: 1cqw 1cqw 0 0;
+}
+.fh[data-layout="browser"] .fh-mark-2 {
+  left: 18%;
+  background: var(--soft);
+}
+.fh[data-layout="browser"] .fh-mark-3 {
+  left: 33%;
+  background: var(--wash);
+}
+.fh[data-layout="browser"] .fh-deck {
+  padding: var(--pad);
+}
+.fh[data-layout="dashboard"] {
+  --grid: minmax(0, 1.4fr) minmax(0, 1fr);
+  --fh-space: clamp(9px, 1.2cqw, 19px);
+  --media: clamp(245px, 37cqw, 720px);
+}
+.fh[data-layout="dashboard"] .fh-title,
+.fh[data-layout="dashboard"] .fh-deck {
+  align-self: stretch;
+  display: grid;
+  align-content: center;
+  padding: var(--pad);
+  background: var(--wash);
+}
+.fh[data-layout="dashboard"] :is(.fh-title, .fh-deck, .fh-art) {
+  border-radius: max(12px, var(--radius));
+}
+.fh[data-layout="dashboard"] .fh-deck {
+  background: var(--soft);
+  gap: 0.5em;
+}
+.fh[data-layout="dashboard"] .fh-original {
+  bottom: 27%;
+}
+.fh[data-layout="dashboard"] .fh-mark {
+  inset: calc(73% + var(--fh-space)) 52% 0 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at center, var(--paper) 0 16%, transparent 16.5%),
+    repeating-radial-gradient(circle, var(--strong) 0 1.8cqw, var(--wash) 1.9cqw 3.6cqw);
+}
+.fh[data-layout="dashboard"] .fh-mark-2 {
+  inset-inline: calc(48% + var(--fh-space)) 0;
+  background: repeating-linear-gradient(-50deg, var(--ink) 0 1cqw, var(--soft) 1.1cqw 2cqw);
+}
+.fh[data-layout="radar"] .fh-art {
+  background: var(--wash);
+  border-radius: 50%;
+}
+.fh[data-layout="radar"] .fh-original {
+  inset: 10%;
+  border-radius: 50%;
+  opacity: 0.78;
+  filter: grayscale(0.55);
+}
+.fh[data-layout="radar"] .fh-calibration {
+  color: var(--ink);
+  mix-blend-mode: multiply;
+}
+.fh[data-layout="radar"] .fh-art:after {
+  content: "";
+  position: absolute;
+  top: 24%;
+  right: 22%;
+  width: 4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 3px solid var(--paper);
+  box-shadow: 0 0 0 0.6cqw var(--wash);
+}
+.fh[data-layout="slideshow"] {
+  --areas: "title" "art" "deck";
+  --grid: minmax(0, 1fr);
+  --target: 7.5cqi;
+  --media: clamp(240px, 32cqw, 450px);
+  background: var(--soft);
+  padding: var(--pad);
+  border-radius: var(--radius);
+}
+.fh[data-layout="slideshow"] .fh-art:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--accent), var(--wash) 28% 72%, var(--accent));
+  clip-path: polygon(0 44%, 25% 0, 75% 0, 100% 44%, 100% 56%, 75% 100%, 25% 100%, 0 56%);
+}
+.fh[data-layout="slideshow"] .fh-original {
+  inset: 0 22%;
+  border: clamp(9px, 2cqw, 28px) solid var(--ink);
+  border-radius: 0.45em;
+  box-shadow: 0 8px 21px #0004;
+}
+.fh[data-layout="matrix"] .fh-original {
+  mask-image: radial-gradient(circle, black 62%, transparent 66%);
+  mask-size: clamp(10px, 1.5cqw, 26px) clamp(10px, 1.5cqw, 26px);
+  border-radius: 0;
+}
+.fh[data-layout="matrix"] .fh-art {
+  background: var(--wash);
+  border-radius: 0;
+  clip-path: polygon(0 0, 80% 0, 80% 20%, 100% 20%, 100% 80%, 80% 80%, 80% 100%, 0 100%);
+}
+.fh[data-layout="splitter"] {
+  --areas: "title art deck";
+  --grid: minmax(0, 1fr) minmax(0, 1.18fr) minmax(0, 0.9fr);
+  --title-align: center;
+  --deck-align: center;
+  --target: 20cqi;
+  --media: clamp(280px, 39cqw, 540px);
+  padding: var(--pad) 2.7cqw;
+  background: linear-gradient(90deg, var(--wash) 0 50%, var(--soft) 50% 100%);
+}
+.fh[data-layout="splitter"] .fh-art {
+  box-shadow: 10px 10px 0 var(--accent);
+}
+/* Immersive compositions */
+.fh[data-layout="wraparound"] {
+  --areas: "title" "deck";
+  --grid: 1fr;
+  --target: 12cqi;
+  --rows: auto auto;
+  padding: 14% 20%;
+  --fh-space: 0;
+}
+.fh[data-layout="wraparound"] .fh-title,
+.fh[data-layout="wraparound"] .fh-deck {
+  background: var(--paper);
+  padding: var(--pad);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.fh[data-layout="wraparound"] .fh-deck {
+  padding-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.fh[data-layout="inset"] {
+  --areas: ". ." ". title" ". deck";
+  --rows: 1fr auto auto;
+  --grid: minmax(0, 1fr) minmax(0, 1.22fr);
+  --fh-space: 0;
+  min-height: clamp(340px, 56cqw, 845px);
+  padding: var(--pad);
+}
+.fh[data-layout="inset"] .fh-title,
+.fh[data-layout="inset"] .fh-deck {
+  background: var(--paper);
+  padding: var(--fh-space) var(--pad) var(--pad);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.fh[data-layout="inset"] .fh-title {
+  padding: var(--pad) var(--pad) 1.2em;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.fh[data-layout="cinemascope"] {
+  --areas: "title" "art" "deck";
+  --grid: 1fr;
+  --target: 7.6cqi;
+  --fh-space: clamp(14px, 2cqw, 32px);
+  --media: clamp(198px, 30cqw, 445px);
+  color: var(--paper);
+  background: var(--ink);
+  padding: var(--pad);
+}
+.fd-page .fh[data-layout="cinemascope"] :is(h1, p) {
+  color: inherit;
+  text-shadow: none;
+}
+.fh[data-layout="cinemascope"] .fh-art {
+  border-radius: 0;
+}
+.fd-page .fh[data-layout="cinemascope"] .fh-deck a {
+  border: 1px solid var(--paper);
+  background: var(--ink);
+  color: var(--paper);
+  --fluid-focus: var(--paper);
+}
+.fd-page .fh[data-layout="cinemascope"] .fh-deck .fd-button {
+  background: var(--paper);
+  color: var(--ink);
+}
+.fh[data-layout="horizon"] {
+  --areas: "title" "art" "deck";
+  --grid: 1fr;
+  --target: 12cqi;
+  --max-head: 13.5rem;
+  --media: clamp(195px, 29cqw, 460px);
+  --fh-space: 1.2cqw;
+}
+.fh[data-layout="horizon"] .fh-title {
+  margin-bottom: -3cqw;
+}
+.fd-page .fh[data-layout="horizon"] .fh-title h1 {
+  text-shadow: 0 0.03em var(--paper);
+  -webkit-text-stroke: 0.015em var(--paper);
+}
+.fh[data-layout="horizon"] .fh-deck {
+  padding-top: 1.4em;
+}
+.fh[data-layout="rails"] {
+  --areas: ". title ." ". deck .";
+  --grid: minmax(0, 1fr) minmax(0, 2.15fr) minmax(0, 1fr);
+  --target: 15cqi;
+  padding-block: var(--pad);
+  min-height: clamp(290px, 39cqw, 535px);
+  border-block: 2px solid;
+}
+.fh[data-layout="rails"] .fh-art {
+  display: flex;
+  align-items: stretch;
+  gap: 0.85%;
+  padding-block: 2%;
+}
+.fh[data-layout="rails"] .fh-tile {
+  position: relative;
+  width: 5.8%;
+  border-radius: 18em;
+}
+.fh[data-layout="rails"] .fh-repeat-1,
+.fh[data-layout="rails"] .fh-repeat-3 {
+  flex: 0 0 11%;
+  border-radius: 0;
+}
+.fh[data-layout="rails"] .fh-repeat-2 {
+  order: 5;
+}
+.fh[data-layout="rails"] .fh-repeat-3 {
+  margin-left: auto;
+}
+.fh[data-layout="tunnel"] {
+  --areas: "title" "art" "deck";
+  --grid: 1fr;
+  --target: 9cqi;
+  --media: clamp(240px, 31cqw, 460px);
+}
+.fh[data-layout="tunnel"] .fh-original {
+  inset: 19% 31%;
+  border-radius: 2px;
+}
+/* Leave room for the sloped edge even when a tall, narrow art panel
+   sits beside a sidebar. Only these decorative rules can be clipped. */
+.fh[data-layout="tunnel"] .fh-art {
+  overflow: clip;
+}
+.fh[data-layout="tunnel"] .fh-mark {
+  border: 1px solid var(--field);
+  inset: 0;
+  transform: skew(-5deg);
+  margin-inline: max(22px, 3%);
+}
+.fh[data-layout="tunnel"] .fh-mark-2 {
+  inset: 4% 7%;
+}
+.fh[data-layout="tunnel"] .fh-mark-3 {
+  inset: 8% 13%;
+}
+.fh[data-layout="tunnel"] .fh-mark-4 {
+  inset: 12% 19%;
+}
+.fh[data-layout="tunnel"] .fh-mark-5 {
+  inset: 16% 25%;
+  border-color: var(--strong);
+}
+.fh[data-layout="shards"] {
+  --grid: minmax(0, 1fr) minmax(0, 1.35fr);
+  --target: 18.5cqi;
+  --media: clamp(270px, 45cqw, 635px);
+}
+.fh[data-layout="shards"] .fh-art {
+  overflow: hidden;
+  border-radius: 0;
+}
+.fh[data-layout="shards"] .fh-tile {
+  clip-path: polygon(19% 9%, 42% 0, 22% 92%, 0 100%);
+}
+.fh[data-layout="shards"] .fh-repeat-1 {
+  clip-path: polygon(44% 12%, 60% 0, 40% 100%, 25% 84%);
+  filter: grayscale(0.85);
+}
+.fh[data-layout="shards"] .fh-repeat-2 {
+  clip-path: polygon(62% 0, 84% 10%, 63% 100%, 42% 90%);
+  background-position: 68% center;
+}
+.fh[data-layout="shards"] .fh-repeat-3 {
+  clip-path: polygon(86% 0, 100% 0, 80% 90%, 65% 100%);
+  background: var(--accent);
+}
+.fh[data-layout="panels"] {
+  --media: clamp(300px, 50cqw, 660px);
+  --target: 16cqi;
+}
+.fh[data-layout="panels"] .fh-tile {
+  inset: 26% 77% 0 0;
+  border-radius: 30cqw;
+  background-size: auto 135%;
+}
+.fh[data-layout="panels"] .fh-repeat-1 {
+  inset: 0 51% 22% 26%;
+  background-position: 34% center;
+}
+.fh[data-layout="panels"] .fh-repeat-2 {
+  inset: 20% 25% 4% 52%;
+  background-position: 58% center;
+}
+.fh[data-layout="panels"] .fh-repeat-3 {
+  inset: 29% 0 13% 78%;
+  background-position: 88% center;
+}
+.fh[data-layout="canopy"] {
+  --areas: "art art" "title deck";
+  --grid: 1.6fr 1fr;
+  --target: 15.3cqi;
+  --media: clamp(200px, 34cqw, 515px);
+  --title-align: start;
+  border-bottom: 1px solid;
+  padding-bottom: var(--pad);
+}
+.fh[data-layout="canopy"] .fh-original {
+  border-radius: var(--radius) var(--radius) 70% 70% / var(--radius) var(--radius) 34% 34%;
+}
+.fh[data-layout="letterform"] .fh-art {
+  min-height: 0;
+  display: grid;
+  align-items: center;
+  align-self: center;
+  container-type: inline-size;
+}
+.fh-initial {
+  font-family: var(--heading);
+  font-size: clamp(150px, 92cqw, 800px);
+  font-weight: 850;
+  background-clip: text;
+  color: transparent;
+  text-align: center;
+  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: -0.07em;
+  overflow: hidden;
+  overflow-wrap: normal;
+}
+.fh[data-layout="orbits"] {
+  --areas: ". title ." ". deck .";
+  --grid: minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr);
+  min-height: clamp(300px, 43cqw, 740px);
+  --target: 18cqi;
+}
+.fh[data-layout="orbits"] .fh-art {
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+}
+.fh[data-layout="orbits"] .fh-tile {
+  inset: 9% auto auto 2%;
+  width: 19%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--paper);
+}
+.fh[data-layout="orbits"] .fh-repeat-1 {
+  inset: auto auto 4% 9%;
+  width: 12%;
+  background-size: auto 138%;
+}
+.fh[data-layout="orbits"] .fh-repeat-2 {
+  inset: 4% 7% auto auto;
+  width: 10%;
+  background: var(--accent);
+}
+.fh[data-layout="orbits"] .fh-repeat-3 {
+  inset: auto 1% 13% auto;
+  width: 19%;
+  background-position: 80% center;
+}
+
+.fh[data-layout="hourmark"] .fh-original > * {
+  transform: scale(1.4) translateY(-17%);
+}
+.fh[data-layout="letterform"] .fh-initial {
+  background-position: 50% 69%;
+  background-size: auto 155%;
+}
+@container fd-measure (max-width:43rem) {
+  .fd-page .fh[data-layout] {
+    --grid: minmax(0, 1fr);
+    --areas: "title" "art" "deck";
+    --rows: auto;
+    --target: 12.6cqi;
+    --pad: clamp(14px, 5.5cqw, 32px);
+    --media: clamp(155px, 61cqw, 360px);
+  }
+  .fd-page
+    .fh:is(
+      [data-layout="dispatch"],
+      [data-layout="folio"],
+      [data-layout="contents"],
+      [data-layout="pavilion"],
+      [data-layout="blossom"],
+      [data-layout="porthole"],
+      [data-layout="hourmark"],
+      [data-layout="collage"],
+      [data-layout="film"],
+      [data-layout="loupe"],
+      [data-layout="player"],
+      [data-layout="panels"],
+      [data-layout="canopy"],
+      [data-layout="letterform"]
+    ) {
+    --areas: "art" "title" "deck";
+  }
+  .fd-page
+    .fh:is(
+      [data-layout="stair"],
+      [data-layout="swoop"],
+      [data-layout="monitor"],
+      [data-layout="disc"],
+      [data-layout="handset"],
+      [data-layout="billboard"],
+      [data-layout="shards"],
+      [data-layout="dashboard"]
+    ) {
+    --areas: "title" "deck" "art";
+  }
+  .fd-page
+    .fh:is(
+      [data-layout="inset"],
+      [data-layout="vault"],
+      [data-layout="wrap"],
+      [data-layout="wraparound"],
+      [data-layout="rails"],
+      [data-layout="orbits"]
+    ) {
+    --areas: "title" "deck";
+  }
+  .fd-page
+    .fh:is(
+      [data-layout="dispatch"],
+      [data-layout="collage"],
+      [data-layout="columns"],
+      [data-layout="broadsheet"],
+      [data-layout="film"],
+      [data-layout="dashboard"],
+      [data-layout="horizon"]
+    ) {
+    --media: clamp(120px, 44cqw, 275px);
+  }
+  .fd-page
+    .fh:is([data-layout="mast"], [data-layout="billboard"], [data-layout="steps"], [data-layout="horizon"]) {
+    --target: 15cqi;
+  }
+  .fd-page .fh[data-layout="folio"] {
+    background: var(--soft);
+  }
+  .fh[data-layout="folio"] .fh-art {
+    margin: 0;
+    aspect-ratio: 1.48;
+  }
+  .fh[data-layout="obelisk"] .fh-art {
+    margin-inline: 20%;
+    min-height: 80cqw;
+  }
+  .fh[data-layout="obelisk"] .fh-deck {
+    margin-top: 4cqw;
+  }
+  .fh[data-layout="cutline"] .fh-art {
+    width: min(245px, 84%);
+    justify-self: center;
+  }
+  .fd-page
+    .fd-inner
+    .fh:is(
+      [data-layout="cutline"],
+      [data-layout="cinemascope"],
+      [data-layout="contents"],
+      [data-layout="film"]
+    )
+    .fh-deck {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+  }
+  .fd-page
+    .fd-inner
+    .fh:is([data-layout="cutline"], [data-layout="cinemascope"], [data-layout="film"])
+    .fh-deck
+    > p {
+    max-width: none;
+  }
+  .fd-page .fh[data-layout="pavilion"] {
+    --media: clamp(142px, 54cqw, 310px);
+  }
+  .fd-page .fh[data-layout="pavilion"] .fh-art {
+    position: relative;
+    grid-area: art;
+    min-height: var(--media);
+  }
+  .fh[data-layout="pavilion"] .fh-tile {
+    width: 45%;
+    border-radius: 26cqw 26cqw 0 0;
+  }
+  .fh[data-layout="pavilion"] .fh-art:before {
+    top: 50%;
+  }
+  .fd-page
+    .fh:is(
+      [data-layout="porthole"],
+      [data-layout="radar"],
+      [data-layout="lattice"],
+      [data-layout="crescent"],
+      [data-layout="disc"],
+      [data-layout="letterform"],
+      [data-layout="concertina"]
+    )
+    .fh-art {
+    width: min(365px, 85%);
+    justify-self: center;
+  }
+  .fd-page .fh[data-layout="letterform"] .fh-art {
+    width: min(67%, 260px);
+  }
+  .fd-page .fh[data-layout="vault"] {
+    padding: 32cqw 16% 0;
+    min-height: 0;
+  }
+  .fh[data-layout="vault"] .fh-art:after {
+    inset: 12cqw 8% 0;
+  }
+  .fh[data-layout="vault"] .fh-art .fh-mark {
+    inset: 9cqw 5% 0;
+  }
+  .fh[data-layout="steps"] .fh-art {
+    margin-left: 20%;
+  }
+  .fh[data-layout="steps"] .fh-art:before {
+    width: 21%;
+  }
+  .fd-page .fh[data-layout="fieldnotes"] {
+    padding-left: 10%;
+  }
+  .fd-page .fh[data-layout="tickets"] {
+    padding: var(--pad) max(22px, var(--pad));
+  }
+  .fd-page .fh[data-layout="wrap"] {
+    padding-block: 20cqw;
+  }
+  .fd-page .fh[data-layout="wraparound"] {
+    padding: 20% 9%;
+  }
+  .fd-page .fh[data-layout="inset"] {
+    padding-top: 54cqw;
+  }
+  .fd-page .fh[data-layout="handset"] .fh-art {
+    width: min(76%, 335px);
+    justify-self: center;
+  }
+  .fd-page .fh[data-layout="splitter"] {
+    background: linear-gradient(var(--wash) 0 50%, var(--soft) 50% 100%);
+  }
+  .fd-page .fh[data-layout="rails"] {
+    padding-inline: 10%;
+    --target: 14cqi;
+  }
+  .fh[data-layout="rails"] .fh-tile {
+    width: 3%;
+  }
+  .fh[data-layout="rails"] .fh-repeat-1,
+  .fh[data-layout="rails"] .fh-repeat-3 {
+    flex-basis: 4%;
+  }
+  .fd-page .fh[data-layout="orbits"] {
+    padding-block: 21% 18%;
+    padding-inline: 6%;
+  }
+  .fh[data-layout="orbits"] .fh-art {
+    border-radius: 48% / 24%;
+  }
+  .fh[data-layout="orbits"] .fh-tile {
+    inset: 1% auto auto 11%;
+    width: 16%;
+  }
+  .fh[data-layout="orbits"] .fh-repeat-1 {
+    inset: auto auto 2% 16%;
+    width: 10%;
+  }
+  .fh[data-layout="orbits"] .fh-repeat-2 {
+    inset: 3% 14% auto auto;
+    width: 9%;
+  }
+  .fh[data-layout="orbits"] .fh-repeat-3 {
+    inset: auto 15% 0 auto;
+    width: 15%;
+  }
+}

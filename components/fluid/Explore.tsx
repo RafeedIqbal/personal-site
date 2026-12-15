@@ -1,15 +1,20 @@
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArrowUpLeft, GalleryHorizontal, Search, X } from "lucide-react";
 import { kinds, single, styles, type Design, type Kind } from "@/lib/fluid/design";
+import { compositions, isComposition } from "@/lib/fluid/compositions";
+import { modeGallery, currentMode, modeLabel, canShow } from "@/lib/fluid/modes";
+import { families } from "@/lib/fluid/editions";
+import { collections } from "@/lib/fluid/sets/spec";
 import { elements, isExtra } from "@/lib/fluid/elements";
 import { termsFor } from "@/lib/fluid/aliases";
 import { direction, exampleCommand, heroLayouts, styleNames } from "@/lib/fluid/directions";
 import { palettes } from "@/lib/fluid/palettes";
-import { addCommand, labelFor } from "@/lib/fluid/suggestions";
+import { addCommand, labelFor, trialCommand } from "@/lib/fluid/suggestions";
 import { assetIds, images } from "@/lib/fluid/images";
 import { imagePlaces, imageLabel } from "@/lib/fluid/pictures";
 import { sites } from "@/lib/fluid/examples";
 import { starters } from "@/lib/fluid/starters";
+import { trials } from "@/lib/fluid/trials";
 import Dialog from "./Dialog";
 import { Picture } from "./Collections";
 
@@ -23,6 +28,7 @@ const groups = {
   tools: "Tools",
   play: "Interactive",
   print: "Editorial",
+  ...collections,
 };
 
 const categories: Partial<Record<Kind, keyof typeof groups>> = {
@@ -46,30 +52,57 @@ const categories: Partial<Record<Kind, keyof typeof groups>> = {
   guestbook: "play",
 };
 
+function groupFor(kind: Kind) {
+  return groups[categories[kind] ?? (isExtra(kind) ? elements[kind].group : "base")];
+}
+const titleCase = (label: string) => label[0].toUpperCase() + label.slice(1);
+const coverGroups = {
+  press: "Editorial",
+  forms: "Shapes",
+  paper: "Print",
+  devices: "Screens",
+  immersive: "Immersive",
+};
+const classic = "Classics";
+const onPage = "On this page";
+const searchBatch = 60;
+
 // The position follows the full catalog, even when a search or an existing
 // singleton hides a card. See scripts/fluid-previews.mts.
-function sample(set: "elements" | "themes" | "covers", index: number) {
+function sample(set: "elements" | "themes" | "covers" | "variants" | "trials", index: number) {
   const sheet = Math.floor(index / 12);
   const row = Math.floor((index % 12) / 4);
   return (
     <span
       className="fluid-example"
       data-preview={set}
-      style={{
-        backgroundImage: "url(/fluid/previews/" + set + "-" + sheet + ".webp)",
-        backgroundPosition: (index % 4) * (100 / 3) + "% " + row * 50 + "%",
-      }}
+      style={
+        {
+          "--sheet-image": "url(/fluid/previews/" + set + "-" + sheet + ".webp?v=3)",
+          backgroundPosition: (index % 4) * (100 / 3) + "% " + row * 50 + "%",
+        } as CSSProperties
+      }
     />
   );
 }
 
-type Entry = { name: string; prompt: string; search?: string; preview: React.ReactNode; detail?: string };
-type Category = "Ideas" | "Elements" | "Themes" | "Colors" | "Covers" | "Images";
+type Entry = {
+  name: string;
+  prompt: string;
+  search?: string;
+  preview: React.ReactNode;
+  detail?: string;
+  group?: string;
+  onPage?: boolean;
+  disabled?: boolean;
+};
+type Category = "Variants" | "Ideas" | "Elements" | "Themes" | "Colors" | "Covers" | "Images";
 
 function library(
   category: Category,
   design: Design | null,
   place: ReturnType<typeof imagePlaces>[number],
+  target: string,
 ): Entry[] {
   switch (category) {
     case "Images":
@@ -84,27 +117,83 @@ function library(
           detail: alt,
         };
       });
-    case "Ideas":
-      return starters.map(([name, image, prompt]) => ({
+    case "Ideas": {
+      const apps = trials.map(([kind, name, detail], index) => ({
+        name,
+        detail,
+        group: "Live apps",
+        search: [labelFor(kind), ...termsFor(kind)].join(" "),
+        prompt: trialCommand(kind),
+        preview: sample("trials", index),
+      }));
+      const sites = starters.map(([name, image, prompt]) => ({
         name,
         prompt,
+        group: "Website ideas",
         preview: <Picture thumbnail image={image} />,
         detail: prompt,
       }));
+      return [
+        ...apps.slice(0, 3),
+        ...sites.slice(0, 6),
+        ...apps.slice(3, 9),
+        ...sites.slice(6),
+        ...apps.slice(9),
+      ];
+    }
     case "Elements":
       return kinds
         .filter((k) => !single.has(k) || !design?.parts.some((p) => p.kind === k))
         .map((k) => {
-          const group = groups[categories[k] ?? (isExtra(k) ? elements[k].group : "base")];
+          const group = groupFor(k);
           const label = labelFor(k);
           return {
-            name: label[0].toUpperCase() + label.slice(1),
+            name: titleCase(label),
+            group,
             prompt: addCommand(k),
             detail: group,
             search: termsFor(k).join(" "),
             preview: sample("elements", kinds.indexOf(k)),
           };
         });
+    case "Variants": {
+      // A view change preserves the section id and its working state. When
+      // two copies exist, only the selected one can be changed unambiguously.
+      const entries: Entry[] = [];
+      const matches = new Map<Kind, Design["parts"]>();
+      for (const part of design?.parts ?? []) {
+        const found = matches.get(part.kind) ?? [];
+        found.push(part);
+        matches.set(part.kind, found);
+      }
+      modeGallery.forEach(({ kind, mode }, i) => {
+        const candidates = matches.get(kind) ?? [];
+        const active = candidates.length === 1 ? candidates[0] : candidates.find((p) => p.id === target);
+        if (active && design && currentMode(design, active) === mode) return;
+        const label = labelFor(kind);
+        const available = canShow(design, active, mode);
+        const group = groupFor(kind);
+        entries.push({
+          name: titleCase(label) + " · " + modeLabel(mode),
+          prompt: active
+            ? "Make the " + label + " variant " + mode
+            : addCommand(kind) + " in " + mode + " view",
+          preview: sample("variants", i),
+          detail: !available
+            ? "Add a destination first"
+            : active
+              ? "Change view"
+              : candidates.length
+                ? "Add another"
+                : group,
+          search: [group, ...termsFor(kind)].join(" "),
+          group,
+          onPage: !!active,
+          disabled: !available,
+        });
+      });
+      return entries.sort((a, b) => Number(b.onPage) - Number(a.onPage));
+    }
     case "Themes":
       return styles
         .filter((k) => k !== design?.theme.style)
@@ -116,8 +205,14 @@ function library(
           return {
             name,
             prompt,
-            detail: design ? undefined : example,
-            search: [k, look?.description, !design && [summary, ...components.map(labelFor)].join(" ")]
+            group: look?.family ?? classic,
+            detail: design ? (look?.family ?? classic) : example,
+            search: [
+              k,
+              look?.family,
+              look?.description,
+              !design && [summary, ...components.map(labelFor)].join(" "),
+            ]
               .filter(Boolean)
               .join(" "),
             preview: sample("themes", styles.indexOf(k)),
@@ -138,15 +233,34 @@ function library(
             </div>
           ),
         }));
-    case "Covers":
-      return heroLayouts
-        .filter((k) => k !== design?.parts.find((p) => p.kind === "hero")?.settings.variant)
-        .map((k) => ({
-          name: k === "splitband" ? "Split band" : k[0].toUpperCase() + k.slice(1),
-          prompt: "Make the hero layout " + k,
-          preview: sample("covers", heroLayouts.indexOf(k)),
-        }));
+    case "Covers": {
+      const hero = design?.parts.find((p) => p.kind === "hero");
+      return heroLayouts.flatMap((k, i) => {
+        if (design && hero && currentMode(design, hero) === k) return [];
+        const spec = isComposition(k) ? compositions[k] : null;
+        const name = modeLabel(k, "hero");
+        const group = spec ? coverGroups[spec.family] : classic;
+        return [
+          {
+            name,
+            group,
+            detail: group,
+            prompt: hero
+              ? "Make the hero layout " + name.toLowerCase()
+              : addCommand("hero") + " in " + name.toLowerCase() + " view",
+            search: [k, "hero layout", spec?.description].join(" "),
+            preview: sample("covers", i),
+          },
+        ];
+      });
+    }
   }
+}
+function categoriesFor(design: Design | null, canPlace: boolean) {
+  const tabs: Category[] = design ? ["Elements", "Themes", "Colors"] : ["Ideas", "Elements", "Themes"];
+  if (design?.parts.some((p) => p.kind === "hero")) tabs.push("Covers");
+  if (canPlace) tabs.push("Images");
+  return tabs;
 }
 
 type Props = {
@@ -163,40 +277,106 @@ export default function Explore({ design, target, initialQuery, close, choose }:
   const [query, setQuery] = useState(initialQuery);
   const search = useRef<HTMLInputElement>(null);
   const [group, setGroup] = useState("");
+  const [limit, setLimit] = useState(searchBatch);
   const list = useRef<HTMLDivElement>(null);
-  const tabs: Category[] = design ? ["Elements", "Themes", "Colors"] : ["Ideas", "Elements", "Themes"];
-  if (design?.parts.some((p) => p.kind === "hero")) tabs.push("Covers");
-  const places = imagePlaces(design);
-  if (places.length) tabs.push("Images");
+  const places = useMemo(() => imagePlaces(design), [design]);
+  const tabs = categoriesFor(design, places.length > 0);
   const [imageTarget, setImageTarget] = useState(target);
   const place = places.find((entry) => entry.id === imageTarget) ?? places[0];
-  const entries = library(section, design, place).filter(
-    (entry) => section !== "Elements" || !group || entry.detail === group,
-  );
+  const subTabs: Category[] = ["Elements", "Variants"];
+  if (!tabs.includes("Covers")) subTabs.push("Covers");
+  const browsing = subTabs.includes(section);
   const term = query.toLowerCase().trim();
   const across = !category && !!term;
-  const pool = across
-    ? tabs.flatMap((tab) =>
-        (tab === section ? entries : library(tab, design, place)).map((item) => ({
-          ...item,
-          name: tab === "Images" ? item.name + " image" : item.name,
-          detail: tab + (item.detail ? " · " + item.detail : ""),
-        })),
-      )
-    : entries;
-  const words = term.split(/\s+/);
+  // Build the large search index once when global search opens. Reuse the
+  // thumbnails for every keystroke and avoid fetching the whole catalog.
+  const items = useMemo(() => {
+    if (!across) return library(section, design, place, target);
+    return [
+      ...new Set<Category>([...categoriesFor(design, places.length > 0), "Covers", "Variants"]),
+    ].flatMap((tab) =>
+      library(tab, design, place, target).map((item) => ({
+        ...item,
+        name: tab === "Images" ? item.name + " image" : item.name,
+        detail: tab + (item.detail ? " · " + item.detail : ""),
+      })),
+    );
+  }, [across, section, design, place, places.length, target]);
+  const choices =
+    section === "Elements" || section === "Variants"
+      ? [
+          ...(section === "Variants" && items.some((item) => item.onPage) ? [onPage] : []),
+          ...Object.values(groups),
+        ]
+      : section === "Ideas"
+        ? ["Live apps", "Website ideas"]
+        : section === "Themes"
+          ? [classic, ...families]
+          : section === "Covers"
+            ? [classic, ...Object.values(coverGroups)]
+            : [];
+  const entries = group
+    ? items.filter((item) => (group === onPage ? item.onPage : group === item.group))
+    : items;
+  function switchTab(tab: Category) {
+    setCategory(tab);
+    setGroup("");
+    setQuery("");
+    list.current?.scrollTo(0, 0);
+  }
+  const matchTerm = term.replace(/\s*·\s*/g, " ");
+  const words = matchTerm.split(/\s+/);
   function rank(entry: Entry) {
-    const name = entry.name.toLowerCase();
-    return name === term ? 0 : name.startsWith(term) ? 1 : name.includes(term) ? 2 : 3;
+    const name = entry.name.toLowerCase().replace(/\s*·\s*/g, " ");
+    return name === matchTerm ? 0 : name.startsWith(matchTerm) ? 1 : name.includes(matchTerm) ? 2 : 3;
   }
   const found = term
-    ? pool
+    ? entries
         .filter((entry) => {
-          const text = [entry.name, entry.prompt, entry.search, entry.detail].join(" ").toLowerCase();
+          const text = [entry.name, entry.prompt, entry.search, entry.detail, entry.group]
+            .join(" ")
+            .toLowerCase();
           return words.every((word) => text.includes(word));
         })
         .sort((a, b) => rank(a) - rank(b))
     : entries;
+  // A single letter can match over 1,600 entries. Rank the full catalog,
+  // then create the first page of matches so typing stays responsive.
+  const shown = term ? found.slice(0, limit) : found;
+  function more() {
+    setLimit(limit + searchBatch);
+    requestAnimationFrame(() => {
+      const next = list.current?.children[limit];
+      if (next instanceof HTMLButtonElement) next.focus();
+    });
+  }
+  // Some engines still download every CSS background in a skipped subtree.
+  // Observe the outer button so a new row is ready just before it scrolls in.
+  // Keep all labels, filters and keyboard targets in the accessibility tree.
+  useEffect(() => {
+    const root = list.current;
+    if (!root) return;
+    const buttons = root.querySelectorAll<HTMLButtonElement>("button:not([data-near]):has(.fluid-example)");
+    if (!buttons.length) return;
+    if (typeof IntersectionObserver === "undefined") {
+      buttons.forEach((button) => {
+        button.dataset.near = "";
+      });
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          if (!isIntersecting) continue;
+          target.setAttribute("data-near", "");
+          observer.unobserve(target);
+        }
+      },
+      { root, rootMargin: "180px 0px" },
+    );
+    buttons.forEach((button) => observer.observe(button));
+    return () => observer.disconnect();
+  }, [items, term, group, limit]);
   const uniqueMatch =
     found.length === 1 || (found.length > 1 && rank(found[0]) === 0 && rank(found[1]) !== 0);
   const id = "fluid-explore-results";
@@ -204,28 +384,49 @@ export default function Explore({ design, target, initialQuery, close, choose }:
     <Dialog className="fluid-explore fluid-modal" name="Explore Fluid" onClose={close}>
       <h2>Explore Fluid</h2>
       <p>
-        {section === "Themes" && !design
-          ? "Send an example as shown for free, or edit its prompt to create a new site."
-          : "Pick a prompt, then make it your own before sending."}
+        {section === "Variants" && design
+          ? "Switch views to keep working with the same data, or add another tool."
+          : section === "Ideas" && !across
+            ? "Try a live app for free. Change its layout while you work."
+            : section === "Themes" && !design
+              ? "Send an example as shown for free, or edit its prompt to create a new site."
+              : "Pick a prompt, then make it your own before sending."}
       </p>
       <div className="fluid-explore-tabs" role="group" aria-label="Browse by category">
         {tabs.map((tab) => (
           <button
             type="button"
             key={tab}
-            aria-pressed={!across && section === tab}
+            aria-pressed={!across && (section === tab || (tab === "Elements" && browsing))}
             aria-controls={id}
-            onClick={() => {
-              setCategory(tab);
-              setGroup("");
-              setQuery("");
-              list.current?.scrollTo(0, 0);
-            }}
+            onClick={() => switchTab(tab)}
           >
             {tab}
           </button>
         ))}
       </div>
+      {browsing && !across && (
+        <div className="fluid-explore-switch" role="group" aria-label="Browse elements">
+          {subTabs.map((tab) => (
+            <button
+              type="button"
+              key={tab}
+              aria-pressed={section === tab}
+              aria-controls={id}
+              onClick={() => switchTab(tab)}
+            >
+              {tab === "Elements" ? "Components" : tab}
+              <span aria-hidden>
+                {tab === "Elements"
+                  ? kinds.length
+                  : tab === "Variants"
+                    ? modeGallery.length
+                    : heroLayouts.length}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       {section === "Images" && places.length > 1 && (
         <label className="fluid-image-to">
           Placement
@@ -256,6 +457,7 @@ export default function Explore({ design, target, initialQuery, close, choose }:
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
+              setLimit(searchBatch);
               list.current?.scrollTo(0, 0);
             }}
             onKeyDown={(e) => {
@@ -266,7 +468,7 @@ export default function Explore({ design, target, initialQuery, close, choose }:
                 close();
                 return;
               }
-              if (e.key === "Enter" && uniqueMatch) {
+              if (e.key === "Enter" && uniqueMatch && !found[0].disabled) {
                 e.preventDefault();
                 choose(found[0].prompt);
               }
@@ -291,21 +493,21 @@ export default function Explore({ design, target, initialQuery, close, choose }:
             {found.length} {across ? "results" : section.toLowerCase()}
           </span>
         </div>
-        {section === "Elements" && !across && (
+        {choices.length > 0 && !across && (
           <select
-            aria-label="Filter elements by group"
+            aria-label={"Filter " + section.toLowerCase() + " by group"}
             aria-controls={id}
             value={group}
             onChange={(e) => {
-              setCategory("Elements");
+              setCategory(section);
               setGroup(e.target.value);
               list.current?.scrollTo(0, 0);
             }}
           >
             <option value="">All</option>
-            {Object.values(groups).map((label) => (
+            {choices.map((label) => (
               <option key={label} value={label}>
-                {label === "Page essentials" ? "Essentials" : label.split(" & ")[0]}
+                {label === "Page essentials" ? "Essentials" : label}
               </option>
             ))}
           </select>
@@ -329,14 +531,15 @@ export default function Explore({ design, target, initialQuery, close, choose }:
             button.nextElementSibling.focus();
         }}
       >
-        {found.map(({ name, prompt, preview, detail }, index) => (
+        {shown.map(({ name, prompt, preview, detail, disabled }, index) => (
           <button
             type="button"
             key={prompt}
-            onClick={() => choose(prompt)}
+            aria-disabled={disabled || undefined}
+            onClick={() => !disabled && choose(prompt)}
             aria-label={name}
             aria-describedby={detail ? `fluid-description-${index}` : undefined}
-            title={prompt}
+            title={disabled ? detail : prompt}
           >
             <span className="fluid-sample" aria-hidden>
               {preview}
@@ -348,6 +551,11 @@ export default function Explore({ design, target, initialQuery, close, choose }:
             <ArrowUpLeft size={16} aria-hidden />
           </button>
         ))}
+        {found.length > shown.length && (
+          <button className="fluid-more-results" type="button" onClick={more}>
+            Show more results · {shown.length} of {found.length}
+          </button>
+        )}
         {!found.length && (
           <div className="fluid-no-matches">
             <GalleryHorizontal size={32} aria-hidden />

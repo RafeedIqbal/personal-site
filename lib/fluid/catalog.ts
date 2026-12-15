@@ -185,7 +185,10 @@ function content(kind: Kind, style: Style): Partial<Part> {
         title: "Frequently asked questions",
         label: "FAQ",
         items: [
-          { title: "Where should I start?", text: "Start at the top and explore the sections in any order." },
+          {
+            title: "Where should I start?",
+            text: "Start at the top and explore the sections in any order.",
+          },
           {
             title: "Can I come back later?",
             text: "You can bookmark a shared link and return to the same design.",
@@ -274,7 +277,7 @@ function content(kind: Kind, style: Style): Partial<Part> {
 }
 
 export function start(name = "Untitled", style: Style = "studio"): Design {
-  return { version: 1, name, theme: { style, align: "auto" }, parts: [] };
+  return { version: 1, edition: "atlas", name, theme: { style, align: "auto" }, parts: [] };
 }
 
 // Edits operate on a private candidate. Stable keys keep form state attached across moves.

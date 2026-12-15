@@ -1,6 +1,7 @@
+import { applicationExample, communityExample, nameStarter, starterBrief } from "./starter.ts";
 import { setShopContent } from "../showcase.ts";
 import { insert, start, music } from "../catalog.ts";
-import { validateEdit, type Design, type Style, type Kind } from "../design.ts";
+import { FluidError, validateEdit, type Design, type Style, type Kind } from "../design.ts";
 import type { ImageId } from "../images.ts";
 import { colorIdea, namedDirection, themeCandidates } from "./brief.ts";
 import { applyPalette } from "../palettes.ts";
@@ -9,12 +10,13 @@ import type { Generator } from "./router.ts";
 
 // Repeatable local examples for browser tests and offline development. Never bundled into the Worker.
 function example(prompt: string, prior: Design | null): Design {
-  const design = makeExample(prompt, prior);
+  const { subject, name } = !prior ? starterBrief(prompt) : { subject: prompt, name: undefined };
+  const design = nameStarter(makeExample(subject, prior), name);
   if (!prior) {
-    const omitted = mentions(prompt)
+    const omitted = mentions(subject)
       .filter(({ index }) =>
         /\b(?:no|without|omit|exclude|skip|(?:do not|don['’]t) (?:add|include|use|show)) (?:a |an |the |any )?$/i.test(
-          prompt.slice(0, index),
+          subject.slice(0, index),
         ),
       )
       .map(({ kind }) => kind);
@@ -25,15 +27,43 @@ function example(prompt: string, prior: Design | null): Design {
 
 function makeExample(prompt: string, prior: Design | null): Design {
   const s = prompt.toLowerCase();
-  const style = detectStyle(s) ?? themeCandidates(s, prior)[0];
-  if (prior && /style|redesign|look|theme|same sections|font|vibe/.test(s))
-    return { ...prior, theme: { style, align: prior.theme.align, mobilealign: prior.theme.mobilealign } };
   if (prior) {
+    // Creative generation is unavailable in the portable edition. An
+    // unfamiliar instruction must never replace a working UI by accident.
+    const style = detectStyle(s) ?? namedDirection(s);
+    const restyle = /\b(?:restyle|redesign|retheme|style|look|theme|vibe|aesthetic)\b/.test(s);
+    if (
+      restyle &&
+      !/\b(?:keep|same|without changing|don['’]t change) (?:the )?(?:style|theme|look)\b/.test(s)
+    )
+      return {
+        ...prior,
+        theme: {
+          style: style ?? themeCandidates(s, prior)[0],
+          align: prior.theme.align,
+          mobilealign: prior.theme.mobilealign,
+        },
+      };
     const design = structuredClone(prior);
-    for (const { kind } of mentions(s)) configure(insert(design, kind), s);
-    if (JSON.stringify(design) !== JSON.stringify(prior)) return design;
-    return { ...design, theme: { style } };
+    if (/^(?:(?:please|can you|could you) )?(?:add|insert|include|create|give me|bring in)\b/.test(s)) {
+      const workspace = prior.parts.some((p) => p.kind === "workspace");
+      const changes = mentions(s).filter(
+        ({ kind, index }) =>
+          !(workspace && (kind === "workspace" || kind === "tasks")) &&
+          !/\b(?:without|omit|avoid|no|not|instead of) (?:a |the )?$/.test(s.slice(0, index)),
+      );
+      for (const { kind } of changes) configure(insert(design, kind), s);
+      if (JSON.stringify(design) !== JSON.stringify(prior)) return design;
+    }
+    throw new FluidError(
+      prior.parts.some((p) => p.kind === "workspace")
+        ? "That edit needs AI. Try “Add a priority field”, “Group tasks by person” or “Show team workload”."
+        : "That edit needs AI. Open Explore to try a component, view or theme.",
+    );
   }
+  const style = detectStyle(s) ?? themeCandidates(s, prior)[0];
+  const app = communityExample(s) ?? applicationExample(s);
+  if (app) return app;
   const sample = sampleFor(s);
   if (sample) return sample;
   const d = start("Found Objects", style);
@@ -151,7 +181,10 @@ function makeExample(prompt: string, prior: Design | null): Design {
     case "journal":
       d.name = "The Margin";
       nav();
-      insert(d, "hero", { title: "The Margin", text: "An independent journal of essays and short fiction." });
+      insert(d, "hero", {
+        title: "The Margin",
+        text: "An independent journal of essays and short fiction.",
+      });
       insert(d, "article", {
         title: "A table by the window",
         image: "reading",
@@ -253,7 +286,7 @@ const examples: Example[] = [
     ["envelope", "countdown"],
   ],
   [
-    /space|solar system|planets|astronomy/,
+    /\bspace\b|solar system|planets|astronomy/,
     "space",
     "Orbital school",
     "Take a tour of the inner solar system. Then test what you remember.",

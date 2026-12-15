@@ -238,6 +238,40 @@ export function DataTable({ part }: { part: Part }) {
         (a[sort] ?? "").localeCompare(b[sort] ?? "", undefined, { numeric: true }) * (ascending ? 1 : -1),
     );
   const columns = { title: "Name", tag: "Category", meta: "Value" };
+  function sortBy(key: keyof typeof columns) {
+    setSort(key);
+    setAscending(sort !== key || !ascending);
+  }
+  if (part.settings.variant === "cards")
+    return (
+      <>
+        <SearchBox label={part.title} query={query} set={setQuery} />
+        <div className="fd-choices" role="group" aria-label="Sort by">
+          {(["title", "tag", "meta"] as const).map((k) => (
+            <button type="button" key={k} aria-pressed={sort === k} onClick={() => sortBy(k)}>
+              {columns[k]}
+              {sort === k &&
+                (ascending ? (
+                  <ArrowUp size={15} aria-label="Ascending" />
+                ) : (
+                  <ArrowDown size={15} aria-label="Descending" />
+                ))}
+            </button>
+          ))}
+        </div>
+        <ul className="fd-row-cards">
+          {rows.map((r, i) => (
+            <li key={i}>
+              <small>{r.tag}</small>
+              <h3>{r.title}</h3>
+              {r.text && <p>{r.text}</p>}
+              <strong>{r.meta}</strong>
+            </li>
+          ))}
+        </ul>
+        {!rows.length && <p role="status">No matching rows.</p>}
+      </>
+    );
   return (
     <>
       <SearchBox label={part.title} query={query} set={setQuery} />
@@ -247,12 +281,7 @@ export function DataTable({ part }: { part: Part }) {
             <tr>
               {(["title", "tag", "meta"] as const).map((k) => (
                 <th key={k} aria-sort={k === sort ? (ascending ? "ascending" : "descending") : undefined}>
-                  <button
-                    onClick={() => {
-                      setSort(k);
-                      setAscending(sort !== k || !ascending);
-                    }}
-                  >
+                  <button onClick={() => sortBy(k)}>
                     {columns[k]}
                     {k === sort && (ascending ? <ArrowUp size={15} /> : <ArrowDown size={15} />)}
                   </button>

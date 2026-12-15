@@ -1,3 +1,4 @@
+import { modesFor, currentMode, canShow, modeLabel } from "./modes.ts";
 import { assetIds, images, type ImageId } from "./images.ts";
 import { imagePlaces } from "./pictures.ts";
 import { heroLayouts, direction, exampleCommand, originalPalettes, styleNames } from "./directions.ts";
@@ -5,6 +6,7 @@ import { kinds, single, styles, type Design, type Kind } from "./design.ts";
 import { families } from "./palettes.ts";
 import { elements, isExtra } from "./elements.ts";
 import { termsFor } from "./aliases.ts";
+import { trials, viewPrompt } from "./trials.ts";
 
 const partNames: Partial<Record<Kind, string>> = {
   hero: "hero section",
@@ -29,7 +31,10 @@ export const addCommand = (key: Kind) => {
     /s$/.test(label) && !/(?:ss|us|as)$/.test(label) ? "" : /^(?:[aeio]|FAQ)/.test(label) ? "an " : "a ";
   return "Add " + article + label;
 };
+export const trialCommand = (kind: Kind) =>
+  kind === "workspace" ? "Try the live demo" : addCommand(kind).replace(/^Add /, "Open ");
 const ideas = [
+  ...trials.map(([kind]) => trialCommand(kind)),
   "Build a 90s college radio site with a guestbook and a playlist",
   "Make a minimalist coffee shop with a menu and a reservation picker",
   "Make a dark portfolio with a right-aligned hero and a slideshow",
@@ -131,7 +136,11 @@ export function suggestions(value: string, design: Design | null, focus = ""): S
     const full = normalize(candidate.text);
     if (found.some((f) => normalize(f.result.text) === normalize(prefix + candidate.text))) return;
     if (full === needle) return;
-    const weight = full.startsWith(needle) ? 100 : score;
+    const weight = full.startsWith(needle)
+      ? full.includes(" variant ") && !needle.includes("variant")
+        ? 78
+        : 100
+      : score;
     const text = prefix ? prefix + candidate.text[0].toLowerCase() + candidate.text.slice(1) : candidate.text;
     const bucket = full.endsWith(" palette") ? "palette" : candidate.type;
     if (weight > 0) found.push({ result: { ...candidate, text }, score: weight, bucket });
@@ -156,12 +165,85 @@ export function suggestions(value: string, design: Design | null, focus = ""): S
     if (theme.pattern !== "grid") commands.push("Use a grid background");
     if (theme.accent !== "#008080") commands.push("Make the accent teal");
     commands.push(theme.motion === false ? "Turn on motion" : "Turn off motion");
+    const workspaces = parts.filter((p) => p.kind === "workspace");
+    const project =
+      workspaces.find((p) => p.id === focus) ?? (workspaces.length === 1 ? workspaces[0] : undefined);
+    if (project) {
+      const view = currentMode(design, project);
+      const scope = project.settings.scope ?? "all";
+      if (view !== "calendar") commands.push("Switch to calendar view");
+      if (view !== "list") commands.push("Show as a list");
+      if (view !== "board") commands.push("Switch to board view");
+      if (view !== "focus") commands.push("Switch to focus view", "Show one task at a time");
+      commands.push("Add a task called Buy ice due Friday", "Archive completed tasks", "Undo task change");
+      const { breakdown, measure, grouping } = project.settings;
+      if (view !== "board" || grouping !== "owner") commands.push("Group tasks by person");
+      if (view !== "board" || (grouping && grouping !== "status")) commands.push("Group tasks by status");
+      const { fields = [], order } = project.settings;
+      if (fields.length < 6) {
+        for (const [name, add] of [
+          ["priority", "Add a priority field"],
+          ["notes", "Add a notes field"],
+          ["approved", "Add a checkbox called Approved"],
+          ["due time", "Add a due time"],
+          ["deadline", "Add due dates"],
+          ["area", "Add an Area dropdown with Stage, Food and Lights"],
+        ])
+          if (!fields.some((f) => f.label.toLowerCase() === name)) commands.push(add);
+      }
+      for (const field of fields) {
+        if (field.type === "checkbox" || field.type === "choice") {
+          if (view !== "board" || grouping !== field.key) commands.push("Group tasks by " + field.label);
+          if (breakdown !== field.key) commands.push("Chart tasks by " + field.label);
+        }
+        if (order?.by !== field.key) commands.push("Sort tasks by " + field.label);
+        commands.push("Remove the " + field.label + " field");
+      }
+      if (order) commands.push("Clear sort");
+      if (order?.by !== "day") commands.push("Sort tasks by due date");
+      if (order?.by !== "owner") commands.push("Sort tasks by owner");
+      if (measure !== "hours") commands.push("Add time estimates");
+      if (measure !== "points") commands.push("Track story points");
+      if (measure !== "cost") commands.push("Add a cost field to each task");
+      if (measure) commands.push("Hide " + (measure === "hours" ? "time estimates" : measure));
+      if (measure !== "hours" || breakdown !== "owner") commands.push("Chart hours by person");
+      if (measure !== "cost" || breakdown !== "day") commands.push("Chart costs by day");
+      if (measure !== "points" || breakdown !== "status") commands.push("Chart points by status");
+      if (breakdown !== "owner") commands.push("Show team workload");
+      if (breakdown !== "day") commands.push("Chart tasks by day");
+      if (breakdown !== "status") commands.push("Show progress by status");
+      if (breakdown) commands.push("Hide workload chart");
+      if (scope !== "mine") commands.push("Show only my tasks");
+      if (scope !== "mine-open") commands.push("Show my unfinished tasks");
+      if (scope !== "open") commands.push("Hide completed tasks");
+      if (scope !== "all") commands.push("Show all tasks");
+    }
+    if ((theme.size ?? 16) < 32) commands.push("Make it easier to read");
+    commands.push("Make the page compact", "Use a roomy layout");
     const ordered = [...design.parts].sort((a, b) => Number(b.id === focus) - Number(a.id === focus));
     for (const { kind, settings, id, items } of ordered) {
       const part = labelFor(kind);
       if (focus !== id && parts.some((p) => p.kind === kind && p.id !== id)) continue;
       if (design.parts.length > 1)
         commands.push((needle.startsWith("del") ? "Delete" : "Remove") + " the " + part);
+      if (
+        kind !== "hero" &&
+        (id === focus || parts.length === 1 || word.includes("variant") || word.startsWith(part))
+      ) {
+        const current = currentMode(
+          design,
+          parts.find((p) => p.id === id)!,
+        );
+        for (const mode of modesFor(kind)) {
+          if (mode === current || !canShow(design, undefined, mode)) continue;
+          if (id === focus || parts.length === 1) commands.push(viewPrompt(mode));
+          const prefix = word.replace(/^(?:variant|layout|view)\s*/, "");
+          add(
+            { text: "Make the " + part + " variant " + mode, type: "edit" },
+            /^(?:variant|layout|view)/.test(word) && mode.startsWith(prefix) ? 90 : 0,
+          );
+        }
+      }
       if (kind === "navbar") {
         commands.push(settings.sticky ? "Unpin the navbar" : "Make the navbar sticky");
         if (settings.background !== "#000080" || settings.height !== 64)
@@ -175,11 +257,13 @@ export function suggestions(value: string, design: Design | null, focus = ""): S
       if (kind === "hero") {
         commands.push("Try another hero layout");
         for (const layout of heroLayouts) {
+          const name = modeLabel(layout, "hero").toLowerCase();
+          const query = word.replace(/^(?:hero )?(?:layout|cover)\s*/, "");
           if (layout !== settings.variant)
             add(
-              { text: "Make the hero layout " + layout, type: "edit" },
+              { text: "Make the hero layout " + name, type: "edit" },
               /^(?:hero )?(?:layout|cover)\b/.test(word) &&
-                layout.startsWith(word.replace(/^(?:hero )?(?:layout|cover)\s*/, ""))
+                (name.startsWith(query) || layout.startsWith(query))
                 ? 85
                 : 0,
             );

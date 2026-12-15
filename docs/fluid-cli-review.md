@@ -1,14 +1,47 @@
 # Fluid in Claude Code
 
+## December 15, 2026 · Expanded catalog and live software demo
+
+Two sessions used the installed Claude Code CLI, the signed-in subscription and `claude-fable-5-2` with maximum effort. Both could inspect this checkout and run local shell and browser tests. The design-generation API did not run either review. Both sessions reported zero tool permission denials and the same model throughout.
+
+The implementation pass contributed sixteen Lab tools and sixteen Sound tools, each with three views. The second pass evaluated a production build of Fluid during development. It exercised the running task demo in Chromium, WebKit and Firefox, mocked slow edits, looked for private markers in storage and requests, sampled 292 standalone components, compared all themes on the same content and compared the view and cover previews. Its browser results describe that build. The checks below target the changes made afterwards.
+
+| Observation | Change and repeatable check |
+| --- | --- |
+| New design and reopening a live draft could clear private work | Enter a task, open the same revision, then start a new design. The first action keeps the app running. The second offers a choice before leaving. A reload can offer Continue for the saved design. |
+| Workspace controls stopped responding during a model call | Delay an edit response, switch views and filter to Mine. The view changes immediately. The returned edit keeps recent choices that still apply. Changing views repeatedly shares an undo entry. |
+| A rename or reorder could attach a completion, estimate or quantity to the wrong record | Public source rows have section-local IDs. Change text in the inspector or reorder and rename rows in a generated edit. Confirm the private values follow the identified row. Ambiguous source mappings fail validation. |
+| Reaching the prompt from an app took many tab stops | Use Ctrl K or ⌘ K, then Escape. Focus returns to the same control when available. Typed undo and redo also work. |
+| Common phrases required a model, and an offline miss could replace the theme | Try “Show one task at a time”, “Add a priority field”, “Add a chart” and “Group tasks by priority”. An unrecognized offline edit leaves the design unchanged. |
+| The demo moved during startup and its controls obscured short screens | The presentation route renders the first workspace with its heading. On a 320 by 568 touch viewport, the first task and the chart preview clear the prompt. Cancel returns to the original position. |
+| Several views were hard to distinguish at thumbnail size | Numbered navigation tracks the current section. The checklist shows progress. A ribbon can be dismissed. Button previews capture their distinct actions. Changing the filmstrip layout keeps the current frame. |
+| The keyboard could shrink below a comfortable target | Check the scale explorer at 240 and 320 pixels. Labeled note pads replace overlapping keys when the inner width is under 225 pixels. The same focus and notes survive the change. |
+| Firefox and WebKit reported closing an audio context while it was resuming | The engine checks its state and handles the pending operation on teardown. The browser test starts an instrument, changes its view, then leaves and verifies exactly one context opened and closed. |
+
+The instruments were checked with audio graph and signal measurements in local browsers. The drawing tests include narrow viewports and reduced motion. Real phones, on-screen keyboards and screen reader hardware still need hands-on review. Browser automation cannot establish subjective sound quality or replace an accessibility review by people using assistive technology.
+
+### Claude Code usage
+
+The following figures come from the CLI result metadata, with cache reads and writes separated from input. The dollar amounts are list-price equivalents from the CLI. They are separate from Fluid's provider receipts and do not establish any additional subscription charge.
+
+| Session | Uncached input | Cache reads | Cache writes | Output | List-price equivalent |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Lab and Sound implementation | 11,041 | 75,948,974 | 1,932,295 | 1,145,184 | $91.835853 |
+| Independent application review | 36 | 3,144,710 | 314,735 | 169,755 | $12.455190 |
+
+See [the demo walkthrough](fluid-catalog.md) and [how to run the checks](fluid.md#checks). The earlier review below covered the smaller catalog and a separate preview.
+
+## Previous preview review
+
 The installed Claude Code CLI ran Fable 5.2 at maximum effort with the signed-in Max account. The review had the working checkout, a shell, local Playwright browsers and authorized access to the Vercel preview. Claude wrote its own review scripts, inspected screenshots and used the site directly. The complete run reported zero tool denials.
 
-## Scope
+### Scope
 
 The first tested build was `27caca6`. Further edits already in the working tree were outside that build. Claude used Chromium, Firefox and WebKit locally and on the preview, including an emulated phone locally. It tested all 108 components, the original 12 prompt ideas, 320–1440 px reflow, keyboard navigation, local sharing and deletion, recovery and the offline request allowance. The baseline suites passed 42 unit tests, 9 dependency checks and 44 browser tests.
 
 Its hosted session exercised 48 direct commands plus a single AI generation for a repair night market. The generation used GPT-6 Luna, 2,173 input tokens and 990 output tokens, with a reported estimate of $0.00076655. This is Fluid's generation receipt. Claude Code's own session usage is separate. The review did not cover real phones, physical keyboards on mobile, assistive technology users or every remote provider failure.
 
-## Changes made after the review
+### Changes made after the review
 
 | Finding | Change | How to check |
 | --- | --- | --- |
@@ -33,7 +66,7 @@ Its hosted session exercised 48 direct commands plus a single AI generation for 
 
 The last three rows implement the three feature proposals. The [editor guide](fluid.md) describes the commands, retention and preview deployment. The [earlier review](fluid-audit.md) records the initial checklist and its follow-up corrections.
 
-## Follow-up review
+### Follow-up review
 
 Claude Code returned to the checkout with the same model and effort. It tested the running build of `f794cf5`, while the fixes below were in development. It used fresh local browser profiles in Chromium, Firefox and WebKit. It used Chromium on the authenticated preview, plus WebKit for search timing. The hosted flow included a guard against any AI calls or mutations. All full flows used zero Fluid API requests. Separate offline tests covered lost replies, a visitor remix, version labels and deletion. One local test snapshot outlived its disposable browser. Its exact contents and creation time matched the test, and cleanup verified a transition from HTTP 200 to 404.
 

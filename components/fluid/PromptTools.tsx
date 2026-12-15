@@ -1,4 +1,13 @@
-import { ArrowUp, ChevronDown, History as HistoryIcon, LayoutGrid, Plus, Share, Square } from "lucide-react";
+import {
+  ArrowUp,
+  Play,
+  ChevronDown,
+  History as HistoryIcon,
+  LayoutGrid,
+  Plus,
+  Share,
+  Square,
+} from "lucide-react";
 import type { Phase } from "./Notice";
 
 type Props = {
@@ -8,6 +17,7 @@ type Props = {
   phase: Phase;
   canSubmit: boolean;
   reset: () => void;
+  demo: () => void;
   explore: () => void;
   history: () => void;
   share: () => void;
@@ -20,6 +30,7 @@ export default function PromptTools({
   phase,
   canSubmit,
   reset,
+  demo,
   explore,
   history,
   share,
@@ -50,6 +61,21 @@ export default function PromptTools({
             <path d="M2 13C8 13 7 3 14 3s6 10 14 10M2 18C9 18 8 8 14 8s6 10 14 10M2 23c8 0 6-10 12-10s6 10 14 10" />
           </svg>
           Fluid <ChevronDown size={15} aria-hidden />
+        </button>
+      )}
+      {!floating && !canSubmit && (
+        <button
+          type="button"
+          onClick={demo}
+          className="fluid-demo"
+          disabled={!hydrated || busy}
+          aria-label="Try live demo"
+          title="Switch views while you work on the same project"
+        >
+          <Play size={13} aria-hidden fill="currentColor" />
+          <span>
+            Try <span>live </span>demo
+          </span>
         </button>
       )}
       {floating && (

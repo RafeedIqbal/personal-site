@@ -6,7 +6,9 @@ The reading view, mobile section menu, and case disclosures work without JavaScr
 
 ## Fluid
 
-Open `/fluid` to build an interactive page with prompts. This route uses JavaScript. The local editor works without provider credentials using prepared examples and direct edits. See [Fluid development and deployment](docs/fluid.md) for live generation, shared snapshots and the separate preview service.
+Open `/fluid` and select **Try live demo**, or present directly from `/fluid/demo`. Add a task, ask for “Show team workload” and switch the board to a calendar. The chart and calendar read from the same tasks while the interface changes. You can also start with a blank prompt and build a single-page website. This route uses JavaScript. The demo, catalog and direct edits work without provider credentials.
+
+See [the interactive catalog](docs/fluid-catalog.md) for examples and design references. [Development and deployment](docs/fluid.md) covers generation, private drafts, fixed snapshots and the preview service.
 
 ## Development
 

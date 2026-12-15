@@ -39,6 +39,8 @@ test("protect the shipped palette, typography, cover, navigation and alignment d
   // or renderer version instead of changing the look of published seeds.
   const entries = styles.slice(0, 66).map((style) => {
     const design = start("Snapshot", style);
+    // Match the shipped wire format, before new pages opted into Atlas.
+    delete design.edition;
     const parts = [
       insert(design, "navbar"),
       insert(design, "hero", { image: "cup" }),

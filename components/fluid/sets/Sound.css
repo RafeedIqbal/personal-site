@@ -1,0 +1,2430 @@
+/* Instruments and music tools. The stage, console and sliders they sit in
+   come from LabKit.css. Every rule here is scoped to a snd- class, and
+   colors come from the section tokens. */
+
+/* A face is a stage that holds playable controls instead of a drawing. */
+.snd-face {
+  display: grid;
+  place-items: center;
+}
+.snd-tall {
+  align-content: center;
+  justify-items: center;
+  gap: var(--space);
+  aspect-ratio: auto;
+  max-height: none;
+  padding: clamp(10px, 3cqw, 28px);
+}
+.lab-stage.snd-tall > svg {
+  position: static;
+  height: auto;
+}
+.snd-caption {
+  position: absolute;
+  inset: auto 0 clamp(8px, 2cqw, 16px);
+  margin: 0;
+  text-align: center;
+  font-size: 0.92em;
+  font-weight: 620;
+}
+
+/* Shared controls */
+.snd-volume {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+}
+.snd-volume > p {
+  grid-column: 1 / -1;
+}
+.fd-page .fx .snd-pick select {
+  min-height: 44px;
+  padding: 8px 12px;
+}
+.snd-set {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 5px;
+  width: 100%;
+}
+.fd-page .snd-set button {
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 10px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.86em;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+.fd-page .snd-set button:not(:disabled):hover {
+  border-color: var(--ink);
+}
+.fd-page .snd-set button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* A piano keeps its own black and white at every theme, like the catalog's
+   other keyboard. Lit keys carry a dot and held keys take the accent. */
+.snd-keys {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(30px, 100%), 1fr));
+  grid-auto-rows: minmax(47px, 1fr);
+  container: keyboard / inline-size;
+  min-height: clamp(112px, 27cqw, 200px);
+  border: 5px solid #19191d;
+  border-top-width: 9px;
+  border-radius: 8px;
+  background: #19191d;
+  user-select: none;
+  touch-action: manipulation;
+}
+.fd-page .snd-keys button {
+  position: absolute;
+  top: 0;
+  left: var(--start-note);
+  width: var(--note-width);
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  height: 100%;
+  padding: 0 0 9px;
+  border: 1px solid #19191d;
+  border-bottom: 6px solid #c5c1bd;
+  border-radius: 0 0 5px 5px;
+  background: #fffdf9;
+  color: #151519;
+  font: 620 clamp(10px, 1.9cqw, 14px) / 1 var(--copy);
+}
+/* A black key keeps a comfortable width for a fingertip, but never so much
+   that it touches the next black key on a narrow keyboard. */
+.fd-page .snd-keys button[data-black="true"] {
+  min-width: 24px;
+  translate: -50% 0;
+  z-index: 1;
+  height: 60%;
+  border-bottom: 5px solid #0d0d10;
+  border-radius: 0 0 4px 4px;
+  background: #18181b;
+  color: #fff;
+}
+.snd-keys button[data-lit="true"]::before {
+  content: "";
+  position: absolute;
+  bottom: clamp(24px, 5.4cqw, 38px);
+  left: 50%;
+  width: clamp(9px, 1.9cqw, 14px);
+  aspect-ratio: 1;
+  translate: -50%;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.fd-page .snd-keys button:is(:active, [aria-pressed="true"], [data-held="true"]) {
+  border-bottom-width: 2px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.fd-page .snd-keys button:focus-visible {
+  z-index: 2;
+  outline-color: currentColor;
+  outline-offset: -5px;
+}
+
+/* Below nine 25px natural keys, reflow the same playable notes into
+   chromatic pads. No hidden octave and no overlap between black keys. */
+@container keyboard (width < 225px) {
+  .fd-page .snd-keys button[data-black] {
+    translate: none;
+    width: 100%;
+    min-width: 0;
+    padding-block: 4px;
+    height: 100%;
+    border-radius: 5px;
+    border-bottom-width: 3px;
+    position: relative;
+    left: auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .snd-keys button[data-black] span {
+    display: none;
+  }
+  .snd-keys button[data-black]::after {
+    content: attr(aria-label);
+  }
+  .snd-keys button[data-lit="true"]::before {
+    position: static;
+    translate: none;
+  }
+}
+/* Metronome */
+.snd-case {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.snd-base,
+.snd-pivot {
+  fill: var(--ink);
+}
+.snd-scale path {
+  stroke: var(--muted);
+}
+.snd-rod {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.snd-weight {
+  fill: var(--accent);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.snd-readout {
+  text-align: center;
+}
+.snd-readout > strong {
+  display: grid;
+  font: 600 clamp(56px, 17cqw, 132px) / 0.95 var(--heading);
+  letter-spacing: -0.04em;
+}
+.snd-readout > strong small {
+  color: var(--muted);
+  font: 500 clamp(12px, 1.5cqw, 15px) / 1.5 var(--copy);
+  letter-spacing: 0;
+}
+.snd-readout > p {
+  max-width: 36ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9em;
+  line-height: 1.45;
+}
+.snd-beats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.fd-page .snd-beats button {
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 650;
+}
+.fd-page .snd-beats button[data-accent="2"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.fd-page .snd-beats button[data-accent="0"] {
+  border-style: dashed;
+  border-color: var(--muted);
+  color: var(--muted);
+}
+.fd-page .snd-beats button[data-on="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.fd-page .snd-tap {
+  width: min(100%, 340px);
+  min-height: clamp(112px, 30cqw, 200px);
+  border: 2px solid var(--ink);
+  border-radius: min(var(--radius), 22px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.15em;
+  font-weight: 650;
+  user-select: none;
+  touch-action: manipulation;
+}
+.fd-page .snd-tap:active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Drum kit. Pads and drawn drums flash when struck, and the last one played
+   keeps a heavier outline so the cue survives without animation. */
+.snd-pads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(6px, 1.4cqw, 12px);
+  width: 100%;
+  user-select: none;
+}
+.fd-page .snd-pads button {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  align-content: space-between;
+  justify-items: start;
+  aspect-ratio: 1;
+  padding: clamp(6px, 1.7cqw, 14px);
+  border: 1px solid var(--ink);
+  border-bottom-width: 4px;
+  border-radius: min(var(--radius), 14px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: clamp(11px, 2.3cqw, 16px);
+  font-weight: 630;
+  line-height: 1.12;
+  text-align: left;
+  touch-action: manipulation;
+}
+.fd-page :is(.snd-pads, .snd-kit) button:active {
+  background: var(--wash);
+}
+.fd-page :is(.snd-pads, .snd-kit) button[data-last="true"] {
+  box-shadow: inset 0 0 0 3px var(--strong);
+}
+:is(.snd-pads, .snd-kit) button > :is(span, kbd) {
+  position: relative;
+}
+:is(.snd-pads, .snd-kit) i:not(.snd-throne) {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  animation: snd-flash 0.3s ease-out;
+}
+@keyframes snd-flash {
+  from {
+    opacity: 0.5;
+  }
+}
+/* The key cap is a hint drawn from its attribute. The button itself tells
+   assistive technology about the shortcut. */
+:is(.snd-pads, .snd-kit) kbd::after {
+  content: attr(data-key);
+}
+:is(.snd-pads, .snd-kit) kbd {
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font:
+    600 11px/1.2 ui-monospace,
+    monospace;
+  text-transform: uppercase;
+}
+.snd-drums {
+  width: min(100%, 520px);
+  aspect-ratio: 5 / 6;
+}
+.snd-kit {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+}
+.fd-page .snd-kit button {
+  position: absolute;
+  overflow: hidden;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 5px var(--paper),
+    inset 0 0 0 6px var(--rule);
+  color: var(--ink);
+  font-size: clamp(10px, 2.7cqw, 15px);
+  font-weight: 640;
+  line-height: 1.1;
+  touch-action: manipulation;
+}
+.fd-page .snd-kit button[data-last="true"] {
+  box-shadow: inset 0 0 0 3px var(--strong);
+}
+.fd-page .snd-kit button:is([data-drum="crash"], [data-drum="ride"], [data-drum="hat"], [data-drum="open"]) {
+  background:
+    repeating-radial-gradient(
+      circle,
+      transparent 0 7px,
+      color-mix(in srgb, var(--ink) 13%, transparent) 7px 8px
+    ),
+    var(--wash);
+  box-shadow: none;
+}
+.fd-page
+  .snd-kit
+  button:is([data-drum="crash"], [data-drum="ride"], [data-drum="hat"], [data-drum="open"])
+  span {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--wash);
+}
+.fd-page .snd-kit button[data-drum="kick"] {
+  aspect-ratio: 3 / 2;
+  border-radius: 20%;
+}
+.fd-page .snd-kit button[data-drum="cowbell"] {
+  border-radius: 30%;
+}
+.snd-throne {
+  position: absolute;
+  top: 90%;
+  left: 57%;
+  width: 15%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 2px dashed var(--muted);
+  border-radius: 50%;
+}
+.lab-stage.snd-tall > .snd-loop {
+  width: min(100%, 320px);
+  aspect-ratio: 1;
+}
+.snd-loop > circle:first-child {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.snd-loop > path {
+  stroke: var(--muted);
+  stroke-width: 1.2;
+}
+.snd-hit {
+  fill: var(--ink);
+}
+.snd-hit[data-on="true"] {
+  fill: var(--accent);
+  stroke: var(--ink);
+}
+.snd-loop .snd-hand {
+  stroke: var(--strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Music box. Each square of the strip is a button and a filled one is a hole. */
+.snd-strip {
+  display: grid;
+  grid-template-columns: auto repeat(var(--cells), minmax(0, 1fr));
+  width: 100%;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper);
+}
+.snd-strip > span {
+  display: grid;
+  place-items: center;
+  padding-inline: 6px;
+  border-right: 1px solid var(--ink);
+  color: var(--muted);
+  font: 600 11px/1 var(--copy);
+}
+.fd-page .snd-strip button {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 0.5px var(--rule);
+}
+.fd-page .snd-strip button[data-beat="true"] {
+  box-shadow:
+    inset 0 0 0 0.5px var(--rule),
+    inset 1.5px 0 0 var(--muted);
+}
+.fd-page .snd-strip button[data-now="true"] {
+  background: var(--wash);
+}
+.snd-strip button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.fd-page .snd-strip button:focus-visible {
+  z-index: 1;
+  outline-offset: -3px;
+}
+
+/* Strings. Each one is a button with a line through its middle. A plucked
+   string blurs wide and settles, and the last one played keeps a glow. */
+.snd-strings {
+  display: flex;
+  user-select: none;
+}
+.fd-page .snd-strings button {
+  position: relative;
+  flex: 1;
+  border-radius: 0;
+  color: var(--ink);
+  touch-action: pan-y;
+}
+.snd-strings i {
+  position: absolute;
+  top: var(--top, 0);
+  bottom: var(--foot, 0);
+  left: 50%;
+  width: var(--thick);
+  translate: -50%;
+  border-radius: 9px;
+  background: var(--muted);
+  pointer-events: none;
+}
+.snd-strings button[data-tone="root"] i {
+  background: var(--strong);
+}
+.snd-strings button[data-last="true"] i {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.snd-strings i[data-rung="true"] {
+  animation: snd-thrum 0.45s ease-out;
+}
+@keyframes snd-thrum {
+  from {
+    scale: 4 1;
+    opacity: 0.5;
+  }
+}
+.snd-strings span {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  translate: -50%;
+  color: var(--muted);
+  font: 600 11px/1 var(--copy);
+}
+.fd-page .snd-strings button:focus-visible {
+  z-index: 1;
+  outline-offset: -3px;
+}
+.lab-stage.snd-harp > :is(svg, .snd-strings) {
+  position: absolute;
+  inset: 3% 5% 2%;
+  width: 90%;
+  height: 95%;
+}
+.snd-harp > svg path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 9px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.snd-harp > svg path:nth-child(2) {
+  stroke-width: 13px;
+}
+.snd-harp .snd-strings span {
+  bottom: calc(var(--foot) - 32px);
+}
+
+/* Koto: strings run across a long board, each over its own bridge. */
+.snd-koto .snd-strings {
+  flex-direction: column;
+  width: 100%;
+  padding-block: 6px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--paper);
+}
+.fd-page .snd-koto .snd-strings button {
+  flex: none;
+  height: clamp(28px, 4.4cqw, 38px);
+  touch-action: manipulation;
+}
+.snd-koto .snd-strings i {
+  inset: 50% 0 auto;
+  width: auto;
+  height: var(--thick);
+  translate: 0 -50%;
+}
+.snd-koto .snd-strings i[data-rung="true"] {
+  animation-name: snd-thrum-across;
+}
+@keyframes snd-thrum-across {
+  from {
+    scale: 1 4;
+    opacity: 0.5;
+  }
+}
+.snd-koto .snd-strings button::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: var(--bridge);
+  z-index: 1;
+  width: 11px;
+  height: 15px;
+  translate: -50% -62%;
+  background: var(--ink);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.snd-koto .snd-strings span {
+  top: 50%;
+  bottom: auto;
+  left: 8px;
+  translate: 0 -50%;
+  padding: 2px 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Hammered dulcimer: a trapezoid of courses, each struck in three places. */
+.snd-courses {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding-block: 10px;
+  user-select: none;
+}
+.snd-courses::before,
+.snd-courses::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ink);
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+}
+.snd-courses::after {
+  inset: 2px 3px;
+  background: var(--paper);
+}
+.snd-courses > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-inline: var(--inset);
+  background:
+    linear-gradient(var(--muted), var(--muted)) 0 42% / 100% 1px no-repeat,
+    linear-gradient(var(--muted), var(--muted)) 0 58% / 100% 1px no-repeat;
+}
+.fd-page .snd-courses button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(34px, 5.6cqw, 46px);
+  border-radius: 8px;
+  color: var(--ink);
+  font: 600 clamp(10px, 2.2cqw, 13px) / 1 var(--copy);
+  touch-action: manipulation;
+}
+.snd-courses span {
+  position: relative;
+  padding: 4px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  background: var(--paper);
+}
+.snd-courses button[data-tone="root"] span {
+  border-color: var(--ink);
+}
+.snd-courses button[data-last="true"] span {
+  border-color: var(--strong);
+  background: var(--wash);
+}
+.snd-courses i {
+  position: absolute;
+  inset: 3px;
+  border-radius: 8px;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.snd-courses i[data-rung="true"] {
+  animation: snd-flash 0.3s ease-out;
+}
+.snd-courses button:nth-child(2)::before,
+.snd-courses button:nth-child(3)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.snd-courses button:nth-child(3)::after {
+  left: calc(100% - 12px);
+}
+
+/* Guitar and ukulele */
+.snd-guitar {
+  grid-template-columns: minmax(0, 1fr);
+}
+.snd-chord {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-self: start;
+  gap: 4px 12px;
+  font: 600 clamp(30px, 7cqw, 54px) / 1 var(--heading);
+}
+.snd-chord small {
+  color: var(--muted);
+  font: 500 clamp(12px, 1.7cqw, 15px) / 1.2 var(--copy);
+  letter-spacing: 0.06em;
+}
+.snd-neck {
+  position: relative;
+  width: min(100%, 330px);
+  aspect-ratio: 2 / 3;
+  margin-bottom: 22px;
+}
+.snd-neck[data-strings="4"] {
+  width: min(100%, 250px);
+}
+.snd-neck > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.snd-neck .snd-strings {
+  position: absolute;
+  inset: 0;
+}
+.snd-neck .snd-strings i {
+  top: 9.3%;
+  bottom: 1%;
+  background: var(--ink);
+}
+/* A string the chord leaves out is drawn broken, so it reads as silent
+   without fading out of sight. */
+:is(.snd-neck, .snd-picks) .snd-strings button[data-mute="true"] i {
+  background: repeating-linear-gradient(to bottom, var(--ink) 0 4px, transparent 4px 11px);
+}
+.snd-neck .snd-strings span {
+  bottom: -20px;
+}
+.snd-board,
+.snd-hole {
+  fill: var(--paper);
+  stroke: var(--ink);
+}
+.snd-hole {
+  stroke-width: 2.4;
+}
+.snd-fret {
+  stroke: var(--muted);
+}
+.snd-nut,
+.snd-saddle {
+  stroke: var(--ink);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+.snd-finger {
+  fill: var(--ink);
+}
+.snd-open {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+.lab-stage.snd-tall > .snd-tab {
+  width: 100%;
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 12px);
+  background: var(--paper);
+}
+.snd-tab path {
+  fill: none;
+  stroke: var(--muted);
+}
+.snd-tab text {
+  fill: var(--ink);
+  font: 600 11px/1 var(--copy);
+}
+.snd-tab g rect {
+  fill: var(--paper);
+}
+.snd-tab .snd-now {
+  fill: var(--wash);
+}
+.snd-picks {
+  position: relative;
+  width: 100%;
+  height: clamp(86px, 19cqw, 132px);
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 12px);
+  background: var(--paper);
+}
+.snd-picks .snd-strings {
+  position: absolute;
+  inset: 0;
+}
+.snd-picks .snd-strings i {
+  bottom: 24px;
+  background: var(--ink);
+}
+.snd-strokes {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+  list-style: none;
+}
+.snd-strokes li {
+  flex: 0 1 38px;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.snd-strokes li[data-on="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Bass. Every fret of every string is a button on one grid. */
+.snd-frets {
+  display: grid;
+  grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
+  width: 100%;
+  user-select: none;
+}
+.fd-page .snd-frets button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(36px, 6.6cqw, 50px);
+  border-right: 2px solid var(--muted);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  touch-action: manipulation;
+}
+.fd-page .snd-frets button[data-open="true"] {
+  border-right: 5px solid var(--ink);
+  background: none;
+}
+.snd-frets button::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: var(--thick);
+  translate: 0 -50%;
+  background: var(--muted);
+}
+.snd-frets span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding-inline: 3px;
+  border: 1.5px solid var(--ink);
+  border-radius: 13px;
+  background: var(--paper);
+  font: 620 11px/1 var(--copy);
+  opacity: 0;
+}
+.snd-frets button:is([data-lit="true"], [data-now="true"], :hover, :focus-visible) span {
+  opacity: 1;
+}
+.snd-frets button[data-lit="true"][data-root="true"] span {
+  background: var(--ink);
+  color: var(--paper);
+}
+.snd-frets button[data-now="true"] span {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.snd-frets i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  translate: -50% -50%;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: snd-ring 0.4s ease-out;
+}
+@keyframes snd-ring {
+  from {
+    opacity: 0.9;
+    scale: 1;
+  }
+  to {
+    scale: 1.9;
+  }
+}
+.fd-page .snd-frets button:focus-visible {
+  z-index: 1;
+  outline-offset: -3px;
+}
+.snd-frets small {
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+.snd-frets small[data-inlay="true"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.snd-chart {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.snd-chart li {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px 0;
+  padding: 6px 7px;
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 10px);
+  background: var(--paper);
+  font-size: 12px;
+}
+.snd-chart li[data-now="true"] {
+  border-color: var(--ink);
+}
+.snd-chart b {
+  grid-column: 1 / -1;
+  font-size: 13px;
+}
+.snd-chart span {
+  padding-block: 2px;
+  border-radius: 5px;
+  color: var(--muted);
+  text-align: center;
+}
+.snd-chart span[data-on="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.snd-fretless {
+  aspect-ratio: 16 / 9;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.snd-slide {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  border-left: 6px solid var(--ink);
+  background: var(--paper);
+  pointer-events: none;
+}
+.snd-slide i {
+  align-self: center;
+  height: var(--thick);
+  background: var(--muted);
+}
+.snd-slide i[data-on="true"] {
+  background: var(--strong);
+}
+.snd-slide b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--rule);
+}
+.snd-slide b[data-inlay="true"] {
+  width: 3px;
+  margin-left: -1px;
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+.snd-reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92em;
+}
+.snd-reading strong {
+  color: var(--ink);
+  font: 600 clamp(28px, 5cqw, 44px) / 1 var(--heading);
+}
+
+/* Wheels: real buttons placed around a drawn circle. */
+.snd-wheel > svg circle {
+  fill: none;
+  stroke: var(--rule);
+}
+.snd-wheel > svg circle:first-child {
+  fill: var(--paper);
+  stroke: var(--ink);
+}
+.snd-zone {
+  fill: var(--wash);
+  stroke: var(--strong);
+  stroke-linejoin: round;
+}
+.snd-wheel > div {
+  position: absolute;
+  inset: 0;
+}
+.fd-page .snd-wheel button {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: min(17%, 76px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font: 640 clamp(10px, 2.7cqw, 17px) / 1.05 var(--copy);
+}
+.fd-page .snd-wheel button[data-ring="inner"] {
+  width: min(12%, 56px);
+  border-width: 1px;
+  font-size: clamp(9px, 2cqw, 14px);
+}
+.fd-page .snd-wheel .snd-hub {
+  top: 50%;
+  left: 50%;
+  width: min(14%, 62px);
+  border-color: var(--strong);
+}
+/* The numeral comes first in the markup, as it does when the chord is read
+   out, and sits under the chord name on the wheel. */
+.snd-wheel button small {
+  display: none;
+  order: 1;
+  font-size: 0.7em;
+  font-weight: 600;
+}
+.fd-page .snd-wheel button[data-in="true"] {
+  border-width: 2.5px;
+  border-color: var(--strong);
+}
+.fd-page .snd-wheel button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.fd-page .snd-wheel button[data-root="true"] {
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 5px var(--strong);
+}
+.fd-page .snd-wheel button[data-last="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Chords by degree, and rows of small labeled steps. */
+.snd-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.fd-page .snd-cards button {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 5px;
+  min-height: 92px;
+  padding: 10px;
+  border: 1px solid var(--ink);
+  border-radius: min(var(--radius), 14px);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+}
+.snd-cards b {
+  font-size: 0.82em;
+  font-weight: 600;
+}
+.snd-cards strong {
+  font: 600 clamp(18px, 3.4cqw, 26px) / 1 var(--heading);
+}
+.snd-cards small {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.fd-page .snd-cards button[data-on="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.snd-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.snd-line li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 42px;
+  padding: 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 10px);
+  background: var(--paper);
+  font-size: 0.92em;
+  font-weight: 620;
+  line-height: 1.2;
+}
+.snd-line b {
+  font-size: 0.74em;
+  font-weight: 600;
+}
+.snd-line li[data-on="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.snd-line li[data-empty="true"] {
+  border-style: dashed;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* Triad lattice */
+.snd-lattice {
+  position: relative;
+  width: min(100%, 430px);
+  aspect-ratio: 356 / 456;
+}
+.snd-lattice > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.snd-lattice path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.snd-lattice .snd-zone {
+  fill: var(--wash);
+  stroke: var(--strong);
+  stroke-width: 4;
+}
+.snd-lattice circle {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.snd-lattice text {
+  fill: var(--ink);
+  font: 620 18px var(--copy);
+}
+.snd-lattice g[data-on="true"] circle {
+  fill: var(--ink);
+}
+.snd-lattice g[data-on="true"] text {
+  fill: var(--paper);
+}
+.fd-page .snd-lattice button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 12.4%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--ink);
+  font: 620 clamp(9px, 2.3cqw, 13px) / 1 var(--copy);
+}
+.fd-page .snd-lattice button[data-on="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.fx-actions button small {
+  font-weight: 500;
+}
+
+/* Staff */
+.lab-stage.snd-tall > .snd-staff {
+  width: 100%;
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 12px);
+  background: var(--paper);
+}
+.snd-staff path {
+  fill: none;
+  stroke: var(--ink);
+}
+.snd-staff .snd-clef {
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.snd-staff ellipse {
+  fill: var(--ink);
+}
+.snd-staff text {
+  fill: var(--ink);
+  font: 600 15px var(--copy);
+}
+.snd-staff g[data-on="true"] ellipse {
+  fill: var(--accent);
+  stroke: var(--ink);
+}
+
+/* Harmony generator */
+.snd-slots {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.snd-slots li {
+  display: grid;
+  gap: 4px;
+}
+.fd-page .snd-slots .snd-lock {
+  place-content: center;
+  justify-items: center;
+  min-height: 40px;
+  padding: 0;
+  border-color: var(--rule);
+}
+.fd-page .snd-slots .snd-lock[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.snd-tune {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.snd-tune li {
+  display: grid;
+}
+.fd-page .snd-tune button {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 2px 8px;
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 10px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: clamp(11px, 1.7cqw, 14px);
+  line-height: 1.15;
+}
+.snd-tune button > span {
+  position: relative;
+  width: 100%;
+  height: clamp(54px, 11cqw, 86px);
+}
+.snd-tune i {
+  position: absolute;
+  bottom: calc(var(--rise) * (100% - 12px));
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  translate: -50%;
+  border-radius: 50%;
+  background: currentColor;
+}
+.snd-tune b {
+  font-size: 0.86em;
+  font-weight: 600;
+}
+.fd-page .snd-tune button[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.fd-page .snd-tune button[data-on="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+/* The slot for a new note carries no step of its own. */
+.fd-page .snd-tune button:not([data-on]) {
+  place-content: center;
+  border-style: dashed;
+  color: var(--muted);
+}
+.snd-tune li[data-empty="true"] {
+  grid-column: 1 / -1;
+}
+.fd-page .snd-tune li[data-empty="true"] button {
+  grid-auto-flow: column;
+  gap: 8px;
+  padding: 18px 10px;
+}
+.lab-stage.snd-tall > .snd-voices {
+  width: 100%;
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 12px);
+  background: var(--paper);
+}
+.snd-voices .snd-now {
+  fill: var(--wash);
+}
+.snd-voices path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.snd-voices circle {
+  fill: currentColor;
+}
+.snd-voices text {
+  fill: var(--ink);
+  font: 600 11px var(--copy);
+}
+.snd-voices g text {
+  fill: currentColor;
+  font-size: 13px;
+  font-weight: 700;
+}
+/* A voice that is switched off thins to a dashed line with hollow dots. Its
+   letter stays at full strength so it can still be read. */
+.snd-voices g[data-muted="true"] path {
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+}
+.snd-voices g[data-muted="true"] circle {
+  fill: var(--paper);
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.snd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(11px, 1.8cqw, 14px);
+  text-align: center;
+}
+.snd-table :is(th, td) {
+  padding: 5px 3px;
+  border-bottom: 1px solid var(--rule);
+}
+.snd-table tbody th {
+  font-weight: 650;
+  text-align: left;
+}
+.snd-table tr[data-on="true"] :is(th, td) {
+  background: var(--wash);
+}
+.fd-page .snd-table button {
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 2px;
+  border: 1px solid var(--rule);
+  border-bottom: 4px solid var(--hue);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: 620;
+}
+.fd-page .snd-table button[aria-pressed="false"] {
+  border-bottom-style: dashed;
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* Ear trainer. A right answer fills in and a wrong one is struck through, so
+   the result never rests on color. */
+.snd-quiz > p {
+  max-width: 42ch;
+  min-height: 3em;
+  margin: 0;
+  font-weight: 560;
+  text-align: center;
+}
+.fd-page .snd-hear {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  width: clamp(116px, 30cqw, 164px);
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.9em;
+  font-weight: 640;
+}
+.fd-page .snd-hear:not(:disabled):active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.snd-answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 122px), 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.fd-page .snd-answers button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 6px 8px;
+  border: 1px solid var(--ink);
+  border-radius: min(var(--radius), 12px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.9em;
+  font-weight: 600;
+  text-align: center;
+}
+.fd-page .snd-answers button[data-state="right"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.fd-page .snd-answers button[data-state="wrong"] {
+  border-style: dashed;
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* Theremin. The playing surfaces take every pointer themselves, so the hand
+   on them follows a press and answers the arrow keys. */
+.snd-air,
+.snd-band {
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+:is(.snd-air, .snd-band) > * {
+  pointer-events: none;
+}
+.snd-air {
+  background: linear-gradient(to top, var(--paper), color-mix(in srgb, var(--accent) 18%, var(--paper)));
+}
+.snd-air path {
+  stroke: var(--rule);
+  vector-effect: non-scaling-stroke;
+}
+.snd-air path[data-root="true"] {
+  stroke: var(--muted);
+  stroke-width: 2px;
+}
+.snd-air > :is(span, small) {
+  position: absolute;
+  bottom: 5px;
+  padding-inline: 5px;
+  color: var(--ink);
+  font: 600 11px/1.2 var(--copy);
+  white-space: nowrap;
+}
+.snd-air > small {
+  top: 7px;
+  bottom: auto;
+  left: 4px;
+}
+:is(.snd-air, .snd-ribbon, .snd-antennas)[data-on="true"] .lab-handle {
+  border-color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+.snd-ribbon {
+  gap: 0;
+}
+/* A ruler of semitones, printed like a keyboard so every pitch can be found. */
+.snd-ruler {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 48px;
+  border: 1px solid #19191d;
+  border-radius: 8px 8px 0 0;
+  background: #fffdf9;
+}
+.snd-ruler i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-content: end center;
+  padding-bottom: 4px;
+  border-left: 1px solid #c5c1bd;
+  color: #151519;
+  font: 600 10px/1 var(--copy);
+  white-space: nowrap;
+}
+/* The first and last notes sit on the edges, so each shows half a cell. */
+.snd-ruler i[data-edge="start"] {
+  place-content: end start;
+  padding-left: 4px;
+}
+.snd-ruler i[data-edge="end"] {
+  place-content: end;
+  padding-right: 4px;
+}
+.snd-ruler i[data-black="true"] {
+  bottom: 40%;
+  border-color: #18181b;
+  background: #18181b;
+}
+.snd-ruler i[data-lit="true"]::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  translate: -50%;
+  border: 1px solid #fffdf9;
+  border-radius: 50%;
+  background: #151519;
+}
+.snd-ruler i[data-lit="true"]:not([data-black="true"])::before {
+  border-color: #151519;
+  background: var(--accent);
+}
+.snd-band {
+  position: relative;
+  width: 100%;
+  height: clamp(88px, 19cqw, 136px);
+  border: 1px solid var(--ink);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background:
+    linear-gradient(var(--muted), var(--muted)) center / 100% 2px no-repeat,
+    var(--paper);
+}
+.snd-antennas path {
+  fill: none;
+}
+.snd-field {
+  stroke: var(--muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 4;
+}
+.snd-antennas text {
+  fill: var(--muted);
+  font: 600 8px var(--copy);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.snd-antennas[data-on="true"] .snd-field {
+  stroke: var(--strong);
+  stroke-dasharray: none;
+}
+
+/* Modular synth */
+.snd-synth {
+  justify-items: stretch;
+}
+/* Six modules sit in one, two or three columns, so no row is left half empty. */
+.snd-rack {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(132px, (100% - 16px) / 3)), 1fr));
+  gap: 8px;
+}
+.snd-module {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--ink);
+  border-radius: min(var(--radius), 12px);
+  background: var(--paper);
+}
+.snd-module > b {
+  font-size: 0.78em;
+  font-weight: 660;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.snd-sends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.snd-sends small {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+.fd-page :is(.snd-sends, .snd-cables) button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.8em;
+  font-weight: 600;
+}
+.fd-page .snd-sends button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.snd-matrix {
+  display: grid;
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
+  align-items: center;
+  justify-self: center;
+  gap: 4px;
+  width: min(100%, 470px);
+  padding: clamp(8px, 2cqw, 16px);
+  border: 1px solid var(--ink);
+  border-radius: min(var(--radius), 14px);
+  background: var(--paper);
+}
+.snd-matrix b {
+  font-size: clamp(10px, 2.5cqw, 13px);
+  font-weight: 620;
+  text-align: center;
+}
+.snd-matrix b:nth-child(5n + 1) {
+  padding-right: 4px;
+  text-align: left;
+}
+.fd-page .snd-matrix button {
+  display: grid;
+  place-items: center;
+  min-height: clamp(30px, 9cqw, 48px);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--soft);
+}
+.snd-matrix i {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+.snd-matrix button[aria-pressed="true"] i {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--ink);
+  background: var(--accent);
+}
+.fd-page .snd-matrix button[aria-disabled="true"] {
+  border-style: dashed;
+  background: none;
+  cursor: not-allowed;
+}
+.snd-matrix button[aria-disabled="true"] i {
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(45deg, transparent 43%, var(--muted) 43% 57%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, var(--muted) 43% 57%, transparent 57%);
+}
+.snd-bay {
+  display: grid;
+  grid-template-columns: auto minmax(36px, 1fr) auto;
+  padding: 6px;
+  border: 1px solid var(--ink);
+  border-radius: min(var(--radius), 14px);
+  background: var(--paper);
+}
+.snd-wires {
+  position: relative;
+}
+.snd-wires svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+.snd-wires path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.snd-wires .snd-loose {
+  stroke: var(--muted);
+  stroke-dasharray: 5 7;
+}
+.snd-jacks {
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+.fd-page .snd-jacks button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-height: 44px;
+  margin-block: 2px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: clamp(11px, 2.7cqw, 14px);
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: right;
+  white-space: nowrap;
+}
+.fd-page .snd-jacks:last-child button {
+  justify-content: flex-start;
+  text-align: left;
+}
+.snd-jacks i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--hue, var(--ink));
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ink) 0 4px, var(--paper) 4.6px);
+}
+.fd-page .snd-jacks button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--wash);
+}
+.snd-cables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.snd-cables i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.snd-scope {
+  position: relative;
+  overflow: hidden;
+  height: clamp(64px, 13cqw, 104px);
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 10px);
+  background: var(--paper);
+}
+.snd-scope canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Arpeggiator. The pattern is a row of bars, one for each note in order. */
+.snd-run {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  width: 100%;
+  height: clamp(100px, 23cqw, 156px);
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 12px);
+  background: var(--paper);
+  list-style: none;
+}
+.snd-run li {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  align-items: end;
+  gap: 4px;
+  font: 600 11px/1 var(--copy);
+}
+.snd-run i {
+  width: 100%;
+  max-width: 28px;
+  height: calc(14% + var(--rise) * 86%);
+  border-radius: 4px 4px 2px 2px;
+  background: var(--muted);
+}
+.snd-run li[data-on="true"] i {
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.snd-run[data-dense="true"] span {
+  display: none;
+}
+.snd-run li[data-empty="true"] {
+  place-content: center;
+  color: var(--muted);
+  font-size: 0.92em;
+  font-weight: 500;
+}
+.fd-page .snd-cards button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.lab-stage.snd-tall > .snd-euclid {
+  width: min(100%, 340px);
+  aspect-ratio: 1;
+}
+.snd-euclid > circle:first-child {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.snd-euclid polygon {
+  fill: var(--wash);
+  stroke: var(--strong);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.snd-euclid circle[data-pulse="true"] {
+  fill: var(--ink);
+}
+.snd-euclid circle[data-pulse="false"] {
+  fill: var(--paper);
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.snd-euclid circle[data-on="true"] {
+  fill: var(--accent);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.snd-euclid text {
+  fill: var(--ink);
+  font: 600 16px var(--copy);
+}
+.snd-euclid text:last-child {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+/* Mixer. Channels are rows in a narrow section and upright strips side by
+   side in a wider one. */
+.snd-desk {
+  place-items: stretch;
+  gap: 8px;
+}
+.snd-channel,
+.snd-deck,
+.snd-cross {
+  display: grid;
+  gap: 6px 10px;
+  padding: 10px;
+  border: 1px solid var(--ink);
+  border-radius: min(var(--radius), 12px);
+  background: var(--paper);
+}
+.snd-channel {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name switches" "fader value" "pan pan";
+  align-items: center;
+}
+.snd-channel > b {
+  grid-area: name;
+  font-size: 0.92em;
+  font-weight: 650;
+}
+:is(.snd-channel, .snd-places li)[data-quiet="true"] > b {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.snd-fader {
+  grid-area: fader;
+  display: grid;
+  gap: 2px;
+}
+.snd-channel > output {
+  grid-area: value;
+  min-width: 2.4em;
+  color: var(--strong);
+  font-size: 0.9em;
+  font-weight: 600;
+  text-align: right;
+}
+.snd-channel > .lab-slider {
+  grid-area: pan;
+}
+.snd-switches {
+  grid-area: switches;
+  display: flex;
+  gap: 4px;
+}
+.fd-page .snd-switches button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+}
+.fd-page .snd-switches button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.snd-meter {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  height: 7px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 15%, transparent);
+}
+/* The level is drawn as lit segments, so a meter never reads as a slider. */
+.snd-meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--peak) * 100%);
+  background: repeating-linear-gradient(to right, var(--strong) 0 5px, transparent 5px 7px);
+}
+.snd-floor {
+  background: var(--paper);
+}
+.snd-floor path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-dasharray: 2 5;
+}
+.snd-listener {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  translate: -50%;
+  padding: 4px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink);
+  font: 600 12px/1 var(--copy);
+}
+.fd-page .snd-floor .lab-handle {
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  font-size: 14px;
+}
+.snd-floor .lab-handle span::after {
+  content: attr(data-initial);
+}
+.snd-floor .lab-handle small {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  translate: -50%;
+  color: var(--ink);
+  font: 600 11px/1.3 var(--copy);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.snd-places {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9em;
+}
+.snd-places li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 5px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+}
+.snd-places b {
+  color: var(--ink);
+  font-weight: 620;
+}
+.snd-decks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  justify-items: stretch;
+  gap: 8px;
+}
+.snd-deck > svg {
+  justify-self: center;
+  width: min(100%, 150px);
+  aspect-ratio: 1;
+}
+.snd-deck circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--paper) 40%, transparent);
+}
+.snd-deck circle:first-child {
+  fill: var(--ink);
+  stroke: none;
+}
+.snd-deck circle:nth-child(4) {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 1.5;
+}
+.snd-deck svg path {
+  stroke: var(--paper);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.snd-deck svg[data-spin="true"] {
+  animation: snd-spin 1.8s linear infinite;
+}
+@keyframes snd-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.snd-deck[data-quiet="true"] > svg {
+  opacity: 0.45;
+}
+.snd-deck > b {
+  display: grid;
+  font-size: 0.95em;
+  line-height: 1.25;
+}
+.snd-deck > b small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.snd-cross {
+  grid-column: 1 / -1;
+}
+
+/* Chime field */
+:is(.snd-garden, .snd-mobile) {
+  user-select: none;
+}
+.fd-page .snd-garden button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 5px var(--paper),
+    inset 0 0 0 6px var(--rule);
+  color: var(--ink);
+  font: 640 clamp(10px, 2.6cqw, 15px) / 1 var(--copy);
+  touch-action: manipulation;
+}
+.fd-page .snd-garden button[data-last="true"] {
+  border-color: var(--strong);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 3px var(--strong);
+}
+:is(.snd-garden, .snd-pond) button i {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+:is(.snd-garden, .snd-pond) button i[data-rung="true"] {
+  animation: snd-ring 0.7s ease-out;
+}
+.snd-gust {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 18%;
+  translate: -100%;
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--accent) 24%, transparent));
+  pointer-events: none;
+  transition: left 0.11s linear;
+}
+.snd-beam {
+  position: absolute;
+  top: 8%;
+  right: 5%;
+  left: 5%;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--ink);
+}
+/* Each chime is a button as long as its cord and tube, hung from the beam. */
+.fd-page .snd-mobile button {
+  position: absolute;
+  top: calc(8% + 9px);
+  width: 12%;
+  height: var(--long);
+  translate: -50%;
+  transform-origin: 50% 0;
+  border-radius: 0 0 8px 8px;
+  color: var(--ink);
+  font: 620 11px/1 var(--copy);
+  touch-action: manipulation;
+}
+.snd-mobile button::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1.5px;
+  height: 16%;
+  translate: -50%;
+  background: var(--muted);
+}
+.snd-mobile button i {
+  position: absolute;
+  inset: 16% 22% 0;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: linear-gradient(to right, var(--paper) 30%, var(--wash));
+}
+.snd-mobile button[data-last="true"] i {
+  border-color: var(--strong);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.snd-mobile button i[data-rung="true"] {
+  animation: snd-chime 0.5s ease-out;
+}
+@keyframes snd-chime {
+  from {
+    background: var(--accent);
+  }
+}
+.snd-mobile button span {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  translate: -50%;
+}
+.snd-pond {
+  background: color-mix(in srgb, var(--accent) 9%, var(--paper));
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.fd-page .snd-pond .lab-handle {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-color: var(--ink);
+  font-size: 13px;
+}
+.snd-pond > small {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  translate: -50%;
+  color: var(--muted);
+  font: 600 11px/1 var(--copy);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.snd-pond .lab-handle i {
+  inset: -7px;
+  border-color: var(--strong);
+  opacity: 0.75;
+}
+
+/* Tuner */
+.snd-pegs {
+  justify-items: stretch;
+  gap: 6px;
+}
+.fd-page .snd-pegs button {
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 12px;
+  border: 1px solid var(--ink);
+  border-radius: min(var(--radius), 12px);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+}
+.snd-pegs strong {
+  font: 600 clamp(17px, 3.6cqw, 24px) / 1 var(--heading);
+}
+.snd-pegs small {
+  font-size: 12px;
+}
+.snd-pegs i {
+  height: var(--thick);
+  border-radius: 9px;
+  background: currentColor;
+  opacity: 0.55;
+}
+.snd-pegs button[data-last="true"] i {
+  opacity: 1;
+}
+.snd-pegs i[data-rung="true"] {
+  animation: snd-thrum-across 0.45s ease-out;
+}
+.fd-page .snd-pegs button[data-on="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.snd-pegs button[data-on="true"] i {
+  animation: snd-quiver 0.11s linear infinite alternate;
+}
+@keyframes snd-quiver {
+  to {
+    scale: 1 2.4;
+  }
+}
+.snd-forked > svg {
+  width: min(44%, 170px);
+}
+.snd-forked path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.snd-forked circle {
+  fill: var(--ink);
+}
+.snd-forked .snd-hum {
+  stroke: var(--strong);
+  stroke-width: 2;
+  opacity: 0;
+}
+.snd-forked[data-on="true"] .snd-hum {
+  opacity: 1;
+}
+.snd-forked g[data-rung="true"] {
+  animation: snd-buzz 0.07s linear 16 alternate;
+}
+.snd-forked[data-on="true"] g {
+  animation: snd-buzz 0.07s linear infinite alternate;
+}
+@keyframes snd-buzz {
+  from {
+    translate: -0.9px;
+  }
+  to {
+    translate: 0.9px;
+  }
+}
+.snd-beating {
+  justify-items: stretch;
+}
+.snd-beating > svg {
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 12px);
+  background: var(--paper);
+}
+.snd-beating svg path {
+  fill: none;
+  stroke: var(--rule);
+}
+.snd-beating .snd-swell {
+  fill: color-mix(in srgb, var(--accent) 42%, var(--paper));
+  stroke: var(--strong);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.snd-beating > p {
+  min-height: 3em;
+  margin: 0;
+  font-weight: 560;
+  text-align: center;
+}
+
+@container (max-width: 300px) {
+  .snd-pads {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .snd-strip {
+    grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
+  }
+  .snd-strip > span {
+    display: none;
+  }
+  .lab-stage.snd-tall:has(> .snd-strip) {
+    padding: 0;
+    border-radius: 4px;
+  }
+  .lab-stage.snd-tall:has(> .snd-lattice) {
+    padding: 4px;
+  }
+}
+@container (min-width: 900px) {
+  .snd-cards:not(.snd-slots) {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .fd-page .snd-cards button {
+    padding: 8px;
+  }
+}
+@container (min-width: 430px) {
+  .snd-wheel button small {
+    display: block;
+  }
+  .snd-desk {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .snd-channel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "name" "fader" "value" "pan" "switches";
+    justify-items: center;
+  }
+  .snd-channel > output {
+    text-align: center;
+  }
+  .snd-channel > .lab-slider {
+    width: 100%;
+  }
+  .snd-fader {
+    position: relative;
+    width: 100%;
+    height: clamp(150px, 26cqw, 210px);
+  }
+  .fd-page .fx .snd-fader input {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: clamp(150px, 26cqw, 210px);
+    max-width: none;
+    translate: -50% -50%;
+    rotate: -90deg;
+    cursor: ns-resize;
+  }
+  .snd-fader .snd-meter {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: calc(50% + 20px);
+    width: 8px;
+    height: auto;
+  }
+  .snd-fader .snd-meter i {
+    inset: auto 0 0;
+    width: auto;
+    height: calc(var(--peak) * 100%);
+    background: repeating-linear-gradient(to top, var(--strong) 0 5px, transparent 5px 7px);
+  }
+}
+@container (max-width: 460px) {
+  /* Small drums drop their key caps, along with the sentence that points at them. */
+  :is(.snd-pads, .snd-kit) kbd,
+  .snd-typed,
+  .snd-table button span {
+    display: none;
+  }
+  .snd-tune {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .snd-chart {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .snd-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  /* A progression of four or eight chords keeps every row full. */
+  .snd-cards.snd-slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fd-page .snd-cards button {
+    padding: 8px 7px;
+  }
+  .snd-cards strong {
+    font-size: 16px;
+  }
+}
+@container (max-width: 300px) {
+  .snd-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .snd-decks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* A small stage turns square, and its players are told apart by their letters. */
+  .snd-floor {
+    aspect-ratio: 1;
+  }
+  .fd-page .snd-floor .lab-handle {
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+  }
+  .snd-floor .lab-handle small {
+    display: none;
+  }
+  .fd-page .snd-jacks button {
+    gap: 5px;
+    padding-inline: 3px;
+  }
+}
+@media (pointer: coarse) {
+  :is(.snd-pads, .snd-kit) kbd,
+  .snd-typed {
+    display: none;
+  }
+  .fd-page :is(.snd-sends, .snd-cables) button {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(
+      .snd-pads,
+      .snd-kit,
+      .snd-strings,
+      .snd-courses,
+      .snd-frets,
+      .snd-garden,
+      .snd-mobile,
+      .snd-pond,
+      .snd-pegs
+    )
+    i,
+  .snd-forked g,
+  .snd-deck svg {
+    animation: none;
+  }
+}

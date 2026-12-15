@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { start, insert } from "../lib/fluid/catalog";
 import { elements, extraKinds } from "../lib/fluid/elements";
-import { type Design } from "../lib/fluid/design";
+import { kinds, styles, type Design } from "../lib/fluid/design";
 import { heroLayouts } from "../lib/fluid/directions";
 
 const field = (p: Page) => p.locator(".fluid-composer textarea");
@@ -121,6 +121,10 @@ test("autocomplete keeps blank canvas quiet, handles keyboard and does not send 
   expect(selection).toEqual(["Add a sidebar", 0, "Add a sidebar".length]);
   await send(page, "Add a navbar");
   await box.fill("Add a na");
+  // A nature guide can still be added. Only the existing navbar is excluded.
+  await expect(list).toContainText("Add a nature guide");
+  await expect(list).not.toContainText("navbar");
+  await box.fill("Add a navb");
   await expect(list).toHaveCount(0);
   await box.fill("Use the Bau");
   await expect(page.getByRole("option").first().locator("i>i")).toHaveCount(3);
@@ -457,12 +461,12 @@ test("Explore lets visitors search and preview ideas, components, colors and cov
   await expect(input).toBeFocused();
   await button(page, "Explore ideas and elements").click();
   await button(page, "Elements").click();
-  await expect(modal.locator(".fluid-browser > button")).toHaveCount(108);
+  await expect(modal.locator(".fluid-browser > button")).toHaveCount(kinds.length);
   const group = modal.getByRole("combobox", { name: "Filter elements by group" });
   const piano = button(page, "Piano").locator("[data-preview]");
   await page.setViewportSize({ width: 320, height: 560 });
   await expect.poll(() => modal.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-  await expect(modal.getByRole("searchbox")).toHaveAttribute("placeholder", "Search 108");
+  await expect(modal.getByRole("searchbox")).toHaveAttribute("placeholder", "Search " + kinds.length);
   await expect
     .poll(() =>
       modal
@@ -470,6 +474,8 @@ test("Explore lets visitors search and preview ideas, components, colors and cov
         .evaluate((el) => new Set([...el.children].map((b) => b.getBoundingClientRect().top)).size),
     )
     .toBe(1);
+  await button(page, "Piano").focus();
+  await expect(piano).toHaveCSS("background-image", /fluid\/previews\/elements-/);
   const sheet = await piano.evaluate((el) => getComputedStyle(el).backgroundImage);
   const cell = await piano.evaluate((el) => getComputedStyle(el).backgroundPosition);
   expect(sheet).toContain("/fluid/previews/elements-");
@@ -480,7 +486,7 @@ test("Explore lets visitors search and preview ideas, components, colors and cov
   await modal.getByRole("searchbox").fill("hero");
   await button(page, "Show all").click();
   await expect(group).toHaveValue("");
-  await expect(modal.locator("[data-preview=elements]")).toHaveCount(108);
+  await expect(modal.locator("[data-preview=elements]")).toHaveCount(kinds.length);
   await modal.getByRole("searchbox").fill("hero");
   await modal.getByRole("searchbox").press("Enter");
   await expect(input).toHaveValue("Add a hero section");
@@ -491,7 +497,7 @@ test("Explore lets visitors search and preview ideas, components, colors and cov
   const explore = button(page, "Explore elements and styles");
   await explore.click();
   await button(page, "Themes").click();
-  await expect(modal.locator("[data-preview=themes]")).toHaveCount(65);
+  await expect(modal.locator("[data-preview=themes]")).toHaveCount(styles.length - 1);
   await button(page, "Colors").click();
   await expect(modal.locator(".fluid-theme-stripes")).toHaveCount(48);
   await expect.poll(() => modal.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);

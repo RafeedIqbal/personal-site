@@ -47,7 +47,8 @@ test("blank composer, precise edits and a reachable drawer at all portfolio widt
   await page.goto("/fluid");
   await expect(prompt(page)).toBeVisible();
   await expect(page.locator(".fd-page,header,nav,.portfolio-fonts")).toHaveCount(0);
-  await expect(page.getByRole("button")).toHaveCount(3);
+  await expect(page.getByRole("button")).toHaveCount(4);
+  await expect(button(page, "Try live demo")).toBeVisible();
   await expect(button(page, "Explore ideas and elements")).toBeVisible();
   await a11y(page);
   await submit(page, "Add a navbar");
@@ -179,6 +180,9 @@ test("history reopens the latest design, restores its target and detects a stale
   const other = await context.newPage();
   await other.goto("/fluid");
   await resume(other, "Navigation");
+  // Opening a draft reads its latest revision asynchronously. Both tabs
+  // need to be showing the original before the first one changes it.
+  await expect(part(other, "navbar")).toHaveCSS("height", "76px");
   await submit(page, "Make it navy");
   await submit(other, "Make it red", false);
   await expect(other.locator(".fluid-dock").getByRole("alert")).toContainText("another tab");

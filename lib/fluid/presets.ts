@@ -1,3 +1,5 @@
+import { sample as collectionSample } from "./sets/samples.ts";
+import { isAddition, type Addition } from "./sets/index.ts";
 import { transactionNotice as local, type ExtraKind } from "./elements.ts";
 import type { Part, Item } from "./design.ts";
 import type { ImageId } from "./images.ts";
@@ -8,7 +10,12 @@ const photo = (title: string, image: ImageId, text?: string, meta?: string): Ite
   text,
   meta,
 });
-const row = (title: string, text?: string, meta?: string, tag?: string): Item => ({ title, text, meta, tag });
+const row = (title: string, text?: string, meta?: string, tag?: string): Item => ({
+  title,
+  text,
+  meta,
+  tag,
+});
 const values = (fields: Record<string, string | number>) =>
   Object.entries(fields).map(([title, value]) => row(title, undefined, String(value)));
 const options = (...names: string[]) => names.map((title) => ({ title }));
@@ -54,7 +61,7 @@ const make = (title: string, items: Item[] = [], text?: string, image?: ImageId)
 
 // These defaults make short, standalone commands immediately usable. A generated
 // section can replace any copy or rows without adding executable behavior.
-const presets: Record<ExtraKind, Partial<Part>> = {
+const presets: Record<Exclude<ExtraKind, Addition>, Partial<Part>> = {
   collage: make("Postcards from the edge", scenes),
   filmstrip: make("Contact sheet", scenes),
   compare: make("Two views", [photo("Morning", "cove"), photo("Evening", "shore")]),
@@ -304,6 +311,7 @@ const presets: Record<ExtraKind, Partial<Part>> = {
 };
 
 export function preset(kind: ExtraKind): Partial<Part> {
+  if (isAddition(kind)) return collectionSample(kind);
   const copy = structuredClone(presets[kind]);
   if (kind === "calendar") {
     const month = new Date().toISOString().slice(0, 7);

@@ -454,7 +454,8 @@
 @media (min-width: 880px) {
   .fluid-dock[data-floating="true"]:has(.fluid-inspector) .fluid-status[data-free="true"] {
     position: absolute;
-    right: 6px;
+    left: calc(50% + 274px);
+    min-width: max-content;
     top: 1px;
     margin: 0;
     padding: 5px 8px 5px 12px;

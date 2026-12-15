@@ -176,10 +176,12 @@ type HistoryProps = {
   close: () => void;
   resume: (d: Draft) => void;
   reset: () => void;
+  deleted: () => void;
+  active: boolean;
   current?: string;
   seed: string | null;
 };
-export function History({ close, resume, reset, current, seed, details }: HistoryProps) {
+export function History({ close, resume, reset, current, seed, details, active, deleted }: HistoryProps) {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [links, setLinks] = useState<SharedLink[]>([]);
   const [tab, setTab] = useState<"drafts" | "links">("drafts");
@@ -242,12 +244,12 @@ export function History({ close, resume, reset, current, seed, details }: Histor
       if ("token" in remove) {
         await unpublish(remove);
         setLinks((items) => items.filter((l) => l.id !== remove.id));
-        if (seed === remove.id) reset();
+        if (seed === remove.id) deleted();
       } else {
         await deleteDraft(remove);
         setDrafts(drafts.filter((d) => d.id !== remove.id));
         setChosen(null);
-        if (current === remove.id) reset();
+        if (current === remove.id) deleted();
       }
       setRemove(null);
     } catch (e) {
@@ -287,6 +289,9 @@ export function History({ close, resume, reset, current, seed, details }: Histor
             </>
           ) : (
             <p>This deletes the draft and its prompt history from this browser. Shared links stay active.</p>
+          )}
+          {active && (shared ? seed : current) === remove.id && (
+            <p>This also clears your work in the open app.</p>
           )}
           <div className="fluid-row">
             <button

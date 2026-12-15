@@ -25,6 +25,18 @@ export const faces: Record<Font, string> = {
   pixel: 'VT323, "Space Mono", monospace',
   classic: "Georgia, serif",
   system: "system-ui, sans-serif",
+  syne: '"Syne Variable", sans-serif',
+  news: '"Newsreader Variable", Georgia, serif',
+  tech: '"Chakra Petch", sans-serif',
+  chunk: '"Rowdies", sans-serif',
+  ornate: '"Yeseva One", Georgia, serif',
+  bodoni: '"Bodoni Moda Variable", Georgia, serif',
+  stencil: '"Black Ops One", sans-serif',
+  swash: '"Shrikhand", Georgia, serif',
+  elite: '"Special Elite", monospace',
+  soft: '"Fredoka Variable", sans-serif',
+  sora: '"Sora Variable", sans-serif',
+  alegreya: '"Alegreya Sans", sans-serif',
 };
 type Variables = CSSProperties & Record<`--${string}`, string | number | undefined>;
 export function tokens(theme: Theme, part?: Part): Variables {
@@ -47,7 +59,10 @@ export function tokens(theme: Theme, part?: Part): Variables {
     "--heading": faces[s?.font ?? theme.heading ?? heading],
     "--copy": faces[s?.font ?? theme.body ?? body],
     "--radius": (s?.radius ?? theme.radius ?? radius) + "px",
-    "--gap": (s?.spacing ?? theme.spacing ?? spacing) + "px",
+    "--gap":
+      (s?.spacing ??
+        (theme.spacing ?? spacing) * (s?.density === "compact" ? 0.5 : s?.density === "roomy" ? 1.4 : 1)) +
+      "px",
     "--limit": ((!isButton ? s?.width : undefined) ?? theme.width ?? width) + "px",
     "--rail": (s?.width ?? 244) + "px",
     "--height": s?.height ? s.height + "px" : undefined,

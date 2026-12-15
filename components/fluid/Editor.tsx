@@ -1,12 +1,25 @@
 "use client";
 
 import { flushSync } from "react-dom";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import { ChevronDown, LoaderCircle, PenLine } from "lucide-react";
+import ContinueDesign, { rememberDesign } from "./ContinueDesign";
 import PromptTools from "./PromptTools";
 // Slash takes focus in the same input event, even on a cold visit.
 import Explore from "./Explore";
 import dynamic from "next/dynamic";
+import { TaskActions, type TaskHandlers, applyTaskAction } from "./TaskActions";
+import { taskAction } from "@/lib/fluid/taskActions";
+import { usePromptShortcut, editingText } from "./usePromptShortcut";
+import { useViewQueue, viewChange } from "./useViewQueue";
 import { editSection, type Arrangement } from "@/lib/fluid/sections";
 import { Compare } from "./Compare";
 import { changesBetween, type Change } from "./Changes";
@@ -35,9 +48,12 @@ import {
   warmCommand,
   prepareCanvas,
   revealEdit,
+  revealWorkspace,
   type Step,
 } from "./session";
 import Canvas from "./Canvas";
+import { markTextEdit, SessionActivity, TaskFilters, type TaskOptions } from "./Interactions";
+import { taskScopeHint } from "@/lib/fluid/workspace";
 import Dialog from "./Dialog";
 import { History, Share as ShareDialog } from "./Library";
 import {
@@ -49,26 +65,55 @@ import {
   saveDraft,
   ServiceError,
   type Draft,
+  type DraftAction,
 } from "./history";
 
 const EditCopy = dynamic(() => import("./EditCopy"), { ssr: false });
 
 type Loading = "loading" | "missing" | "offline" | "ready" | "unsupported" | "busy" | "outage";
 
+// A keystroke changes the composer, not the running app. Give the memoized
+// canvas stable callbacks that always invoke the latest committed handlers.
+function useCanvasAction<T extends unknown[]>(handler: (...args: T) => void) {
+  const current = useRef(handler);
+  useLayoutEffect(() => {
+    current.current = handler;
+  }, [handler]);
+  return useCallback((...args: T) => current.current(...args), []);
+}
+
 // Keep the prerendered input visible but do not accept a submission until
 // React owns its value and has attached keyboard and submit handlers.
 const subscribe = () => () => {};
-export default function Editor({ shared = false }: { shared?: boolean }) {
+export default function Editor({ shared = false, demo }: { shared?: boolean; demo?: Step }) {
   const hydrated = useSyncExternalStore(
     subscribe,
     () => true,
     () => false,
   );
-  const [draft, setDraft] = useState<Draft | null>(null);
+  // Opening the presentation link alone never writes to History. Revision
+  // zero identifies the built-in example until its first design edit.
+  const [draft, setDraft] = useState<Draft | null>(
+    demo
+      ? {
+          id: "night-market-v1",
+          revision: 0,
+          updated: 0,
+          design: demo.design,
+          focus: demo.focus,
+          prompts: [demo.description],
+          actions: ["edit"],
+          receipts: [{ route: "direct", calls: [] }],
+        }
+      : null,
+  );
   const [seed, setSeed] = useState<{ id: string; design: Design } | null>(null);
   const [load, setLoad] = useState<Loading>(shared ? "loading" : "ready");
   const [attempt, setAttempt] = useState(0);
+  const [activity, setActivity] = useState(false);
+  const noteActivity = useCallback(() => setActivity(true), []);
   const [instance, setInstance] = useState(0);
+  const [filters, setFilters] = useState<Record<string, number>>({});
   const [savedRevision, setSavedRevision] = useState(0);
   const [modal, setModal] = useState<"history" | "share" | "unsaved" | "explore" | "usage" | "copy" | null>(
     null,
@@ -91,6 +136,8 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
   const [text, setText] = useState("");
   const [suggesting, setSuggesting] = useState(false);
   const [cursor, setCursor] = useState(-1);
+  const [proposal, setProposal] = useState("");
+  const [applying, setApplying] = useState<Design | null>(null);
   const composing = useRef(false);
   const [message, setMessage] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
@@ -99,20 +146,57 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
   const dock = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLElement>(null);
   const reopen = useRef<HTMLButtonElement>(null);
+  function openPrompt() {
+    // Complete the round trip synchronously. A delayed focus could steal
+    // it back if the next keyboard event already returned to the app.
+    flushSync(() => {
+      dismiss();
+      setPicking(false);
+      setCollapsed(false);
+    });
+    field.current?.focus({ preventScroll: true });
+  }
+  const shortcut = usePromptShortcut(root, field, openPrompt);
+  const returnToApp = useCanvasAction(() => {
+    if (document.activeElement === field.current || document.activeElement === document.body) shortcut.back();
+  });
   const controller = useRef<AbortController | null>(null);
-  const pendingReveal = useRef<{ draft: Draft; focusUndo: boolean } | null>(null);
-  const design = draft?.design ?? seed?.design ?? null;
+  const pendingReveal = useRef<{ draft: Draft; focusUndo: boolean; previous: Design | null } | null>(null);
+  const touchPreview = useRef<number | null>(null);
+  const [taskHandlers] = useState<TaskHandlers>(() => new Map());
+  const views = useViewQueue(draft?.design ?? seed?.design ?? null);
+  const design = views.rendered;
   const floating = !!design;
   const busy = phase !== "idle";
   const saved = !draft || savedRevision === draft.revision;
   const target = picked ?? draft?.focus ?? "";
   const selected = design?.parts.find((p) => p.id === picked);
-  const options =
-    suggesting && !busy && !collapsed && !modal && !picking ? suggestions(text, design, target) : [];
+  const canSuggest = suggesting && !busy && !collapsed && !modal && !picking;
+  const options = canSuggest ? suggestions(text, design, target) : [];
   const showing = options.length > 0;
-  const previewDesign = usePreview(options[cursor], design, target);
-  const rendered = previewDesign ?? design;
+  const previewDesign = usePreview(
+    options[cursor],
+    design,
+    target,
+    canSuggest || (proposal === text && !modal && !busy) ? text : "",
+  );
+  // Hold the exact view the visitor approved while its revision saves.
+  // Dismissing autocomplete must not rewind the app for a frame.
+  const visiblePreview = (busy && applying) || previewDesign;
+  const previewing = !!visiblePreview;
+  const rendered = visiblePreview ?? design;
+  // Preview and commit use the same next counter. Dismissing the preview
+  // brings back exactly the previous search and workload selection.
+  const filterTarget =
+    visiblePreview && taskScopeHint(options[cursor]?.text ?? text)
+      ? (visiblePreview.parts.find((p) => p.kind === "workspace" && p.id === target) ??
+        visiblePreview.parts.find((p) => p.kind === "workspace"))
+      : undefined;
+  function clearTaskFilters(id: string) {
+    return { ...filters, [id]: (filters[id] ?? 0) + 1 };
+  }
   function dismiss() {
+    setProposal("");
     setSuggesting(false);
     setCursor(-1);
   }
@@ -132,6 +216,28 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     });
     field.current?.focus({ preventScroll: true });
     field.current?.setSelectionRange(value.length, value.length);
+  }
+  function propose(value: string, fromApp = false) {
+    // A direct tap already supplied a complete command. Keep the device
+    // keyboard closed so the visitor can see the change before applying it.
+    if (fromApp && matchMedia("(pointer: coarse)").matches) {
+      touchPreview.current = window.scrollY;
+      clearNotice();
+      dismiss();
+      setText(value);
+    } else {
+      touchPreview.current = null;
+      writePrompt(value);
+    }
+    setProposal(value);
+  }
+  function cancelPreview() {
+    const previous = proposal && text === proposal ? touchPreview.current : null;
+    if (text === proposal) setText("");
+    touchPreview.current = null;
+    dismiss();
+    if (previous === null) focus();
+    else requestAnimationFrame(() => window.scrollTo({ top: previous, behavior: "instant" }));
   }
   function explore(query = "") {
     setExploreQuery(query);
@@ -168,7 +274,11 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     if (!receipt || message || error) return;
     const expire = () => {
       // Keep a change or receipt reachable while someone is reading it.
-      if (dock.current?.querySelector(".fluid-status:is(:focus-within, :hover)"))
+      if (
+        dock.current?.querySelector(
+          ".fluid-status:is(:focus-within, :hover), .fluid-summary [aria-expanded='true']",
+        )
+      )
         timer = setTimeout(expire, 6500);
       else setReceipt(null);
     };
@@ -220,7 +330,15 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
   useLayoutEffect(() => {
     if (!collapsed && dock.current)
       root.current?.style.setProperty("--dock-height", dock.current.offsetHeight + "px");
-  }, [collapsed, load, floating, text, message, busy, saved, receipt, picking, showing]);
+  }, [collapsed, load, floating, text, message, busy, saved, receipt, picking, showing, previewing]);
+  useLayoutEffect(() => {
+    if (!proposal || !design || !previewDesign || touchPreview.current === null) return;
+    const reveal = () => revealWorkspace(root.current, design, previewDesign);
+    reveal();
+    // Re-check a rotated phone once the prompt has its new height.
+    window.addEventListener("resize", reveal);
+    return () => window.removeEventListener("resize", reveal);
+  }, [design, proposal, previewDesign]);
   // A frame can run before React mounts a new section, especially without a
   // view transition. Schedule the reveal only once this revision is on screen.
   useLayoutEffect(() => {
@@ -228,17 +346,26 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     if (!reveal || reveal.draft !== draft) return;
     pendingReveal.current = null;
     const frame = requestAnimationFrame(() => {
-      revealEdit(root.current, reveal.draft);
+      if (!revealWorkspace(root.current, reveal.previous, reveal.draft.design))
+        revealEdit(root.current, reveal.draft);
+      returnToApp();
       if (reveal.focusUndo && document.activeElement === document.body)
         dock.current?.querySelector<HTMLButtonElement>(".fluid-undo")?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [draft]);
+  }, [draft, returnToApp]);
   useLayoutEffect(() => {
     const el = dock.current;
     if (!el) return;
+    // Updating the page height synchronously inside a resize observer can
+    // invalidate the document map's own measurements in the same frame.
+    let resize = 0;
     const observer = new ResizeObserver(() => {
-      if (!collapsed) root.current?.style.setProperty("--dock-height", el.offsetHeight + "px");
+      cancelAnimationFrame(resize);
+      if (!collapsed)
+        resize = requestAnimationFrame(() => {
+          root.current?.style.setProperty("--dock-height", el.offsetHeight + "px");
+        });
     });
     observer.observe(el);
     const viewport = window.visualViewport;
@@ -267,31 +394,41 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     viewport?.addEventListener("scroll", position);
     position();
     return () => {
+      cancelAnimationFrame(resize);
       observer.disconnect();
       viewport?.removeEventListener("resize", position);
       viewport?.removeEventListener("scroll", position);
     };
   }, [collapsed, load]);
   useEffect(() => {
-    if (saved) return;
+    if (saved && !activity) return;
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault();
       event.returnValue = true;
     }
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [saved]);
+  }, [saved, activity]);
   function leaveSeed() {
-    if (window.location.pathname !== "/fluid") window.history.replaceState(null, "", "/fluid");
+    if (window.location.pathname.startsWith("/fluid/s/") || window.location.pathname === "/fluid/demo")
+      window.history.replaceState(null, "", "/fluid");
     setSeed(null);
     setLoad("ready");
   }
   function change(next: Draft | null, confirmed = false) {
-    if (!saved && !confirmed) {
+    if (next && next.id === draft?.id && next.revision === draft.revision && saved) {
+      closeToPrompt();
+      return;
+    }
+    if ((!saved || activity) && !confirmed) {
       setPending(next);
       setModal("unsaved");
       return;
     }
+    setActivity(false);
+    shortcut.clear();
+    views.clear();
+    if (next) rememberDesign(next.id);
     setPending(null);
     setTimeline(emptyTimeline);
     setPicked(null);
@@ -303,11 +440,13 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     clearNotice();
     dismiss();
     controller.current?.abort();
+    setApplying(null);
     setPhase("idle");
     leaveSeed();
     setDraft(next);
     setSavedRevision(next?.revision ?? 0);
     setInstance((n) => n + 1);
+    setFilters({});
     setCollapsed(false);
     if (!next || !stale || next.id !== draft?.id) setText("");
     setStale(false);
@@ -320,6 +459,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     if (phase !== "generating") return;
     controller.current?.abort();
     controller.current = null;
+    setApplying(null);
     setPhase("idle");
     setError(false);
     setMessage("Stopped. Your prompt is ready to edit.");
@@ -328,6 +468,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
   async function persist(next: Draft) {
     try {
       await saveDraft(next, savedRevision);
+      rememberDesign(next.id);
       setSavedRevision(next.revision);
     } catch (e) {
       if (e instanceof Conflict) throw e;
@@ -374,20 +515,33 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
   async function commit(
     step: Step,
     usage: Receipt | null,
-    action: "edit" | "look" | "undo" | "redo" | "section",
+    action: DraftAction,
     note = "",
     alternatives?: Theme[],
   ) {
-    const next = recordChange(draft, step, usage, action);
+    const merge = views.merge(step.design);
+    step = { ...step, design: merge.design };
+    const coalesce =
+      action === "view" &&
+      draft?.actions?.at(-1) === "view" &&
+      draft.focus === step.focus &&
+      timeline.past.length > 0;
+    const next = recordChange(draft, step, usage, action, coalesce);
     const before = design ? { design, focus: target || "page", description: step.description } : null;
     const past = timeline.past,
       future = timeline.future;
     setPhase("saving");
-    // Section actions reuse the current fonts and widgets. Keep the toolbar
-    // interactive between moves instead of capturing the whole document.
-    const section = action === "section";
-    await Promise.all([persist(next), section ? undefined : prepareCanvas(step.design)]);
-    await showEdit(section ? { ...step.design.theme, motion: false } : step.design.theme, () => {
+    // A control in the running app should remain clickable through a view
+    // change. A full-document transition temporarily blocks hit testing.
+    const instant =
+      action === "section" ||
+      action === "view" ||
+      (action === "edit" && !!previewDesign && !!design && step.focus !== "page");
+    await Promise.all([persist(next), instant ? undefined : prepareCanvas(step.design)]);
+    // Launching a single tool should make it immediately interactive, even
+    // while a full-page crossfade would still be intercepting taps.
+    const launch = !design && step.design.parts.length === 1;
+    await showEdit(instant || launch ? { ...step.design.theme, motion: false } : step.design.theme, () => {
       if (before) {
         if (action === "undo")
           setTimeline({
@@ -399,30 +553,41 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
             past: [...past, { ...before, description: future.at(-1)!.description }],
             future: future.slice(0, -1),
           });
-        else setTimeline({ past: [...past.slice(-19), before], future: [] });
+        else setTimeline({ past: coalesce ? past : [...past.slice(-19), before], future: [] });
       }
       if (!design && alternatives?.length) {
         const valid = alternatives.slice(0, 2).filter((theme) => readDesign({ ...step.design, theme }));
         setLooks([step.design.theme, ...valid]);
       }
+      merge.finish();
       setChanges(design ? changesBetween(design, step.design, step.focus) : []);
-      pendingReveal.current = {
-        draft: next,
-        focusUndo: section && !!before && before.design.parts.length > step.design.parts.length,
-      };
+      pendingReveal.current =
+        action === "view"
+          ? null
+          : {
+              draft: next,
+              previous: action === "edit" ? design : null,
+              focusUndo:
+                action === "section" && !!before && before.design.parts.length > step.design.parts.length,
+            };
+      if (action === "edit" && taskScopeHint(step.description)) setFilters(clearTaskFilters(step.focus));
       setDraft(next);
-      if (seed) leaveSeed();
+      if (seed || draft?.revision === 0) leaveSeed();
       setStale(false);
       setPicked(action === "section" ? step.focus : null);
       setPicking(false);
-      setReceipt(usage);
+      // Launching the bundled example does not need a second floating bar.
+      // Its zero-cost receipt remains available in the design history.
+      const demo =
+        launch && step.design.parts[0].kind === "workspace" && step.description === "Try the live demo";
+      setReceipt(demo && usage?.route === "direct" && !usage.calls.length ? null : usage);
       setMessage(note || (seed ? "You’re now editing your own copy." : ""));
       // Preserve a partly typed prompt when undoing or trying out a look.
       if (action === "edit") setText("");
       setPhase("idle");
     });
   }
-  async function local(step: Step, action: "look" | "undo" | "redo" | "section") {
+  async function local(step: Step, action: Exclude<DraftAction, "edit">) {
     if ((!draft && !(seed && action === "section")) || busy || controller.current) return;
     dismiss();
     clearNotice();
@@ -434,6 +599,44 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
       setPhase("idle");
     }
   }
+  function showMode(id: string, mode: string, option?: TaskOptions, keepSelection = false) {
+    if (!design || picking || previewing || modal) return;
+    if (showing) dismiss();
+    try {
+      const step = viewChange(design, id, mode, option);
+      if (busy || controller.current) {
+        if (!keepSelection && design.parts.some((p) => p.id === id && p.kind === "workspace"))
+          views.queue(id, mode, option);
+        return;
+      }
+      if (seed && !keepSelection) {
+        setSeed({ ...seed, design: step.design });
+        return;
+      }
+      void local(step, keepSelection ? "section" : "view");
+    } catch (e) {
+      report(e);
+    }
+  }
+  // A click during the final IndexedDB write may miss the merge above.
+  // Commit it on the next idle frame. After a failed generation leave
+  // the error readable and retain the view for a retry or another edit.
+  const finishViews = useCanvasAction(() => {
+    if (busy || controller.current || !design || !views.pending.length || error || stale) return;
+    const last = views.pending.at(-1)!;
+    views.clear();
+    if (seed) {
+      setSeed({ ...seed, design });
+      return;
+    }
+    if (design !== draft?.design)
+      void local({ design, focus: last.id, description: "Changed workspace view" }, "view");
+  });
+  useEffect(() => {
+    if (busy || !views.pending.length || error || stale) return;
+    const frame = requestAnimationFrame(finishViews);
+    return () => cancelAnimationFrame(frame);
+  }, [busy, error, stale, views.pending, finishViews]);
   function arrange(action: Arrangement) {
     if (!design || !selected) return;
     try {
@@ -484,7 +687,32 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     event?.preventDefault();
     const prompt = (selected ?? text).trim();
     if (busy || !prompt || controller.current) return;
+    if (/^(?:undo|redo|go back|undo (?:that|last (?:edit|change)))[.!]?$/i.test(prompt)) {
+      const redo = /^redo/i.test(prompt);
+      dismiss();
+      setText("");
+      if ((redo ? timeline.future : timeline.past).length) travel(redo);
+      else {
+        clearNotice();
+        setMessage(redo ? "Nothing to redo yet." : "Nothing to undo yet.");
+      }
+      return;
+    }
+    const task = design?.parts.some((p) => p.kind === "workspace") && taskAction(prompt);
+    if (design && task) {
+      dismiss();
+      clearNotice();
+      try {
+        applyTaskAction(taskHandlers, design, target, task);
+        setText("");
+      } catch (e) {
+        setMessage(e instanceof FluidError ? e.message : "That task could not be changed.");
+        setError(true);
+      }
+      return;
+    }
     if (selected) setText(selected);
+    setApplying(design && prompt === (options[cursor]?.text ?? text).trim() ? previewDesign : null);
     dismiss();
     setPicking(false);
     const abort = new AbortController();
@@ -552,12 +780,18 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     } finally {
       clearTimeout(timeout);
       if (controller.current === abort) {
+        setApplying(null);
         controller.current = null;
         setPhase("idle");
       }
     }
   }
 
+  const resumeBlank = useCanvasAction((next: Draft) => {
+    if (!busy && !draft && !seed && !text && !modal) change(next);
+  });
+  const displayMode = useCanvasAction(showMode);
+  const previewChange = useCanvasAction((value: string) => propose(value, true));
   if (load !== "ready")
     return (
       <main className="fluid-unavailable">
@@ -606,21 +840,24 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
       </main>
     );
   const minimize = () => {
-    dismiss();
-    setPicking(false);
-    setCollapsed(true);
-    requestAnimationFrame(() => reopen.current?.focus({ preventScroll: true }));
+    flushSync(() => {
+      dismiss();
+      setPicking(false);
+      setCollapsed(true);
+    });
+    reopen.current?.focus({ preventScroll: true });
   };
   return (
     <main
       className="fluid-editor"
       data-blank={!design}
-      data-previewing={!!previewDesign}
+      data-previewing={previewing}
       data-device={device}
       data-picking={picking}
       ref={root}
       aria-label="Fluid website builder"
       onKeyDown={(e) => {
+        if (!modal && !busy && !previewing && shortcut.handle(e)) return;
         if (e.key === "Escape" && picking) {
           e.preventDefault();
           setPicking(false);
@@ -635,7 +872,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
           (e.metaKey || e.ctrlKey) &&
           e.key.toLowerCase() === "z" &&
           (e.target === field.current ||
-            !(e.target as Element).closest(".fd-page,input,textarea,select,[contenteditable=true]"))
+            (!editingText(e.target as Element) && !(e.target as Element).closest("dialog")))
         ) {
           e.preventDefault();
           travel(e.shiftKey);
@@ -644,8 +881,14 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
     >
       {rendered && (
         <div
-          inert={!!previewDesign}
+          // The demo includes the board in its initial HTML. Do not allow
+          // input or a native form submission until React can handle it.
+          inert={!hydrated || previewing}
           className="fluid-stage"
+          // Mark the session during bubbling. A state change in capture can
+          // rerender a controlled field before it has read the first keystroke.
+          onInput={noteActivity}
+          onFocusCapture={(event) => shortcut.track(event.target)}
           onPointerDownCapture={(e) => {
             if (picking && e.pointerType === "mouse") e.preventDefault();
           }}
@@ -668,18 +911,26 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
             if (id) pick(id);
           }}
         >
-          <Canvas
-            key={instance}
-            design={rendered}
-            selected={collapsed || showing || picking ? undefined : selected?.id}
-          />
+          <SessionActivity.Provider value={noteActivity}>
+            <TaskActions.Provider value={taskHandlers}>
+              <TaskFilters.Provider value={filterTarget ? clearTaskFilters(filterTarget.id) : filters}>
+                <Canvas
+                  key={instance}
+                  design={rendered}
+                  showMode={displayMode}
+                  suggest={collapsed || text || busy ? undefined : previewChange}
+                  selected={collapsed || showing || picking ? undefined : selected?.id}
+                />
+              </TaskFilters.Provider>
+            </TaskActions.Provider>
+          </SessionActivity.Provider>
         </div>
       )}
       {comparing && timeline.past.length > 0 && <Compare design={timeline.past.at(-1)!.design} />}
       <div ref={dock} className="fluid-dock" data-floating={!!design} data-collapsed={collapsed}>
         <Notice
           phase={phase}
-          hidden={collapsed || showing || picking}
+          hidden={collapsed || showing || picking || !!previewDesign}
           floating={floating}
           error={error}
           message={message}
@@ -697,10 +948,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
         {collapsed ? (
           <button
             className="fluid-edit"
-            onClick={() => {
-              setCollapsed(false);
-              focus();
-            }}
+            onClick={openPrompt}
             aria-label={(seed ? "Remix" : "Edit") + (error || !saved ? " · Update available" : "")}
             ref={reopen}
           >
@@ -713,16 +961,46 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
             {showing && (
               <Completions items={options} current={cursor} accept={complete} previewing={!!previewDesign} />
             )}
-            {design && selected && !showing && !picking && (
+            {previewDesign && !showing && (
+              <div
+                className="fluid-completions fluid-live-preview"
+                onMouseDown={(event) => event.preventDefault()}
+                onBlur={(event) => {
+                  if (
+                    event.relatedTarget !== field.current &&
+                    !event.currentTarget.contains(event.relatedTarget)
+                  )
+                    dismiss();
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.preventDefault();
+                    cancelPreview();
+                  }
+                }}
+              >
+                <span role="status" id="fluid-hint">
+                  Preview<span className="fluid-key-hint"> · Enter to apply</span>
+                </span>
+                <button type="button" onClick={cancelPreview} aria-label="Cancel preview">
+                  Cancel
+                </button>
+                <button type="button" onClick={() => void submit()} aria-label="Apply preview">
+                  Apply
+                </button>
+              </div>
+            )}
+            {design && selected && !previewDesign && !showing && !picking && (
               <SectionTools
                 busy={busy}
                 design={design}
                 part={selected}
+                chooseMode={(mode) => showMode(selected.id, mode, undefined, true)}
                 change={arrange}
                 editText={() => openCopy(selected.id)}
               />
             )}
-            {design && !showing && (
+            {design && !showing && !previewDesign && (
               <Inspector
                 design={design}
                 target={target}
@@ -759,21 +1037,25 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
                 rows={1}
                 maxLength={MAX_PROMPT}
                 aria-label="Describe your website or edit"
+                aria-keyshortcuts="Control+k Meta+k /"
+                title="Ctrl or ⌘ K to switch between your app and the prompt. Type / for ideas."
                 placeholder={
                   design
                     ? seed
                       ? "Edit your own copy…"
                       : "What would you like to change?"
-                    : "Describe a website or type / for ideas"
+                    : "Describe a site or app. Change it as you use it."
                 }
                 value={text}
                 readOnly={!hydrated || busy}
                 aria-autocomplete="list"
                 aria-controls={showing ? "fluid-options" : undefined}
                 aria-activedescendant={showing && cursor >= 0 ? "fluid-option-" + cursor : undefined}
-                aria-describedby={showing ? "fluid-hint" : undefined}
+                aria-describedby={showing || previewDesign ? "fluid-hint" : undefined}
                 autoComplete="off"
-                onBlur={dismiss}
+                onBlur={(event) => {
+                  if (!event.relatedTarget?.closest(".fluid-live-preview")) dismiss();
+                }}
                 onCompositionStart={() => {
                   composing.current = true;
                   dismiss();
@@ -806,6 +1088,11 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
                     return;
                   }
                   if (picking && e.key === "Escape") return;
+                  if (previewDesign && e.key === "Escape") {
+                    e.preventDefault();
+                    cancelPreview();
+                    return;
+                  }
                   if (showing && ["Home", "ArrowLeft", "ArrowRight", "End"].includes(e.key)) dismiss();
                   if (showing && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) {
                     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -847,16 +1134,25 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
                   }
                   if (e.key === "Escape") {
                     if (busy) cancel();
-                    else if (design) minimize();
+                    else if (design && !shortcut.back()) minimize();
                   }
                 }}
               />
+              {!design && (
+                <ContinueDesign
+                  key={instance}
+                  hidden={!!text || busy || !!modal}
+                  fallback={() => setModal("history")}
+                  resume={resumeBlank}
+                />
+              )}
               <PromptTools
                 floating={floating}
                 hydrated={hydrated}
                 saved={saved}
                 phase={phase}
                 canSubmit={!!text.trim()}
+                demo={() => void submit(undefined, "Try the live demo")}
                 reset={() => change(null)}
                 explore={() => explore()}
                 history={() => setModal("history")}
@@ -874,6 +1170,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
           target={copyTarget}
           close={() => setModal(null)}
           apply={(result) => {
+            markTextEdit(result.design, selected.id);
             setModal(null);
             void local({ ...result, description: "Edited text in “" + selected.title + "”" }, "section");
           }}
@@ -887,7 +1184,7 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
           close={closeToPrompt}
           choose={(value) => {
             flushSync(() => setModal(null));
-            writePrompt(value);
+            propose(value);
           }}
         />
       )}
@@ -895,6 +1192,8 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
         <History
           close={() => setModal(null)}
           resume={change}
+          deleted={() => change(null, true)}
+          active={activity}
           reset={() => change(null)}
           current={draft?.id}
           details={modal === "usage" ? draft : null}
@@ -902,16 +1201,28 @@ export default function Editor({ shared = false }: { shared?: boolean }) {
         />
       )}
       {modal === "unsaved" && (
-        <Dialog name="Discard unsaved changes?" className="fluid-modal" onClose={closeToPrompt}>
-          <h2>Discard unsaved changes?</h2>
-          <p>
-            Fluid couldn’t save this version on your device. Leaving it will discard your unsaved changes and
-            prompts.
-          </p>
+        <Dialog
+          name={saved ? "Leave this session?" : "Discard unsaved changes?"}
+          className="fluid-modal"
+          onClose={closeToPrompt}
+        >
+          <h2>{saved ? "Leave this session?" : "Discard unsaved changes?"}</h2>
+          {!saved && (
+            <p>
+              Fluid couldn’t save this version on your device. Leaving it will discard your unsaved changes
+              and prompts.
+            </p>
+          )}
+          {activity && (
+            <p>
+              Leaving clears the work you entered in this app.{" "}
+              {saved && !!draft?.revision && "Your saved design and prompts will still be in History."}
+            </p>
+          )}
           <div className="fluid-row">
             <button onClick={closeToPrompt}>Keep editing</button>
             <button className="fluid-action fluid-danger" onClick={() => change(pending, true)}>
-              Discard changes
+              {saved ? "Leave session" : "Discard changes"}
             </button>
           </div>
         </Dialog>

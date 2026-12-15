@@ -14,7 +14,7 @@ const eslintConfig = defineConfig([
     "node_modules/**",
     "**/node_modules/**",
     "out/**",
-    "output/fluid/**",
+    "output/**",
     "**/out/**",
     "build/**",
     "**/build/**",

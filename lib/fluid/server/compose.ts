@@ -1,4 +1,7 @@
-import { z } from "zod";
+import { z } from "../schema.ts";
+import { linkRows, tracksRows } from "../rowKeys.ts";
+import { fieldPatch } from "../taskFields.ts";
+import { taskScopeHint } from "../workspace.ts";
 import { catalog, insert, libraryStyles, start, target } from "../catalog.ts";
 import {
   FluidError,
@@ -12,6 +15,7 @@ import {
   type Kind,
   type Part,
   type Theme,
+  type Style,
 } from "../design.ts";
 import { assetFor, detectStyle, hex, mentions } from "../edits.ts";
 import { parsePrice } from "../price.ts";
@@ -27,7 +31,9 @@ import {
   themeCandidates,
 } from "./brief.ts";
 import { elements, isExtra, metadata, type FieldType } from "../elements.ts";
-import { direction } from "../directions.ts";
+import { hasEdition, preferredCover, heroLayouts } from "../directions.ts";
+import { modeLabel } from "../modes.ts";
+import { isAddition } from "../sets/index.ts";
 export { shortlist } from "./brief.ts";
 
 const opNames = ["add", "edit", "remove", "move"] as const;
@@ -272,10 +278,42 @@ function pictureOptions(prompt: string, design: Design | null) {
     .join(", ");
 }
 
-function describe(k: Kind) {
-  const layouts = variants[k as keyof typeof variants];
+// A short cover menu keeps small edits cheap. An exact name, current layout
+// or proposed theme's own layout gets priority over general suggestions.
+const layoutNames = heroLayouts.map((id) => ({ id, label: modeLabel(id, "hero").toLowerCase() }));
+export function coverOptions(prompt: string, styles: Style[], design: Design | null) {
+  const text = " " + prompt.toLowerCase().replace(/[^a-z]+/g, " ") + " ";
+  const choices = new Set<string>();
+  for (const { id, label } of layoutNames) {
+    if (text.includes(" " + id + " ") || text.includes(" " + label + " ")) choices.add(id);
+  }
+  const current = design?.parts.find((part) => part.kind === "hero")?.settings.variant;
+  if (current) choices.add(current);
+  for (const style of styles) {
+    const id = preferredCover(style, !design || hasEdition(design));
+    if (id) choices.add(id);
+  }
+  for (const id of [
+    "cover",
+    "center",
+    "split",
+    "stack",
+    "poster",
+    "panorama",
+    "monument",
+    "frame",
+    "arch",
+    "reverse",
+  ]) {
+    if (choices.size < 13) choices.add(id);
+  }
+  return [...choices];
+}
+function describe(k: Kind, prompt: string, styles: Style[], design: Design | null) {
+  const layouts = k === "hero" ? coverOptions(prompt, styles, design) : variants[k];
   const rows = isExtra(k) ? (elements[k].rows ? " +rows" : " no rows") : "";
-  return k + rows + " · " + catalog[k] + (layouts ? " Variants " + layouts.join("/") : "");
+  const description = catalog[k].split(" Variant:")[0];
+  return k + rows + " · " + description + " Variants " + layouts.join("/");
 }
 
 export function prepare(prompt: string, design: Design | null, focus: string, variation = "") {
@@ -313,8 +351,8 @@ export function prepare(prompt: string, design: Design | null, focus: string, va
   const styles = exact ? [exact] : themeCandidates(prompt, design, variation);
   const menu = styles
     .map((key) => {
-      const look = direction(key);
-      return key + " — " + libraryStyles[key] + (look ? " (" + look.hero + " cover)" : "");
+      const layout = preferredCover(key, !design || hasEdition(design));
+      return key + " — " + libraryStyles[key] + (layout ? " (" + layout + " cover)" : "");
     })
     .join("\n");
   const composition =
@@ -322,29 +360,31 @@ export function prepare(prompt: string, design: Design | null, focus: string, va
     /reimagine|style|theme|mood|redesign|vibe|look|transform|turn.+into|appearance|make .+ (?:site|page)|convert/i.test(
       prompt,
     );
-  const imagesAllowed = choices.some((k) =>
-    [
-      "gallery",
-      "cards",
-      "hero",
-      "image",
-      "article",
-      "playlist",
-      "products",
-      "postcard",
-      "features",
-      "team",
-      "hotspots",
-      "lookbook",
-      "bento",
-      "menu",
-      "filmstrip",
-      "polaroids",
-      "compare",
-      "collage",
-      "stories",
-      "showreel",
-    ].includes(k),
+  const imagesAllowed = choices.some(
+    (k) =>
+      (isAddition(k) && /image|photo|picture/i.test(catalog[k])) ||
+      [
+        "gallery",
+        "cards",
+        "hero",
+        "image",
+        "article",
+        "playlist",
+        "products",
+        "postcard",
+        "features",
+        "team",
+        "hotspots",
+        "lookbook",
+        "bento",
+        "menu",
+        "filmstrip",
+        "polaroids",
+        "compare",
+        "collage",
+        "stories",
+        "showreel",
+      ].includes(k),
   );
   // Keep the policy, vocabulary and patch format before all request-specific
   // details so successive designs can reuse a provider prefix cache.
@@ -352,11 +392,11 @@ export function prepare(prompt: string, design: Design | null, focus: string, va
 Patch rules
 - edit target page for name, style or theme options. Optional page keys: headingfont, bodyfont, pattern, background, ink, accent, spacing (0–144), radius (0–64), size (12–32), width (320–2200), motion, align (auto/alternate/center/left/right), mobilealign (center/left/right). Use auto for adaptive composition unless a more specific alignment is requested.
 - add target listed component type. navbar/sidebar/hero/footer once each. edit or remove target existing ID. move target ID with set ["before=otherId"] or ["after=otherId"]. Navigation links to all sections via label or title automatically.
-- set is an array of "key=value" strings. Omit unchanged keys. To clear an optional field use an empty value like "image=". Part keys: title (max 90 chars), label (short menu name), text, image, variant (only if listed), background/ink/accent (#rrggbb), font, size (12–120), height (44–960), width (120–1800), spacing (0–120), radius (0–60), columns (1–6), mobile (1–2), align or mobilealign (left/center/right), side (sidebar left/right), sticky (navigation), filter/search (gallery, products or cards only), motion, crop (wide/portrait/square/original on hero/article/image/gallery/cards/products), icon (star/disc/flower/waves/bolt/heart/camera/compass/none), date (countdown only). Integer pixels, true/false flags. Font keys: ${fonts.join(",")}. Patterns: ${patterns.join(",")}.
+- set is an array of "key=value" strings. Omit unchanged keys. To clear an optional field use an empty value like "image=". Part keys: title (max 90 chars), label (short menu name), text, image, variant (only if listed), density (compact/comfortable/roomy), scope (workspace only: all/open/mine/mine-open for my unfinished tasks), breakdown (workspace chart only: owner/day/status), grouping (workspace board: owner/status), measure (workspace editable field and chart totals: hours/points/cost), background/ink/accent (#rrggbb), font, size (12–120), height (44–960), width (120–1800), spacing (0–120), radius (0–60), columns (1–6), mobile (1–2), align or mobilealign (left/center/right), side (sidebar left/right), sticky (navigation), filter/search (gallery, products or cards only), motion, crop (wide/portrait/square/original on hero/article/image/gallery/cards/products), icon (star/disc/flower/waves/bolt/heart/camera/compass/none), date (countdown only). Integer pixels, true/false flags. Font keys: ${fonts.join(",")}. Patterns: ${patterns.join(",")}.
 - rows=[] preserves existing items. Supply 3–4 original rows for new +rows components, cards/gallery/faq/poll/tabs/stats/schedule/table/timeline/pricing/playlist/dashboard, unless specified otherwise. Each row needs title. Use "" for unused fields, tag (max 45 chars) for groups, meta (max 65 chars) for numbers or times. Ingredients and instructions belong in text. Galleries need pictures and different tags. Article uses set title and text with paragraphs, rows=[]. No navigation or form rows.
 - Specific short titles and concrete, original copy. No filler, design jargon, text describing the prompt or generic marketing. Most rows under 15 words. Don't repeat content.
 - Automatically substitute the closest working option for an unsupported feature and explain only the substitution in note. Otherwise note="". Use sections for pages. Only local demos for transactions and forms. If impossible, return ops=[] and a reason.
-${design ? "Change ONLY what was requested. Keep existing IDs, copy, style, sections and interactions otherwise. Resolve pronouns using focus. For a transformation add the new subject's actual content." : 'Start with edit target "page", set=["name=Your short original name","style=chosenKey"], rows=[]. For a site compose 3–6 purposeful sections. A single-component request gets just that component. Start with the signature interaction, a masthead or a striking cover. A hero and navbar are optional.'}
+${design ? "Change ONLY what was requested. For a different view of the same data edit variant, density, scope, measure, grouping or breakdown in place, rows=[]. Keep existing IDs, copy, style, sections and interactions otherwise. Resolve pronouns using focus. For a transformation add the new subject's actual content." : 'Start with edit target "page", set=["name=Your short original name","style=chosenKey"], rows=[]. For a site compose 3–6 purposeful sections. A single-component request gets just that component. Start with the signature interaction, a masthead or a striking cover. A hero and navbar are optional.'}
 ${
   composition
     ? `Choose a listed style, starting with ${styles[0]}. ${exact ? "Set style=" + exact + " on the page. This art direction has already been selected." : ""} Give this brief a bespoke palette: include background, high-contrast ink and accent, each #rrggbb. Respect requested colors. ${color ? "For this version build from " + color.colors.join(", ") + " in that order. Adapt for legibility and subject." : ""} Let the chosen style supply fonts and cover layout unless the brief asks otherwise. Balance sections with auto alignment. Use different imagery and structure for each subject.
@@ -366,7 +406,9 @@ ${menu}`
 ${artDirection(prompt, design)}
 ${design ? "" : openingIdea(prompt, variation)}
 Components
-${choices.map(describe).join("\n")}
+${design?.parts.some((p) => tracksRows(p.kind)) ? "- If you rewrite or reorder rows in an existing workspace, tasks or products section, add a set entry like sources=2,1,0. One source position per returned row. Use 1-based positions before this edit, 0 for a new item. Never repeat a nonzero source. Preserve all rows unless asked to remove one." : " "}
+${choices.includes("workspace") || design?.parts.some((p) => p.kind === "workspace") ? "- A workspace has a focus view for one task at a time. Prefer its built-in measure hours/points/cost. To add a custom column, set field=choice|Priority|High|Medium|Low or field=checkbox|Approved. Other field types are text, number, date and time. One new field per op. Never put values in field names or request sensitive data. Use sort=due date or sort=Priority, removefield=Priority, and use existing choice or checkbox keys for grouping or breakdown." : ""}
+${choices.map((k) => describe(k, prompt, styles, design)).join("\n")}
 ${imagesAllowed ? "- Only these local image IDs: " + pictureOptions(prompt, design) + ". Match the subject, use distinct artwork, prefer abstractions or typography if needed." : ""}`;
   return { instructions, input: JSON.stringify({ request: prompt, current }), choices };
 }
@@ -379,6 +421,11 @@ const allowed = new Set([
   ...booleans,
   ...colors,
   "variant",
+  "density",
+  "scope",
+  "breakdown",
+  "measure",
+  "grouping",
   "side",
   "align",
   "mobilealign",
@@ -496,19 +543,22 @@ function applyPart(
   if (part.kind === "gallery" && fields.get("variant") === "masonry" && !fields.has("crop"))
     delete part.settings.crop;
   const layout = fields.get("variant");
+  // Preserve earlier planner semantics. A default or borrowed presentation
+  // keeps the widget's working view. Unrecognized strings still fail validation.
+  const supported: readonly string[] = variants[part.kind];
   if (
     layout === "default" ||
     (isExtra(part.kind) &&
-      (layout === part.kind || (layout === "plain" && !Object.hasOwn(variants, part.kind))))
+      layout &&
+      !supported.includes(layout) &&
+      (layout === part.kind || layout === "plain"))
   )
     fields.delete("variant");
-  // A known presentation on a widget with one fixed renderer can fall
-  // back to that renderer. Unknown strings still fail the closed schema.
   if (
     layout &&
     fields.has("variant") &&
     isExtra(part.kind) &&
-    !Object.hasOwn(variants, part.kind) &&
+    !supported.includes(layout) &&
     layouts.has(layout)
   ) {
     fields.delete("variant");
@@ -517,6 +567,7 @@ function applyPart(
   if (part.kind === "button" && fields.has("variant") && fields.get("variant") !== "jump")
     delete part.settings.destination;
   for (const [key, raw] of fields) {
+    if (part.kind === "workspace" && fieldPatch(part.settings, key, raw)) continue;
     if (key === "title") part.title = short(raw, 90);
     else if (key === "label") part.label = short(raw, 45) || undefined;
     else if (key === "text") part.text = short(raw, 2400) || undefined;
@@ -616,7 +667,12 @@ function applyPart(
   }
 }
 
-export function applyOperations(prior: Design | null, raw: unknown, choices: Kind[] = [...kinds]): Edit {
+export function applyOperations(
+  prior: Design | null,
+  raw: unknown,
+  choices: Kind[] = [...kinds],
+  prompt = "",
+): Edit {
   const checked = patchSchema.safeParse(raw);
   if (!checked.success) invalid();
   const design = prior ? structuredClone(prior) : start();
@@ -674,7 +730,21 @@ export function applyOperations(prior: Design | null, raw: unknown, choices: Kin
     if (!part) invalid();
     focus = part.id;
     if (op === "edit") {
+      const sources = fields.get("sources");
+      if (sources !== undefined && (!tracksRows(part.kind) || !rows.length)) invalid();
+      fields.delete("sources");
+      const priorRows = part.items;
+      // A calendar or focus view still needs the assignment/status filter
+      // in the request. This is metadata on the existing task set only.
+      if (part.kind === "workspace" && !rows.length && fields.has("variant") && !fields.has("scope")) {
+        const scope = taskScopeHint(prompt);
+        if (scope) fields.set("scope", scope);
+      }
       applyPart(part, fields, rows, notes);
+      if (rows.length && tracksRows(part.kind)) {
+        const rename = /\b(?:rename|retitle|reword|change (?:the )?(?:name|title|wording))\b/i.test(prompt);
+        if (!linkRows(priorRows, part.items, sources, rename)) invalid();
+      }
       continue;
     }
     if (rows.length || (op === "remove" && fields.size)) invalid();

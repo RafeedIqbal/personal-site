@@ -1,7 +1,8 @@
 import { flushSync } from "react-dom";
 import { kinds, styles, type Design, type Edit, type Theme } from "@/lib/fluid/design";
-import { styleNames } from "@/lib/fluid/directions";
-import { addCommand } from "@/lib/fluid/suggestions";
+import { displayTheme, styleNames } from "@/lib/fluid/directions";
+import { trials } from "@/lib/fluid/trials";
+import { trialCommand, addCommand } from "@/lib/fluid/suggestions";
 import { palette } from "@/lib/fluid/colors";
 import { dollars, totals, type Receipt, type MeasuredCall } from "@/lib/fluid/usage";
 import { draftActions, type Draft, type DraftAction } from "./history";
@@ -17,16 +18,26 @@ export function recordChange(
   step: Step,
   usage: Receipt | null,
   action: DraftAction = "edit",
+  coalesce = false,
 ): Draft {
+  // Tab and filter browsing can produce many revisions of one view.
+  // Never coalesce a written request, a paid receipt, or a different section.
+  const replace =
+    coalesce &&
+    action === "view" &&
+    draft?.actions?.at(-1) === "view" &&
+    !draft.receipts?.at(-1)?.calls.length;
+  const prior = <T>(list: T[]) => (replace ? list.slice(0, -1) : list);
   return {
-    id: draft?.id ?? crypto.randomUUID(),
+    // Two tabs can start from the same built-in example.
+    id: draft?.revision ? draft.id : crypto.randomUUID(),
     revision: (draft?.revision ?? 0) + 1,
     updated: Date.now(),
     design: step.design,
     focus: step.focus,
-    prompts: [...(draft?.prompts ?? []), step.description],
-    actions: [...(draft ? draftActions(draft) : []), action],
-    receipts: [...(draft?.receipts ?? draft?.prompts.map(() => null) ?? []), usage],
+    prompts: [...prior(draft?.prompts ?? []), step.description],
+    actions: [...prior(draft ? draftActions(draft) : []), action],
+    receipts: [...prior(draft?.receipts ?? draft?.prompts.map(() => null) ?? []), usage],
   };
 }
 export function combineReceipt(usage: Receipt | undefined, orphaned: MeasuredCall[]): Receipt | null {
@@ -65,7 +76,9 @@ export function warmCommand(prompt: string) {
   const value = prompt.trim().toLowerCase();
   const style = styles.find((key) => value === "use the " + styleNames[key].toLowerCase() + " theme");
   if (style) void warmTheme({ style });
-  const kind = kinds.find((key) => value === addCommand(key).toLowerCase());
+  const kind =
+    trials.find(([kind]) => value === trialCommand(kind).toLowerCase())?.[0] ??
+    kinds.find((key) => value === addCommand(key).toLowerCase());
   if (kind) void warmWidgets([{ kind }]);
 }
 export async function prepareCanvas(design: Design) {
@@ -74,7 +87,7 @@ export async function prepareCanvas(design: Design) {
   const overrides = new Set(design.parts.flatMap((part) => (part.settings.font ? [part.settings.font] : [])));
   const fonts = [...overrides].map((font) => document.fonts.load("700 48px " + faces[font]));
   await Promise.race([
-    Promise.allSettled([warmTheme(design.theme), warmWidgets(design.parts), ...fonts]),
+    Promise.allSettled([warmTheme(displayTheme(design)), warmWidgets(design.parts), ...fonts]),
     new Promise((resolve) => setTimeout(resolve, 280)),
   ]);
 }
@@ -91,6 +104,45 @@ export async function showEdit(theme: Theme, update: () => void) {
   // browser skips the snapshots (e.g. when switching tabs).
   void change.ready.catch(() => {});
   await change.updateCallbackDone;
+}
+// A workspace can be several screens tall. Reveal the changed controls
+// above the floating prompt instead of jumping to the top of the page.
+export function revealWorkspace(root: HTMLElement | null, before: Design | null, after: Design) {
+  if (!root || !before) return false;
+  for (const next of after.parts) {
+    if (next.kind !== "workspace") continue;
+    const prev = before.parts.find((p) => p.id === next.id && p.kind === next.kind);
+    if (!prev) continue;
+    const a = prev.settings,
+      b = next.settings;
+    const selector =
+      b.breakdown && a.breakdown !== b.breakdown
+        ? ".fw-summary"
+        : b.measure && a.measure !== b.measure
+          ? ".fw-quantity"
+          : b.fields?.length && a.fields?.length !== b.fields.length
+            ? ".fw-inputs"
+            : a.order?.by !== b.order?.by || a.order?.desc !== b.order?.desc
+              ? ".fw-controls"
+              : a.variant !== b.variant || a.grouping !== b.grouping || a.scope !== b.scope
+                ? ".fw-task, .fw-empty"
+                : "";
+    if (!selector) continue;
+    const section = root.querySelector('[data-id="' + next.id + '"]');
+    const element = section?.querySelector(selector) ?? section?.querySelector(".fw-bar");
+    if (!element) continue;
+    const box = element.getBoundingClientRect();
+    const toolbar = root.querySelector(".fluid-live-preview") ?? root.querySelector(".fluid-dock");
+    const pinned = root.querySelector(".fd-navbar[data-sticky=true]");
+    const top =
+      (pinned && getComputedStyle(pinned).position === "sticky" ? pinned.getBoundingClientRect().bottom : 0) +
+      12;
+    const bottom = (toolbar?.getBoundingClientRect().top ?? innerHeight) - 14;
+    const delta = box.top < top ? box.top - top : Math.min(box.top - top, Math.max(0, box.bottom - bottom));
+    if (bottom > top && delta) window.scrollBy({ top: delta, behavior: "instant" });
+    return true;
+  }
+  return false;
 }
 export function revealEdit(root: HTMLElement | null, edit: Edit) {
   if (!root || edit.focus === "page") return;

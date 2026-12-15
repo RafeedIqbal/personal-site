@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Cloud, CloudRain, Sun, Wind, Star, Heart, Flame, PartyPopper, ThumbsUp } from "lucide-react";
+import { rowKeys } from "@/lib/fluid/rowKeys";
 import { Choices } from "../Collections";
 import { type Props, Stepper, Switcher, usePick, useSet, limit, numeric, Bar } from "./common";
 
@@ -63,7 +64,12 @@ function Quiz({ part: { items } }: Props) {
     </div>
   );
 }
-function Survey({ part: { items } }: Props) {
+function Survey({
+  part: {
+    items,
+    settings: { variant },
+  },
+}: Props) {
   const [n, next] = useState(0),
     [values, save] = useState<Record<number, string>>({});
   return (
@@ -81,6 +87,11 @@ function Survey({ part: { items } }: Props) {
         </>
       ) : (
         <>
+          {variant === "numbered" && (
+            <strong className="fv-progress">
+              Question {n + 1} of {items.length}
+            </strong>
+          )}
           <Bar percent={(n / items.length) * 100} />
           <label>
             {items[n].title}
@@ -298,7 +309,12 @@ function Cards({ part: { items } }: Props) {
     </div>
   );
 }
-function Rating({ part: { kind } }: Props) {
+function Rating({
+  part: {
+    kind,
+    settings: { variant },
+  },
+}: Props) {
   const [stars, rate] = useState(0);
   const { values, toggle } = useSet<number>();
   if (kind === "reactions")
@@ -311,7 +327,8 @@ function Rating({ part: { kind } }: Props) {
             aria-pressed={values.includes(i)}
             onClick={() => toggle(i)}
           >
-            <Icon size={21} />
+            <Icon size={variant === "ribbon" ? 32 : 21} />
+            {variant === "tally" && <span>{["Love", "Like", "Fire", "Celebrate"][i]}</span>}
             {values.includes(i) ? 1 : 0}
           </button>
         ))}
@@ -322,18 +339,37 @@ function Rating({ part: { kind } }: Props) {
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
-          aria-label={n + " stars"}
+          aria-label={
+            (variant === "words" ? ["Poor", "Fair", "Good", "Great", "Excellent"][n - 1] + ", " : "") +
+            n +
+            (n === 1 ? " star" : " stars")
+          }
           aria-pressed={stars === n}
           onClick={() => rate(stars === n ? 0 : n)}
         >
-          <Star size={21} fill={n <= stars ? "currentColor" : "none"} />
+          {variant === "scale" ? (
+            n
+          ) : variant === "words" ? (
+            ["Poor", "Fair", "Good", "Great", "Excellent"][n - 1]
+          ) : (
+            <Star size={21} fill={n <= stars ? "currentColor" : "none"} />
+          )}
         </button>
       ))}
       <output>{stars ? stars + " / 5" : "Rate this"}</output>
     </div>
   );
 }
-function Recipe({ part: { items, image } }: Props) {
+function Recipe({
+  part: {
+    items,
+    image,
+    settings: { variant },
+  },
+}: Props) {
+  const checked = useSet<string>();
+  const keys = rowKeys(items);
+  const ready = keys.filter((key) => checked.values.includes(key)).length;
   const [n, set] = useState(2);
   return (
     <div className="fx-panel fx-stack">
@@ -341,11 +377,36 @@ function Recipe({ part: { items, image } }: Props) {
         <strong>Servings</strong>
         <Stepper min={1} max={40} name="Servings" value={n} onValue={set} />
       </div>
-      {image && <small>Ingredients</small>}
+      {variant === "checklist" ? (
+        <div className="fx-prep">
+          <output>
+            {ready} of {items.length} ready
+          </output>
+          <button type="button" disabled={!ready} onClick={checked.reset}>
+            Clear checks
+          </button>
+          <progress aria-label="Ingredient preparation" value={ready} max={Math.max(1, items.length)} />
+        </div>
+      ) : image ? (
+        <small>Ingredients</small>
+      ) : null}
       <dl>
         {items.map((r, i) => (
           <div className="fx-row fx-ruled" key={i}>
-            <dt>{r.title}</dt>
+            <dt>
+              {variant === "checklist" ? (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={checked.values.includes(keys[i])}
+                    onChange={() => checked.toggle(keys[i])}
+                  />
+                  <span>{r.title}</span>
+                </label>
+              ) : (
+                r.title
+              )}
+            </dt>
             <dd>
               {((numeric(r.meta, 1) * n) / 2).toLocaleString("en-US", { maximumFractionDigits: 3 })}{" "}
               {r.tag || r.text}
@@ -357,7 +418,13 @@ function Recipe({ part: { items, image } }: Props) {
   );
 }
 
-function Trip({ part: { kind, items } }: Props) {
+function Trip({
+  part: {
+    kind,
+    items,
+    settings: { variant },
+  },
+}: Props) {
   const [day, change] = useState(items[0].tag ?? "");
   const tags = Array.from(new Set(items.map((r) => r.tag ?? "")));
   const selected = tags.includes(day) ? day : tags[0];
@@ -388,7 +455,7 @@ function Trip({ part: { kind, items } }: Props) {
         />
       )}
       <div className="fx-graph">
-        {kind === "map" ? (
+        {kind === "map" && variant !== "route" ? (
           <div className="fx-map">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
               <polyline
@@ -415,13 +482,22 @@ function Trip({ part: { kind, items } }: Props) {
           <div className="fx-legend">
             {stops.map((r, i) => (
               <button key={i} aria-pressed={i === active} onClick={() => select(i)}>
-                <small>{r.meta}</small>
+                <small>{kind === "map" ? String(i + 1).padStart(2, "0") : r.meta}</small>
                 {r.title}
               </button>
             ))}
           </div>
         )}
         <div className="fx-panel">
+          {variant === "atlas" && (
+            <div className="fv-map-legend">
+              {stops.map((point, i) => (
+                <button key={i} onClick={() => select(i)} aria-pressed={i === active}>
+                  {i + 1} · {point.title}
+                </button>
+              ))}
+            </div>
+          )}
           <small>{stop.meta}</small>
           <h3>{stop.title}</h3>
           <p>{stop.text}</p>

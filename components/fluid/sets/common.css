@@ -1,0 +1,170 @@
+.fa-slider,
+.fa-select {
+  min-width: min(130px, 100%);
+  flex: 1;
+  text-align: start;
+}
+.fx .fa-slider {
+  gap: 0;
+}
+.fa-slider span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.fa-choices,
+.fa-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: var(--row-place);
+}
+.fa-actions {
+  gap: var(--space);
+}
+.fa-choices button,
+.fd-page .fa-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: min(42px, 100%);
+  min-height: 42px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: max(0.9em, 14px);
+  line-height: 1.22;
+  font-weight: 550;
+  padding: 9px 14px;
+  border-radius: min(21px, var(--radius));
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.fa-choices button:hover:not(:disabled),
+.fd-page .fa-key:hover:not(:disabled) {
+  border-color: var(--strong);
+}
+.fa-choices button[aria-pressed="true"],
+.fd-page .fa-key[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: transparent;
+  --fluid-focus: var(--ink);
+}
+.fa-choices button:active,
+.fd-page .fa-key:active {
+  transform: scale(0.98);
+}
+.fa-rail,
+.fa-stack {
+  display: grid;
+  gap: var(--space);
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fa-rail {
+  grid-template-columns: minmax(0, 2fr) minmax(210px, 1fr);
+  gap: clamp(18px, 4cqw, 66px);
+}
+.fa-panel {
+  padding: clamp(14px, 2.5cqw, 32px);
+  color: var(--ink);
+  background: var(--soft);
+  border-radius: var(--radius);
+}
+.fa-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--cell, 205px)), 1fr));
+  gap: var(--space);
+}
+.fa-pad {
+  padding: var(--space);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+.fa-list > * + * {
+  border-top: 1px solid var(--rule);
+  padding-block-start: var(--space);
+}
+.fa-list > *:not(:last-child) {
+  padding-block-end: var(--space);
+}
+.fa-metric {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.fa-metric > div {
+  font-family: var(--heading);
+  font-size: clamp(30px, 5.2cqw, 72px);
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.fa-metric small,
+.fa-select > span,
+.fa-slider > span {
+  font-size: max(14px, 0.86em);
+  color: var(--muted);
+}
+.fd-page .fa-metric button {
+  font: inherit;
+}
+.fa-frame {
+  padding: var(--space);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+.fa-flex {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.fa-flex > input,
+.fa-flex > select {
+  flex: 1 1 min(140px, 100%);
+}
+.fa-quiet {
+  font-size: max(0.88em, 14px);
+  color: var(--muted);
+}
+.fa-square {
+  aspect-ratio: 1;
+}
+.fa-spread {
+  display: flex;
+  gap: var(--space);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.fa-grow {
+  flex: 1 1 min(180px, 100%);
+}
+.fa-symbol {
+  display: inline-grid;
+  place-items: center;
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 50%;
+  background: var(--wash);
+  font-weight: 600;
+}
+@container (max-width:590px) {
+  .fa-rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx *,
+  .fx *::before,
+  .fx *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../schema.ts";
 import { fromExample } from "../showcase.ts";
 import { directEdit } from "../edits.ts";
 import type { MeasuredCall, Receipt } from "../usage.ts";

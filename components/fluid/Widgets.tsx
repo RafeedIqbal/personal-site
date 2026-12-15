@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight, Check, Pause, Play, Plus, X } from "lucide-react";
+import { useEffect, useRef, type ChangeEvent, useState, type CSSProperties, type FormEvent } from "react";
+import { ArrowUpRight, Check, Megaphone, Pause, Play, Plus, X } from "lucide-react";
 import type { Part } from "@/lib/fluid/design";
 import { parsePrice, formatPrice } from "@/lib/fluid/price";
 import { Choices, Picture } from "./Collections";
-import { useInteractions } from "./Interactions";
+import { useScratch, useInteractions } from "./Interactions";
+import { rowKeys } from "@/lib/fluid/rowKeys";
 
 type Props = { part: Part };
 
@@ -11,27 +12,18 @@ export function LocalForm({ part }: Props) {
   const wall = part.kind === "guestbook";
   const booking = part.settings.variant === "booking";
   const compact = part.settings.variant === "subscribe";
-  const { forms } = useInteractions();
-  const form = useRef<HTMLFormElement>(null);
-  const [restored] = useState(() => forms?.get(part));
-  const [entries, setEntries] = useState(restored?.entries ?? []);
-  useLayoutEffect(() => {
-    // Mount only. Leave the defaults blank so submitting still resets the form.
-    restored?.fields.forEach((value, key) => {
-      const field = form.current?.elements.namedItem(key);
-      if (
-        typeof value === "string" &&
-        (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
-      )
-        field.value = value;
-    });
-  }, [restored]);
-  useLayoutEffect(() => {
-    const element = form.current;
-    return () => {
-      if (element && forms) forms.set(part, { fields: new FormData(element), entries });
+  const [fields, setFields] = useScratch<Record<string, string>>(part, "fields", {});
+  const [entries, setEntries] = useScratch<{ name: string; message: string }[]>(part, "entries", []);
+  function field(name: string) {
+    return {
+      name,
+      value: fields[name] ?? "",
+      onChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+        const value = e.currentTarget.value;
+        setFields((before) => ({ ...before, [name]: value }));
+      },
     };
-  }, [entries, forms, part]);
+  }
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -39,37 +31,40 @@ export function LocalForm({ part }: Props) {
     const message = String(data.get("message") ?? data.get("date") ?? "").trim();
     if (wall && !message) return;
     setEntries((previous) => [{ name, message }, ...previous].slice(0, 30));
-    e.currentTarget.reset();
+    // Keep drafts for other modes. Signing up never includes or clears
+    // a message that the visitor composed in the contact view.
+    setFields(Object.fromEntries(Object.entries(fields).filter(([key]) => !data.has(key))));
   }
   return (
     <div className="fd-local">
-      <form ref={form} onSubmit={submit} autoComplete="off">
+      <form onSubmit={submit} autoComplete="off">
         <p className="fd-muted">
           {wall ? "Notes stay in this tab until you leave." : "Local demo only. Nothing is sent or saved."}
         </p>
         {!compact && (
           <label>
             Your name
-            <input name="name" placeholder="Name" maxLength={60} required={!wall} />
+            <input {...field("name")} placeholder="Name" maxLength={60} required={!wall} />
           </label>
         )}
         {!wall && (
           <label>
             Email
-            <input name="email" type="email" placeholder="you@example.com" required maxLength={150} />
+            <input {...field("email")} type="email" placeholder="you@example.com" required maxLength={150} />
           </label>
         )}
         {booking && (
           <label>
             Preferred date
-            <input name="date" type="date" required />
+            <input {...field("date")} type="date" required />
           </label>
         )}
         {!compact && !booking && (
           <label>
             Message
             <textarea
-              name="message"
+              {...field("message")}
+              aria-label="Message"
               maxLength={600}
               rows={3}
               placeholder={wall ? "Leave a note…" : "Write your message…"}
@@ -89,6 +84,12 @@ export function LocalForm({ part }: Props) {
         </button>
       </form>
       <div className="fd-entries" aria-live="polite">
+        {wall && !entries.length && part.settings.variant === "postcards" && (
+          <div className="fd-first">
+            <strong>Be the first to sign</strong>
+            <p>New notes appear here.</p>
+          </div>
+        )}
         {wall
           ? entries.map((entry, i) => (
               <div key={i}>
@@ -109,31 +110,36 @@ export function LocalForm({ part }: Props) {
 }
 
 export function Tasks({ part }: Props) {
-  const [added, setAdded] = useState<string[]>([]);
-  const [done, setDone] = useState<number[]>([]);
-  const [input, setInput] = useState("");
-  const tasks = [...part.items.map((i) => i.title), ...added];
+  const [added, setAdded] = useScratch<{ title: string; key: string }[]>(part, "added", []);
+  const [done, setDone] = useScratch<string[]>(part, "done", []);
+  const [input, setInput] = useScratch(part, "task", "");
+  const keys = useInteractions().keysFor?.(part) ?? rowKeys(part.items);
+  const tasks = [...part.items.map(({ title }, i) => ({ title, key: keys[i] })), ...added];
+  const count = tasks.filter(({ key }) => done.includes(key)).length;
   return (
     <div className="fd-task-list">
       <p className="fd-muted" aria-live="polite">
-        {done.filter((i) => i < tasks.length).length} of {tasks.length} complete in this tab
+        {count} of {tasks.length} complete in this tab
       </p>
-      {tasks.map((t, i) => (
-        <div key={i}>
+      {part.settings.variant === "meter" && (
+        <progress aria-label="Tasks complete" value={count} max={tasks.length || 1} />
+      )}
+      {tasks.map(({ title, key }, i) => (
+        <div key={key}>
           <label>
             <input
               type="checkbox"
-              checked={done.includes(i)}
-              onChange={() => setDone(done.includes(i) ? done.filter((n) => n !== i) : [...done, i])}
+              checked={done.includes(key)}
+              onChange={() => setDone(done.includes(key) ? done.filter((n) => n !== key) : [...done, key])}
             />
-            <span>{t}</span>
+            <span>{title}</span>
           </label>
           {i >= part.items.length && (
             <button
-              aria-label={"Remove " + t}
+              aria-label={"Remove " + title}
               onClick={() => {
-                setAdded(added.filter((_, j) => j + part.items.length !== i));
-                setDone(done.filter((n) => n !== i).map((n) => (n > i ? n - 1 : n)));
+                setAdded(added.filter((item) => item.key !== key));
+                setDone(done.filter((n) => n !== key));
               }}
             >
               <X size={16} />
@@ -145,7 +151,7 @@ export function Tasks({ part }: Props) {
         onSubmit={(e) => {
           e.preventDefault();
           if (input.trim()) {
-            setAdded([...added, input.trim()]);
+            setAdded([...added, { title: input.trim(), key: crypto.randomUUID() }]);
             setInput("");
           }
         }}
@@ -173,6 +179,9 @@ export function Poll({ part }: Props) {
       <p className="fd-muted">One vote, in this tab only.</p>
       {part.items.map((item, i) => (
         <button key={i} aria-pressed={voted === i} onClick={() => setVoted(i)}>
+          {part.settings.variant === "ballot" && (
+            <span aria-hidden="true">{String.fromCharCode(65 + (i % 26))}</span>
+          )}
           {item.title}
           {voted === i && <Check size={20} />}
         </button>
@@ -185,7 +194,9 @@ export function Poll({ part }: Props) {
 }
 
 export function Plans({ part }: Props) {
-  const [annual, setAnnual] = useState(part.settings.variant === "annual");
+  const term = part.settings.variant;
+  const [billing, change] = useState<{ source?: string; annual: boolean }>();
+  const annual = billing && billing.source === term ? billing.annual : term === "annual";
   const [selected, setSelected] = useState(-1);
   return (
     <>
@@ -193,9 +204,9 @@ export function Plans({ part }: Props) {
         label="Billing period"
         labels={["Monthly", "Annually"]}
         active={annual ? "Annually" : "Monthly"}
-        select={(value) => setAnnual(value === "Annually")}
+        select={(value) => change({ source: term, annual: value === "Annually" })}
       />
-      <div className="fd-plans">
+      <div className="fd-plans" data-annual={annual}>
         {part.items.map((row, i) => {
           const price = parsePrice(row.meta);
           return (
@@ -463,10 +474,32 @@ export function Countdown({ part }: Props) {
   return (
     <div className="fd-countdown">
       {seconds > 0 ? (
-        <time dateTime={part.settings.date}>
-          {Math.floor(seconds / 86400)}d {Math.floor(seconds / 3600) % 24}h {Math.floor(seconds / 60) % 60}m{" "}
-          {seconds % 60}s
-        </time>
+        part.settings.variant === "blocks" || part.settings.variant === "rings" ? (
+          <time className="fd-units" dateTime={part.settings.date}>
+            {[
+              Math.floor(seconds / 86400),
+              Math.floor(seconds / 3600) % 24,
+              Math.floor(seconds / 60) % 60,
+              seconds % 60,
+            ].map((value, i) => (
+              <span
+                key={i}
+                style={
+                  {
+                    "--progress": (value / [Math.max(31, value), 24, 60, 60][i]) * 100 + "%",
+                  } as CSSProperties
+                }
+              >
+                {String(value).padStart(2, "0")} <small>{["days", "hours", "minutes", "seconds"][i]}</small>
+              </span>
+            ))}
+          </time>
+        ) : (
+          <time dateTime={part.settings.date}>
+            {Math.floor(seconds / 86400)}d {Math.floor(seconds / 3600) % 24}h {Math.floor(seconds / 60) % 60}m{" "}
+            {seconds % 60}s
+          </time>
+        )
       ) : (
         <p>It’s time!</p>
       )}
@@ -477,8 +510,37 @@ export function Countdown({ part }: Props) {
 
 export function Ticker({ part }: Props) {
   const [paused, setPaused] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const { design } = useInteractions();
+  if (design?.edition && part.settings.variant === "ribbon") {
+    return (
+      <div className="fd-ribbon" data-dismissed={dismissed}>
+        {!dismissed && (
+          <>
+            <Megaphone size={22} aria-hidden />
+            <p>{part.text || part.title}</p>
+          </>
+        )}
+        <button
+          type="button"
+          aria-label={dismissed ? "Show announcement" : "Dismiss announcement"}
+          aria-expanded={!dismissed}
+          onClick={() => setDismissed(!dismissed)}
+        >
+          {dismissed ? (
+            <>
+              <Megaphone size={17} aria-hidden /> Show announcement
+            </>
+          ) : (
+            <X size={18} aria-hidden />
+          )}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="fd-ticker">
+      {part.settings.variant === "bulletin" && <strong>{part.title}</strong>}
       <div>
         <p style={{ animationPlayState: paused ? "paused" : "running" }}>{part.text || part.title}</p>
       </div>

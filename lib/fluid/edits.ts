@@ -1,3 +1,5 @@
+import { workspaceScope } from "./workspace.ts";
+import { adapt, demo } from "./adapt.ts";
 import { insert, music, start, target } from "./catalog.ts";
 import {
   FluidError,
@@ -12,7 +14,8 @@ import {
 } from "./design.ts";
 import { starterStyle } from "./alignment.ts";
 import { fromExample } from "./showcase.ts";
-import { direction, styleNames, heroLayouts, patterns } from "./directions.ts";
+import { compositionIds } from "./compositions.ts";
+import { hasEdition, preferredCover, direction, styleNames, heroLayouts, patterns } from "./directions.ts";
 import { applyPalette, palettes, nextPalette } from "./palettes.ts";
 import { aliases } from "./aliases.ts";
 import { editSection } from "./sections.ts";
@@ -83,7 +86,10 @@ export const colorNames: Record<string, string> = {
 };
 // JavaScript's ASCII word boundary misses names ending in accents, like “résumé”.
 const tokenChar = "[\\p{L}\\p{M}\\p{N}_]";
-const names = [...aliases.keys()].sort((a, b) => b.length - a.length).join("|");
+const names = [...aliases.keys()]
+  .sort((a, b) => b.length - a.length)
+  .map((name) => name.replace(/[.*+?^$(){}\u005b\u005d|\\]/g, "\\$&"))
+  .join("|");
 const expression = new RegExp("(?<!" + tokenChar + ")(" + names + ")(?!" + tokenChar + ")", "gu");
 
 export function mentions(input: string) {
@@ -110,10 +116,24 @@ function fromWords(s: string) {
   );
 }
 
+// Resolve full labels before style hints. Longer labels win when two
+// directions share a suffix. Compile once for both the editor and planner.
+const namedStyles = new Map(styles.map((k) => [styleNames[k].toLowerCase(), k]));
+const styleLabel = new RegExp(
+  "\\b(" +
+    [...namedStyles.keys()]
+      .sort((a, b) => b.length - a.length)
+      .map((s) => s.replace(/[.*+?^$(){}\u005b\u005d|\\]/g, "\\$&"))
+      .join("|") +
+    ") (?:theme|style|aesthetic)\\b",
+  "i",
+);
+export function namedStyle(input: string) {
+  const key = styleLabel.exec(input)?.[1];
+  return key ? namedStyles.get(key.toLowerCase()) : undefined;
+}
 export function detectStyle(input: string): Style | undefined {
-  const label = styles.find((s) =>
-    new RegExp("\\b" + styleNames[s] + " (?:theme|style|aesthetic)\\b", "i").test(input),
-  );
+  const label = namedStyle(input);
   if (label) return label;
   if (/\by2k\b/i.test(input)) return "y2k";
   if (/\b(?:vaporwave|synthwave)\b/i.test(input)) return "vapor";
@@ -150,6 +170,18 @@ export function detectStyle(input: string): Style | undefined {
 
 export function detectFont(s: string): Font | undefined {
   for (const [match, key] of [
+    [/syne/, "syne"],
+    [/newsreader/, "news"],
+    [/chakra petch/, "tech"],
+    [/rowdies/, "chunk"],
+    [/yeseva(?: one| 1)?/, "ornate"],
+    [/bodoni moda/, "bodoni"],
+    [/black ops(?: one| 1)?/, "stencil"],
+    [/shrikhand/, "swash"],
+    [/special elite/, "elite"],
+    [/fredoka/, "soft"],
+    [/sora/, "sora"],
+    [/alegreya sans/, "alegreya"],
     [/bebas|tall/, "tall"],
     [/unbounded|wide/, "wide"],
     [/condensed|barlow/, "condensed"],
@@ -300,8 +332,22 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
   const matches = mentions(s).filter((m) => !(colorEdit && m.name === "text" && prior));
   const kindsHere = [...new Set(matches.map((m) => m.kind))];
   const done = (id: string, note?: string) => {
-    if (JSON.stringify(prior) === JSON.stringify(design))
+    // A search or chart selection can still narrow a workspace even if the
+    // requested scope matches its saved setting. Only the client sees that.
+    const reset = workspaceScope(s) && design.parts.some((p) => p.id === id && p.kind === "workspace");
+    if (!reset && JSON.stringify(prior) === JSON.stringify(design)) {
+      const workspace = design.parts.find((p) => p.id === id && p.kind === "workspace");
+      if (workspace) {
+        const chart = workspace.settings.breakdown && /chart|plot|graph|workload|by person/.test(s);
+        return validateEdit(
+          design,
+          id,
+          chart ? "The chart is already showing this view." : "Your workspace already uses this setting.",
+          prior,
+        );
+      }
       throw new FluidError("That’s already on the page. Try changing its style or content.");
+    }
     if (design.name === "Untitled" && design.parts.length) {
       const first = design.parts[0];
       design.name = first.kind === "navbar" ? "Navigation" : first.title;
@@ -309,6 +355,32 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
     return validateEdit(design, id, note, prior);
   };
   if (!s) throw new FluidError("Describe a website or an edit first.");
+  if (!prior && demo(s)) {
+    design.theme = {
+      style: "cloud",
+      align: "auto",
+      width: 1240,
+      spacing: 30,
+      radius: 18,
+      pattern: "plain",
+      background: "#faf9f5",
+      ink: "#222337",
+      accent: "#463dc7",
+    };
+    return done(insert(design, "workspace").id);
+  }
+  if (prior && design.parts.length === 1 && design.parts[0].kind === "workspace") {
+    const rename =
+      /^(?:rename|call|name) (?:it|this|the (?:app|project|workspace)) (?:to |as )?["“]?(.+?)["”]?$/i.exec(
+        raw,
+      );
+    if (rename) {
+      design.name = design.parts[0].title = rename[1].trim();
+      return done(design.parts[0].id);
+    }
+  }
+  const adaptation = adapt(design, s, focus, !!prior, raw);
+  if (adaptation) return done(adaptation.id);
   if (prior) {
     const position = /^move (?:the |my )?(.+?) (?:to the )?(up|down|top|bottom)$/.exec(s);
     const duplicate = /^(?:copy|clone|duplicate|make a copy of) (?:the |my )?(.+)$/.exec(s);
@@ -383,8 +455,18 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
         return done(destination.id);
       }
     }
+    if (
+      /^(?:(?:please )?(?:make (?:it|this|the text|the page|the interface) (?:easier to read|more (?:legible|readable))|(?:improve|increase) readability))$/.test(
+        s,
+      )
+    ) {
+      design.theme.size = Math.min(32, Math.max(20, (design.theme.size ?? 16) + 2));
+      design.theme.body = "sans";
+      for (const part of design.parts) part.settings.density = "roomy";
+      return done("page");
+    }
     const size =
-      /^(?:make (?:the |all )?(?:body )?(?:text|type|fonts?|font size) (?:a (?:bit|little) )?(bigger|larger|smaller)|(?:increase|decrease) (?:the )?(?:body )?(?:font|text) size)$/.exec(
+      /^(?:(?:bigger|larger|smaller)(?: (?:text|fonts?))?|make (?:the |all )?(?:body )?(?:text|type|fonts?|font size) (?:a (?:bit|little) )?(bigger|larger|smaller)|(?:increase|decrease) (?:the )?(?:body )?(?:font|text) size)$/.exec(
         s,
       );
     const pixels =
@@ -471,9 +553,14 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
         if (changed) return done(part?.id ?? "page");
       }
     }
+    const likeness =
+      /^(?:make (?:it|this|the (?:page|site|app)) (?:look|feel) like|style it like) (?:an? |the )?(.+)$/.exec(
+        s,
+      );
+    const informal = /^make (?:it|this) (?:more )?playful$/.test(s) ? "memphis" : likeness?.[1];
     const named =
       /^(?:use|apply|try|switch to|change to|make it|set|give me) (?:the |a |an )?(.+?) (theme|style|look|aesthetic|palette|colors)$/.exec(
-        s,
+        informal ? "use the " + informal + " theme" : s,
       );
     const another =
       /^(?:try|use|give me|choose|show me|pick|switch to) (?:a different|a new|another) (palette|color scheme|theme|style|hero layout)$/.exec(
@@ -482,10 +569,21 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
     if (another === "hero layout") {
       const hero = pick(design, "hero");
       if (!hero) throw new FluidError("Add a hero first.");
-      const current = hero.settings.variant ?? direction(design.theme.style)?.hero ?? "split";
+      const current =
+        hero.settings.variant ?? preferredCover(design.theme.style, hasEdition(design)) ?? "split";
       const layouts: readonly string[] = hero.image
         ? heroLayouts
-        : ["center", "editorial", "monument", "frame", "spine", "splitband", "window", "console"];
+        : [
+            "center",
+            "editorial",
+            "monument",
+            "frame",
+            "spine",
+            "splitband",
+            "window",
+            "console",
+            ...compositionIds,
+          ];
       hero.settings.variant = layouts[(layouts.indexOf(current) + 1) % layouts.length];
       return done(hero.id);
     }
@@ -719,7 +817,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
     kindsHere.length &&
     !simple &&
     (/^(add|give|include|put in|insert|create)\b/.test(s) || !prior || matches[0]?.index === 0);
-  if (adding && !/\b(web)?site|home ?page/.test(s)) {
+  if (adding && !/\b(web)?site\b|home ?page/.test(s.replace(expression, " "))) {
     if (!prior) design.theme.style = starterStyle(kindsHere[0]);
     let last!: Part;
     for (const kind of kindsHere) {
@@ -743,6 +841,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
   if (!prior) return null;
 
   if (
+    /^(?:make (?:it|this) |go )(?:dark|light)$/.test(s) ||
     /^(?:(?:switch|change|turn|go|make|use|enable|set)(?: it)?(?: to| on)? (?:a |the )?)?(?:dark|light) (?:mode|theme)(?: but keep the (?:header|navbar) (?:as )?white)?$/.test(
       s,
     )
@@ -758,7 +857,10 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
 
   const font = detectFont(s);
   if (
-    /\b(headings?|headers?|titles?|body)\b/.test(s) &&
+    (/\b(headings?|headers?|titles?|body)\b/.test(s) ||
+      /^(?:use|apply) (?:a |the )?(?:serif|sans[- ]?serif|monospace|mono|pixel|handwriting) (?:font|typeface)$/.test(
+        s,
+      )) &&
     /font|typeface|serif|mono|sans|cursive|handwrit|classic|pixel/.test(s) &&
     !/navbar/.test(s) &&
     font
@@ -852,7 +954,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
     return done(
       "page",
       font &&
-        /space grotesk|dm sans|serif|space mono|caveat|fraunces|vt323|archivo black|bebas|barlow|righteous|unbounded|outfit|cormorant|lora|plex|silkscreen|bungee|pacifico/.test(
+        /space grotesk|dm sans|serif|space mono|caveat|fraunces|vt323|archivo black|bebas|barlow|righteous|unbounded|outfit|cormorant|lora|plex|silkscreen|bungee|pacifico|syne|newsreader|chakra petch|rowdies|yeseva|bodoni moda|black ops|shrikhand|special elite|fredoka|sora|alegreya sans/.test(
           s,
         )
         ? undefined

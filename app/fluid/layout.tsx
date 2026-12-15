@@ -18,6 +18,18 @@ import "@fontsource/bungee/latin-400.css";
 import "@fontsource/silkscreen/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/pacifico/latin-400.css";
+import "@fontsource-variable/syne";
+import "@fontsource-variable/newsreader";
+import "@fontsource/chakra-petch/latin-700.css";
+import "@fontsource/rowdies/latin-700.css";
+import "@fontsource/yeseva-one/latin-400.css";
+import "@fontsource-variable/bodoni-moda";
+import "@fontsource/black-ops-one/latin-400.css";
+import "@fontsource/shrikhand/latin-400.css";
+import "@fontsource/special-elite/latin-400.css";
+import "@fontsource-variable/fredoka";
+import "@fontsource-variable/sora";
+import "@fontsource/alegreya-sans/latin-400.css";
 import "@fontsource/righteous/latin-400.css";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "./editor.css";
@@ -29,6 +41,10 @@ import "./elements.css";
 import "./responsive.css";
 import "./inspector.css";
 import "./tools.css";
+import "./catalog.css";
+import "./compositions.css";
+import "./editions.css";
+import "./variants.css";
 
 export const viewport: Viewport = {
   themeColor: "#f8f9f8",
@@ -38,7 +54,8 @@ export const viewport: Viewport = {
   interactiveWidget: "resizes-content",
 };
 const title = "Fluid";
-const description = "Describe a website, then keep shaping it with each prompt.";
+const description =
+  "Try software that adapts as you work. Switch views and change the design with a prompt while keeping your progress.";
 export const metadata: Metadata = {
   title: { absolute: title },
   description,

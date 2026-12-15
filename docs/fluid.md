@@ -1,11 +1,26 @@
-
 # Fluid
 
 Open [the local editor](http://localhost:3000/fluid). The canvas starts blank. Type an idea, press ↓ in the empty prompt, click **Fluid**, or type `/` to explore. The browser offers completions locally. ↑ and ↓ move through results. Highlight a theme, palette or cover to preview it on the canvas. Enter applies a visible preview or sends an unselected prompt. Tab fills in the text for further editing. Shift + Enter inserts a line break. Escape closes the list and cancels the preview. Choosing a card in Explore puts an editable prompt in the composer. Try `/piano` to find the playable instrument, a photo and starter themes together. Enter chooses a unique exact match. Selecting a category restricts the search.
 
+## Change the interface while you work
+
+Choose **Try live demo** or visit [Night Market](http://localhost:3000/fluid/demo) directly. This presentation link starts a fresh working example without adding a draft to History. The first design change saves a personal copy. Add a task, select its due day and mark it complete. Type “Show team workload” and apply the preview. Select your bar to see your tasks. Click the title of the task to reassign it and watch both counts change. Try “Chart tasks by day”, “Switch to calendar view”, “Show one task at a time” and “Make it easier to read”. The board, chart, list, calendar and focus view use the same task records. Cancel a preview to keep the current layout. These commands run locally.
+
+Ask for “Add time estimates”. Enter 2.5 hours on a task, then try “Chart hours by person” and “Group tasks by person”. Reassign the task and mark it complete. The totals and its position update. “Track story points” and “Add a cost field to each task” switch the field. Each measure has its own private values. “Hide costs” removes the field and returns the chart to task counts. Reopening the field during the same session restores your numbers.
+
+Ask for “Add a priority field”, choose High and try “Group tasks by priority” or “Chart tasks by priority”. Six custom fields can coexist on a board. Dropdowns and checkboxes can drive groups and charts. All field types can control ordering. “Add an Area dropdown with Stage, Food and Lights”, “Add a checkbox called Approved”, “Add a number field called Crates”, “Add a notes field”, “Add due dates” and “Add a due time” are local examples. Try “Sort by Crates descending”, “Clear sort” or “Remove the Area field”. Each new field gets a fresh ID. Reusing a removed name creates a blank field.
+
+The workspace understands a few task commands directly. Try “Add a task called Buy ice due Friday”, “Assign Buy ice to Maya”, “Move Buy ice to Wednesday”, “Mark Buy ice done” and “Archive completed tasks”. These commands change the running app and skip design history, AI and sharing. **Undo task change** reverses the most recent command while its notice is present. Form controls remain the most reliable way to enter personal information. Other prompts may be sent to a provider.
+
+From a control inside the app, **Ctrl K** or **⌘ K** jumps to the composer. The slash key works outside editable controls. Escape or a keyboard submission can return focus to the original task. Type “undo”, “go back” or “redo” for design history. Consecutive workspace view clicks share one undo entry. A pending model edit leaves the running workspace usable. A recent view choice takes precedence when the edited section and its fields still exist.
+
+For more experiments choose **Fluid → Ideas → Live apps**. Start a calculation before switching keypads or change a shop's layout with items in the bag. To change just one section on a longer page, select the section and use its variant picker. Explore **Elements → Variants** to see other choices. When a section is already on the page, its alternate views come first. Select the instance first if a page has multiple copies.
+
+History and shared links store the design, including the chosen views. The prompt log belongs to the private draft. Task edits, form answers, game progress and other activity inside the running widgets stay in the current session. A new visit or reopening a saved design starts with its original records. See [the catalog and demo guide](fluid-catalog.md) for design references and verification steps.
+
 ## A quick tour
 
-1. For an instant page, open **Themes** in Explore and search for `piano afterglow`. Choose **Vaporwave**, press Enter and try the beat sequencer and piano. On a blank canvas each of the 66 cards starts a working example. Choosing a theme again keeps your content. Use **New design** to return to the blank canvas.
+1. For an instant page, open **Themes** in Explore and search for `piano afterglow`. Choose **Vaporwave**, press Enter and try the beat sequencer and piano. On a blank canvas each of the 200 cards starts a working example. Choosing a theme again keeps your content. Use **New design** to return to the blank canvas.
 2. Try “Give me a ’90s college radio fan site with show artwork and a guestbook.” Try the three swatches above the prompt. All three share the same content and cost one generation.
 3. Start writing in the guestbook. Use the phone and tablet buttons on desktop. The actual canvas changes width, so the unfinished message survives. Removing the section and using Undo can also recover a contact form or guestbook in the same editor session. A new form starts empty. Minimize the composer to interact with the page.
 4. Pick a section with the pointer or the keyboard selector. Type “Make it navy”. Try “Right-align the hero on desktop and center it on mobile” or “Use automatic alignment”.
@@ -31,7 +46,8 @@ Localhost uses HTTP. Hosted requests require HTTPS and the configured relay. The
 ## What is saved
 
 - IndexedDB stores the latest design per creation, ordered prompts and actions, receipts, revision and last target. Undo points stay in memory until a reload or design switch. A conditional write detects competing tabs. If saving fails, the current design stays open with a retry action and sharing is disabled.
-- `/fluid` starts empty each time. `/fluid/s/<id>` fetches a fixed design with **Remix** collapsed. The first successful edit starts a separate draft with its own history. Widget input stays in memory. Forms, guestbooks, polls, checkout and bookings make no external submissions.
+- When a session has private work, changing designs or starting over asks for confirmation. The browser can warn before a reload. Opening the current revision again leaves the running app intact. The same tab can offer **Continue** on the empty canvas after a reload. Session storage keeps a draft ID only. Continuing restores the saved layout, fields and prompt history. It cannot recover unsaved values from the previous session.
+- `/fluid` starts empty each time. `/fluid/s/<id>` fetches a fixed design with **Remix** collapsed. The first successful edit starts a separate draft with its own history. Clicking a workspace view or chart in a seed changes only the current session. A remix can start from that view. Widget input stays in memory. Forms, guestbooks, polls, checkout and bookings make no external submissions.
 - **Share** reuses the link for the same saved revision. A separate link can be created explicitly. A pending publication persists the new ID and a private removal key locally before sending the design and a hash. A lost reply can be retried with that ID.
 - **Remove local draft** leaves published links and management entries intact. **Delete shared link** clears its stored design and keeps a deletion record. Existing remixes stay independent. Seeds have no application expiry. Vercel preview access, URL retention and availability still apply.
 - **Back up delete key** copies a private credential for one link. Anyone holding it can delete that snapshot. Keep it separate from the public URL. Use **History → Use a delete key** to review and revoke from another browser. Clearing storage discards local history and unbacked keys. Each host has its own local history.
@@ -59,8 +75,8 @@ The service uses [Web Crypto in Workers](https://developers.cloudflare.com/worke
 
 ### How the catalog works
 
-- `lib/fluid/elements.ts` and `presets.ts` extend 27 original component types with 81 more. The renderer loads seven widget groups on demand, with shared accessible controls in `components/fluid/extra`. Page data is limited to 32 sections and 72,000 serialized bytes. Additional restrictions for links, typed values and individual settings are in `design.ts`.
-- `directions.ts` defines 66 styles, 24 cover compositions, 19 patterns and 21 type choices. `palettes.ts` provides 48 color combinations in eight families. The model can supply custom colors, type, sizes and geometry. `colors.ts` resolves readable foreground, button, muted and focus colors. The v1 regression test locks the existing default values, so new art directions should receive fresh IDs.
+- `lib/fluid/elements.ts`, `presets.ts` and `sets/` add 273 components to the original 27. The renderer loads 19 widget groups on demand. Shared controls live in `components/fluid/extra` and `components/fluid/sets`. Page data is limited to 32 sections and 72,000 serialized bytes. Additional restrictions for links, typed values and individual settings are in `design.ts`.
+- `directions.ts`, `editions.ts` and `compositions.ts` provide 200 themes, 75 cover compositions, 19 patterns and 33 type choices. `palettes.ts` provides 48 color combinations in eight families. The model can supply custom colors, type, sizes and geometry. `colors.ts` resolves readable foreground, button, muted and focus colors. The v1 regression test locks the existing default values, so new art directions should receive fresh IDs.
 - `examples.ts` and `showcase.ts` pair each direction with a subject, copy, media and working controls. `aliases.ts` connects names in the prompt and in the catalog. `sections.ts` handles section order, duplication, removal and text editing. `Changes.tsx` compares consecutive designs to generate the jump links.
 - `server/brief.ts` and `server/compose.ts` use the subject and named controls to select a compact list of components, art and styles. Photo candidates use subject cues and the manifest’s tags and descriptions. Stable instructions come first for model caching. A per-creation variation changes the opening structure, style suggestions and palette where the brief allows it. A subject such as streetwear can draw from several directions. A request for the Streetwear theme selects it explicitly. The identifier stays out of provider prompts. `server/looks.ts` returns two more theme objects with each new page. A new look never duplicates the site's content in the provider request.
 - `alignment.ts` resolves desktop and narrow positions for each part. Explicit section and page choices override automatic placement. In model edits, `align=auto` on a section clears the override, as does `mobilealign=auto` at either level. CSS uses the available width of the canvas, main column and inner section. Long display words are measured again when fonts load. The actual DOM stays mounted when switching among full width, 768 px and 390 px previews. Native [view transitions](https://developer.mozilla.org/en-US/docs/Web/API/Document/startViewTransition) only run when supported and motion is allowed.
@@ -79,7 +95,7 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-photos.mts
 FLUID_LOCAL=http://127.0.0.1:3000 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-previews.mts
 ```
 
-The default output is `public/fluid/previews`. Use `FLUID_SHEETS` to inspect a separate directory first. A complete run updates 17 WebP sheets and an ordering digest covering all 108 elements, 66 themes and 24 covers. Regenerate after changing the catalog order or the rendered appearance.
+The default output is `public/fluid/previews`. Use `FLUID_SHEETS` to inspect a separate directory first. A complete run updates 125 WebP sheets and an ordering digest covering 300 components, 900 non-hero views, 200 themes, 75 covers and 12 app examples. Regenerate after changing the catalog order or the rendered appearance.
 
 ## Metering
 
@@ -91,7 +107,7 @@ Each edit returns a receipt. Direct edits and unchanged gallery examples are fre
 | [Claude Haiku 5.5](https://platform.claude.com/docs/en/about-claude/pricing) | $0.10 | $0.50 | $0.01 | $0.125 | $0.20 |
 | [Jev](https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost) | $0.042 | Free | — | — | — |
 
-These are standard USD prices per million tokens checked December 14, 2026. See [OpenAI cache accounting](https://developers.openai.com/api/docs/guides/prompt-caching). Keep the model IDs in `providers.ts`, standard and long-context prices in `meter.ts` and grant dates in `storage.ts` aligned with the provider accounts. Account invoices, discounts, other workloads, evaluation scripts and the separate code review are outside this estimate.
+These are standard USD prices per million tokens checked December 15, 2026. See [OpenAI cache accounting](https://developers.openai.com/api/docs/guides/prompt-caching). Keep the model IDs in `providers.ts`, standard and long-context prices in `meter.ts` and grant dates in `storage.ts` aligned with the provider accounts. Account invoices, discounts, other workloads, evaluation scripts and the separate code review are outside this estimate.
 
 The visitor allowance is 25 AI prompts per UTC day per anonymous browser session. A measured failure consumes a slot. Local commands, restores, sharing and widget interactions do not. The cookie is an approximate visitor identifier. Monthly reservations remain shared across visitors. Unknown usage stays unknown and a timeout can retain its reservation. [Worker background execution](https://developers.cloudflare.com/workers/runtime-apis/context/#waituntil) gives settlement time after disconnects but cannot guarantee completion.
 
@@ -107,6 +123,17 @@ See the [Claude Code review and fixes](fluid-cli-review.md) and [earlier review 
 
 Run `npm run test:dependencies`, `npm run test:fluid`, `npm run lint`, `npm run typecheck`, `npm audit --audit-level=moderate` and `npm run test:ui`. The browser suite builds the site and owns port 3035. Install Chromium once with `npx playwright install chromium`. Routine tests make no AI calls.
 
+For a complete catalog check, serve the current production build on localhost and run the following. The runner intercepts edits in a disposable browser. It checks the rendered component and variant, control size and horizontal overflow at six viewport widths. Add a space-separated list of groups after `--` to narrow the run, for example `-- lab sound covers`.
+
+```bash
+FLUID_LOCAL=http://127.0.0.1:3000 FLUID_AXE=1 npm run test:fluid:catalog
+FLUID_LOCAL=http://127.0.0.1:3000 FLUID_ENGINE=firefox npm run test:fluid:catalog
+FLUID_LOCAL=http://127.0.0.1:3000 FLUID_ENGINE=webkit npm run test:fluid:catalog
+FLUID_LOCAL=http://127.0.0.1:3000 npm run test:fluid:catalog -- controls
+```
+
+The `controls` check starts in each view with an editable field, changes a representative value using Playwright, switches through the other views, changes the theme and viewport width, then returns to the original view. It compares the actual visible value. Set `FLUID_ENGINE=firefox` or `FLUID_ENGINE=webkit` to repeat it in those engines. Button-driven tools, the local app demos and shared snapshots have separate behavioral tests in `sections/FluidAdaptive.test.ts`.
+
 For an explicit provider comparison using real credits, run the following with the three keys available locally.
 
 ```bash
@@ -117,14 +144,14 @@ Optional `ONLY=claude`, `ONLY=openai`, `ONLY=jev` and comma-separated `CASES=rad
 
 ## Preview deployment
 
-The existing portfolio uses Vercel. Set `FLUID_PREVIEW_VERSION=expanded` for the `fluid-expanded-preview` Worker. The default Worker name remains `fluid-preview` for the earlier build. Each has its own relay key. They share the existing preview-only D1 database `fluid-preview` and its usage history. No bucket, Supabase project, custom DNS route or upload service is required.
+The existing portfolio uses Vercel. Use `FLUID_PREVIEW_VERSION=atlas` for the `fluid-atlas-preview` Worker. The previous builds use `expanded` for `fluid-expanded-preview` and no version for `fluid-preview`. Each has its own relay key. They share the existing preview-only D1 database `fluid-preview` and its usage history. No bucket, Supabase project, custom DNS route or upload service is required.
 
 1. Install the root dependencies and run `npm ci --prefix worker --ignore-scripts`. The service pins the `cf` CLI locally. Confirm the target account with `worker/node_modules/.bin/cf --profile fluid-preview auth whoami`. Set `CLOUDFLARE_ACCOUNT_ID` for that account and `FLUID_D1_ID` to the ID of the existing preview database.
 2. For a new or existing preview database, the canonical schema is `initSQL` in `lib/fluid/server/storage.ts`. Initialize each statement once with the CLI. The statements are idempotent. Keep deletion records across deploys. Apply the additions before changing Worker traffic. These include `usage_samples`, `open_attempts`, `edit_replies`, `by_request` and `reply_cleanup`. Verify them against `sqlite_master` before testing recovery.
 3. Make a short-lived, owner-only JSON secrets file outside the checkout containing just the four Worker secret names from the table above and their values. Use a random 32-byte relay key encoded as hex. Set `FLUID_SECRETS_FILE` to the absolute file path. Confirm the preview binding during the dry run.
 
 ```bash
-export FLUID_PREVIEW_VERSION=expanded
+export FLUID_PREVIEW_VERSION=atlas
 npm run build --prefix worker
 npm audit --prefix worker --audit-level=moderate
 (

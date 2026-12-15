@@ -2,7 +2,13 @@ import { type ImageId } from "./images.ts";
 import type { Design, Part } from "./design.ts";
 
 export const imageLabel = (image: ImageId) => image[0].toUpperCase() + image.slice(1);
-type Place = { id: string; label: string; part?: Part; group?: boolean; prompt: (image: ImageId) => string };
+type Place = {
+  id: string;
+  label: string;
+  part?: Part;
+  group?: boolean;
+  prompt: (image: ImageId) => string;
+};
 
 // Both the picker and the direct command parser use the same section numbers.
 // This keeps two galleries distinguishable even if they have the same title.
@@ -11,8 +17,40 @@ export function imagePlaces(design: Design | null): Place[] {
   const counts = new Map<string, number>();
   for (const part of design?.parts ?? []) {
     const { kind, title, id } = part;
-    const group = kind === "gallery" || kind === "filmstrip" || kind === "polaroids" || kind === "collage";
-    if (!group && kind !== "hero" && kind !== "article" && kind !== "image" && kind !== "postcard") continue;
+    const group = [
+      "gallery",
+      "filmstrip",
+      "polaroids",
+      "collage",
+      "slices",
+      "lightbox",
+      "flipbook",
+      "exhibit",
+      "photobooth",
+    ].includes(kind);
+    if (
+      !group &&
+      ![
+        "hero",
+        "article",
+        "image",
+        "postcard",
+        "loupe",
+        "darkroom",
+        "panhead",
+        "matting",
+        "duotone",
+        "cropper",
+        "triptych",
+        "iris",
+        "photopuzzle",
+        "colorprint",
+        "textmask",
+        "byline",
+        "auctions",
+      ].includes(kind)
+    )
+      continue;
     const n = (counts.get(kind) ?? 0) + 1;
     counts.set(kind, n);
     if (group && part.items.length >= 32) continue;

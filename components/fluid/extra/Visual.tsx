@@ -9,17 +9,35 @@ import Dialog from "../Dialog";
 import Swipe from "../Swipe";
 
 const fallback: ImageId[] = ["cove", "shore", "cliff", "fjord", "meadow", "mist"];
-function Compare({ part: { items, title } }: Props) {
+function Compare({
+  part: {
+    items,
+    title,
+    settings: { variant },
+  },
+}: Props) {
   const [at, set] = useState(50);
   return (
     <div className="fx-compare">
       <Picture image={items[1].image ?? "shore"} />
-      <div style={{ clipPath: `inset(0 ${100 - at}% 0 0)` }}>
+      <div
+        style={
+          variant === "dissolve"
+            ? { opacity: at / 100 }
+            : variant === "aperture"
+              ? { clipPath: "circle(" + at + "% at center)" }
+              : { clipPath: `inset(0 ${100 - at}% 0 0)` }
+        }
+      >
         <Picture image={items[0].image ?? "cove"} />
       </div>
-      <i style={{ left: at + "%" }} aria-hidden>
-        <b>↔</b>
-      </i>
+      {variant === "dissolve" || variant === "aperture" ? (
+        <output>{at}%</output>
+      ) : (
+        <i style={{ left: at + "%" }} aria-hidden>
+          <b>↔</b>
+        </i>
+      )}
       <input
         type="range"
         aria-label={"Compare " + title}
@@ -32,7 +50,14 @@ function Compare({ part: { items, title } }: Props) {
     </div>
   );
 }
-function Hotspots({ part: { items, title, image } }: Props) {
+function Hotspots({
+  part: {
+    items,
+    title,
+    image,
+    settings: { variant },
+  },
+}: Props) {
   const [index, set] = useState(0);
   const item = items[index % items.length];
   return (
@@ -59,6 +84,15 @@ function Hotspots({ part: { items, title, image } }: Props) {
         <small>{title}</small>
         <h3>{item.title}</h3>
         <p>{item.text}</p>
+        {(variant === "legend" || variant === "cards") && (
+          <div className="fv-labels" role="group" aria-label="Choose a point">
+            {items.slice(0, 8).map((r, i) => (
+              <button key={i} aria-pressed={r === item} onClick={() => set(i)}>
+                <span>{i + 1}</span> {r.title}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -86,6 +120,11 @@ function Specimen({ part }: Props) {
           <input type="range" min="18" max="124" value={size} onChange={(e) => set(+e.target.value)} />
         </label>
       </div>
+      {part.settings.variant === "glyph" && (
+        <div className="fv-glyph" aria-hidden="true" style={{ fontFamily: faces[font] }}>
+          {Array.from(sample.trim() || "A")[0]}
+        </div>
+      )}
       <textarea
         className="fx-sample"
         aria-label="Sample text"
@@ -95,6 +134,19 @@ function Specimen({ part }: Props) {
         style={{ fontFamily: faces[font], fontSize: size }}
         onChange={(e) => setText(e.target.value)}
       />
+      {part.settings.variant === "scale" && (
+        <div className="fv-scale" style={{ fontFamily: faces[font] }}>
+          {[0.75, 0.5, 0.25].map((f) => {
+            const px = Math.max(14, Math.round(size * f));
+            return (
+              <div key={f}>
+                <small>{px}px</small>
+                <span style={{ fontSize: px }}>{sample || "Aa"}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

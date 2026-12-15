@@ -36,8 +36,18 @@ export default function Completions({
   return (
     <div className="fluid-completions" onMouseDown={(e) => e.preventDefault()}>
       <div className="fluid-suggest-head" id="fluid-hint">
-        <span>{previewing ? "Preview · Enter to apply" : "Suggestions"}</span>
-        <span>{previewing ? "Esc to cancel · Tab to complete" : "↑ ↓ Choose · Tab to complete"}</span>
+        <span>
+          {previewing ? (
+            <>
+              Preview<span className="fluid-key-hint"> · Enter to apply</span>
+            </>
+          ) : (
+            "Suggestions"
+          )}
+        </span>
+        <span className="fluid-key-hint">
+          {previewing ? "Esc to cancel · Tab to complete" : "↑ ↓ Choose · Tab to complete"}
+        </span>
       </div>
       <div role="listbox" id="fluid-options" aria-label="Prompt suggestions" ref={list}>
         {items.map(({ text, type, colors, style, image }, i) => {

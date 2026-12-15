@@ -45,13 +45,16 @@ export default function Inspector({
   busy,
 }: Props) {
   const part = design.parts.find((p) => p.id === target);
-  const label = part
-    ? part.kind === "hero"
-      ? "Hero"
-      : part.kind === "faq"
-        ? "FAQ"
-        : labelFor(part.kind)
-    : "Pick";
+  const label =
+    part?.kind === "workspace"
+      ? "Tasks"
+      : part
+        ? part.kind === "hero"
+          ? "Hero"
+          : part.kind === "faq"
+            ? "FAQ"
+            : labelFor(part.kind)
+        : "Pick";
   return (
     <div className="fluid-inspector" role="group" aria-label="Design controls">
       <div className="fluid-controls">

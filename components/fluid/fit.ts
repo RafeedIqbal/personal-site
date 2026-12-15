@@ -36,11 +36,13 @@ export function useTitleFit(part: Part, theme: Theme) {
     }
     width = h.clientWidth;
     measure();
+    let frame = 0;
     const observer = new ResizeObserver(([entry]) => {
       const next = entry.contentRect.width;
       if (width !== next) {
         width = next;
-        adjust();
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(adjust);
       }
     });
     observer.observe(h);
@@ -48,6 +50,7 @@ export function useTitleFit(part: Part, theme: Theme) {
     return () => {
       document.fonts.removeEventListener("loadingdone", measure);
       observer.disconnect();
+      cancelAnimationFrame(frame);
       h.style.removeProperty("--word-limit");
     };
   }, [part, theme]);

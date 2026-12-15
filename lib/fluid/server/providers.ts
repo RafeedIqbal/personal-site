@@ -175,7 +175,7 @@ export async function requestModel(
     throw new Refusal();
   }
   try {
-    return { provider, edit: applyOperations(input.design, decoded, choices) };
+    return { provider, edit: applyOperations(input.design, decoded, choices, input.prompt) };
   } catch (error) {
     if (
       error instanceof FluidError &&

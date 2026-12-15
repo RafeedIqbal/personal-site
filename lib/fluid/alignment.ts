@@ -1,5 +1,7 @@
+import { compositions, isComposition } from "./compositions.ts";
+import { collectionStyles } from "./sets/index.ts";
 import type { Design, Part, Style, Kind } from "./design.ts";
-import { direction } from "./directions.ts";
+import { hasEdition, preferredCover, direction } from "./directions.ts";
 
 type Edge = "left" | "center" | "right";
 const centralized = new Set([
@@ -44,6 +46,7 @@ const editorial = new Set([
   "table",
 ]);
 const analytical = new Set([
+  "workspace",
   "dashboard",
   "stats",
   "metrics",
@@ -66,7 +69,8 @@ function placement(design: Design, part: Part): Edge {
   if (align === "alternate" && index >= 0) return index % 2 === 0 ? "left" : "right";
   if (align && align !== "auto" && align !== "alternate") return align;
   if (kind === "hero") {
-    const layout = part.settings.variant ?? look?.hero;
+    const layout = part.settings.variant ?? preferredCover(style, hasEdition(design));
+    if (isComposition(layout)) return compositions[layout].desktop;
     if (layout === "cover")
       return style === "cinema" ? "center" : style === "kitchen" || style === "coast" ? "right" : "left";
     if (
@@ -118,7 +122,8 @@ function placement(design: Design, part: Part): Edge {
 function narrowPlacement(design: Design, part: Part): Edge {
   const { style } = design.theme;
   if (part.kind === "hero") {
-    const layout = part.settings.variant ?? direction(style)?.hero;
+    const layout = part.settings.variant ?? preferredCover(style, hasEdition(design));
+    if (isComposition(layout)) return compositions[layout].small;
     if (["console", "spine", "window", "splitband", "stack"].includes(layout ?? "") || style === "index")
       return "left";
     if (layout === "cover" && style !== "cinema") return "left";
@@ -149,6 +154,7 @@ export function alignment(design: Design, part: Part) {
 // Explicit element commands bypass inference and still get a fitting starting
 // treatment. Adding another element never changes an existing theme.
 const initialStyles: Record<Kind, Style> = {
+  ...collectionStyles,
   navbar: "studio",
   sidebar: "blueprint",
   hero: "studio",
@@ -165,7 +171,7 @@ const initialStyles: Record<Kind, Style> = {
   playlist: "jazz",
   tabs: "basement",
   tasks: "wire",
-  calculator: "slate",
+  calculator: "dotmatrix",
   stats: "signal",
   quote: "library",
   ticker: "xerox",

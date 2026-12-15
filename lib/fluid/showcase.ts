@@ -50,7 +50,7 @@ export function setShopContent(page: Design, base: Style) {
       { title: "Raspberry tart", meta: "$6", tag: "All day", image: "pastry" },
       { title: "Chocolate slice", meta: "$5", tag: "All day", image: "cake" },
     ];
-  if ((base === "cafe" || base === "diner") && menu) {
+  if ((base === "cafe" || base === "diner" || base === "crema") && menu) {
     menu.items = [
       ...drinks.map((drink) => ({ ...drink })),
       {
@@ -59,6 +59,14 @@ export function setShopContent(page: Design, base: Style) {
         meta: "$5",
         image: base === "diner" ? "gelato" : "lemonade",
       },
+    ];
+  }
+  if (base === "selvedge" && products) {
+    products.title = "The rail";
+    products.items = [
+      { title: "Straight-leg jeans", meta: "76", image: "denim", tag: "Denim" },
+      { title: "Boxy jacket", meta: "128", image: "jacket", tag: "Outerwear" },
+      { title: "Canvas shoulder bag", meta: "42", image: "bag", tag: "Accessories" },
     ];
   }
   if (base === "sneakers" && products)
