@@ -353,6 +353,23 @@ const colorFamilies: [RegExp, (keyof typeof families)[]][] = [
     ["quiet", "sea", "dark"],
   ],
 ];
+// A style selector can never edit a part, honor a new named color, or
+// perform a second action. Exclude those requests before sending one.
+export function canChooseStyle(prompt: string, design: Design | null) {
+  if (!design || prompt.length > 160 || !/\b(vibe|mood|style|theme|feel|aesthetic|look)\b/i.test(prompt))
+    return false;
+  const text = prompt.toLowerCase();
+  if (
+    colorWords.test(text) ||
+    /\b(add|remove|replace|update|rename|include|exclude|put|move|resize|keep|preserve|except|without|avoid|not|don't|only|also|and|then|but|with|just|px|copy|text|new|sections?|colou?rs?|fonts?|layout|background|headline|contents?|typeface|center|left|right|padding|width|spacing|images?|photos?|charts?|buttons?|links?)\b|[#;:\n]|\d+(?:%|px|rem)\b|https?:/i.test(
+      text,
+    )
+  )
+    return false;
+  // “Swiss grid” is an art direction. It doesn't mean a grid of cards.
+  return mentions(text.replace(/swiss grid/g, "swiss")).length === 0;
+}
+
 // Named art directions still get a choice of ink and paper. Explicit
 // colors win, as do the colors of the design during unrelated edits.
 export function styleColors(request: string, style: Style, variation: string) {

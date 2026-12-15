@@ -2,6 +2,7 @@ import { useRowFields, useRowIndex, useRowKeys, useRowSet } from "../RowState";
 import { useState } from "react";
 import { ArrowRight, ArrowRightLeft, Check, MapPin, Plane, TrainFront, Wind } from "lucide-react";
 import type { travel } from "@/lib/fluid/sets/travel";
+import { packedBag } from "@/lib/fluid/packing";
 import { formatPrice, ratePrice } from "@/lib/fluid/price";
 import { Picture } from "../Collections";
 import { Bar, Finder, Stepper, Switcher, limit, numeric, usePick } from "../extra/common";
@@ -193,33 +194,62 @@ function Flight({ part, index }: ViewProps) {
   );
 }
 function Packing({ part, index }: ViewProps) {
-  const [weights, pack] = useRowFields<number>(part, "bag", { 0: 1, 1: 1 });
+  const [quantities, pack] = useRowFields<number>(part, "bag", { 0: 1, 1: 1 });
   const [max, set] = useState(5);
-  const current = sum(values(part).map((v, i) => Math.max(0, v) * (weights[i] ?? 0))) / 1000;
+  const keys = useRowKeys();
+  const { items, kg, packed, missing, weighed } = packedBag(part.items, quantities);
+  const progress = weighed ? kg / max : packed / items.length;
+  const weight = kg > 0 && kg < 0.001 ? "<0.001" : Number(kg.toFixed(3));
   return (
     <div className={"fv-bag fv-bag-" + index}>
       <div className="fa-stack fa-panel">
-        <Metric name="Packed">{Number(current.toFixed(3))} kg</Metric>
+        <Metric name={weighed ? (missing ? "Known weight" : "Packed") : "Packed items"}>
+          {weighed ? weight + " kg" : packed + " / " + items.length}
+        </Metric>
         {index === 1 ? (
           <div className="fv-case">
-            <div style={{ height: limit((current * 100) / max) + "%" }} />
+            <div style={{ height: limit(progress * 100) + "%" }} />
           </div>
         ) : (
-          <Bar percent={(100 * current) / max} />
+          <Bar percent={100 * progress} />
         )}
-        <b role="status">
-          {Math.abs(current - max).toFixed(2)} kg {current > max ? "over" : "left"}
-        </b>
-        <Slider name="Allowance" min={1} max={30} value={max} unit=" kg" set={set} />
+        <div role="status">
+          {weighed && (
+            <b>
+              {Math.abs(kg - max).toFixed(2)} kg {kg > max ? "over" : "left"}
+            </b>
+          )}
+          <p>
+            {packed} of {items.length} packed
+          </p>
+          {weighed && missing > 0 && (
+            <p>
+              {missing} packed {missing === 1 ? "item has" : "items have"} no weight.
+            </p>
+          )}
+        </div>
+        {weighed && <Slider name="Allowance" min={1} max={30} value={max} unit=" kg" set={set} />}
       </div>
       <div className={index === 0 ? "fa-columns" : "fa-list"}>
-        {part.items.map((p, i) => (
-          <div key={i} className="fa-spread">
-            <strong>{p.title}</strong>
-            <span>{p.meta} g</span>
-            <Stepper name={p.title} value={weights[i] ?? 0} onValue={(n) => pack({ ...weights, [i]: n })} />
-          </div>
-        ))}
+        {part.items.map((p, i) => {
+          const quantity = quantities[i] ?? 0;
+          const change = (n: number) => pack({ ...quantities, [i]: n });
+          return (
+            <div key={keys[i]} className="fa-spread" data-source-row={i}>
+              <label className="fv-check">
+                <input
+                  type="checkbox"
+                  checked={quantity > 0}
+                  onChange={(e) => change(e.target.checked ? 1 : 0)}
+                />
+                <strong data-edit-field="title">{p.title}</strong>
+              </label>
+              {items[i].label && <span data-edit-field="meta">{items[i].label}</span>}
+              <Stepper name={p.title} value={quantity} onValue={change} />
+              {p.text && <small data-edit-field="text">{p.text}</small>}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

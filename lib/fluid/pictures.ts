@@ -1,6 +1,16 @@
 import { type ImageId } from "./images.ts";
 import type { Design, Part } from "./design.ts";
 
+// Manual framing belongs to this photograph. A replacement, including a
+// prompt-driven one, gets the new photograph's own focal point.
+export function setPartImage(part: Part, id?: ImageId) {
+  if (part.image === id) return;
+  delete part.settings.focalX;
+  delete part.settings.focalY;
+  if (id) part.image = id;
+  else delete part.image;
+}
+
 export const imageLabel = (image: ImageId) => image[0].toUpperCase() + image.slice(1);
 type Place = {
   id: string;

@@ -2,6 +2,9 @@ import { contrast, mix } from "../colors.ts";
 import { colorNames, hex } from "../edits.ts";
 import { insert } from "../catalog.ts";
 import { MAX_SECTIONS, type Design, type Kind } from "../design.ts";
+import { settingImages } from "../subjects.ts";
+import { featureSource } from "../feature.ts";
+import { eventDate } from "../programme.ts";
 import { artDirect } from "./imagery.ts";
 import { wantsApp } from "./applications.ts";
 
@@ -80,7 +83,11 @@ export function pageGuidance(prompt: string, choices: Kind[]) {
     );
   if (eventListings(prompt) && choices.includes("schedule"))
     advice.push(
-      "For upcoming events use schedule with 3–4 outings or shows, each with a distinct name. Put the day and time in meta. Use tag for a short pace, genre or category. Give a meeting place and useful specifics in text.",
+      "For upcoming events use schedule with 4–5 outings or shows unless a count was specified. Use distinct names and consistent units. Prefer km for distances unless context suggests otherwise. Put the day and time in meta. Use tag for a short pace, genre or category. Give a meeting place and useful specifics in text.",
+    );
+  if (brandedPage(prompt) && choices.includes("faq"))
+    advice.push(
+      "Use 4–5 practical questions and concise, specific answers in an FAQ unless a count was specified. Give it a brief introduction. Never invent contact details.",
     );
   if (subscription(prompt) && choices.includes("pricing"))
     advice.push(
@@ -226,16 +233,21 @@ function refreshExamples(design: Design, prompt: string, today: Date) {
     return;
   const day = 86400000;
   for (const part of design.parts) {
-    if (part.kind !== "calendar" || !part.items.length) continue;
-    const dates = part.items.map((r) =>
-      r.meta && /^\d{4}-\d\d-\d\d$/.test(r.meta) ? Date.parse(r.meta) : NaN,
-    );
+    if (!["calendar", "schedule"].includes(part.kind) || !part.items.length) continue;
+    const stamps = part.items.map((row) => eventDate(row.meta ?? ""));
+    const dates = stamps.map((stamp) => stamp.utc ?? NaN);
     const midnight = Date.parse(today.toISOString().slice(0, 10));
     if (!dates.every((d) => d < midnight)) continue;
     const shift = Math.ceil((midnight + day - Math.min(...dates)) / (7 * day)) * 7 * day;
-    part.items.forEach((row, i) => {
-      row.meta = new Date(dates[i] + shift).toISOString().slice(0, 10);
+    const next = dates.map((date, index) => {
+      const ymd = new Date(date + shift).toISOString().slice(0, 10);
+      if (part.kind === "calendar") return ymd;
+      return [ymd, stamps[index].time].filter(Boolean).join(" · ");
     });
+    if (next.every((s) => s.length <= 65))
+      part.items.forEach((row, i) => {
+        row.meta = next[i];
+      });
   }
 }
 
@@ -278,7 +290,10 @@ export function finishComposition(design: Design, prompt: string, today = new Da
     const hero = design.parts.find((part) => part.kind === "hero");
     if (
       hero &&
-      /\b(?:images?|photos?|photography|illustrat\w+|pictures?|portraits?|gallery|portfolio)\b/i.test(prompt)
+      (settingImages(prompt).length > 0 ||
+        /\b(?:images?|photos?|photography|illustrat\w+|pictures?|portraits?|gallery|portfolio)\b/i.test(
+          prompt,
+        ))
     )
       artDirect(design, hero, prompt);
     return;
@@ -291,6 +306,24 @@ export function finishComposition(design: Design, prompt: string, today = new Da
     (room() ? insert(design, "hero", { title: design.name, text: undefined }) : undefined);
   if (hero) {
     artDirect(design, hero, prompt);
+    // New branded pages only. Don't backfill older drafts or fixed seeds.
+    if (
+      !hero.settings.feature &&
+      !/\b(?:no|without|hide|omit|simple|minimal|plain|text[- ]only)\b.{0,20}\b(?:hero|cart|bag|preview|buttons?|links?|widgets?|controls?)\b/i.test(
+        prompt,
+      )
+    ) {
+      if (
+        featureSource(design, "event") &&
+        /\b(?:upcoming|next|future|this week|coming soon)\b/i.test(prompt)
+      )
+        hero.settings.feature = "event";
+      else if (
+        featureSource(design, "bag") &&
+        /\b(?:shopping|cart|bag|checkout|buy|sell|storefront|store|shop)\b/i.test(prompt)
+      )
+        hero.settings.feature = "bag";
+    }
     if (hero.text === "A little corner of the internet to call my own.") delete hero.text;
     if (hero.title === "Welcome home") hero.title = design.name;
   }
@@ -302,8 +335,9 @@ export function finishComposition(design: Design, prompt: string, today = new Da
     !/\b(?:simple|minimal|plain|short|compact|small|no links?) (?:in the )?footer\b/i.test(prompt)
   ) {
     if (footer.title === "Thanks for stopping by.") footer.title = design.name;
-    if ((!footer.settings.variant || footer.settings.variant === "simple") && design.parts.length >= 5)
+    if (/\b(?:footer (?:navigation|links)|links in (?:the )?footer)\b/i.test(prompt))
       footer.settings.variant = "links";
+    else if (!footer.settings.variant) footer.settings.variant = "simple";
   }
   for (const part of design.parts) {
     if (part.kind === "poll" && !/[?？]/.test(part.title + " " + (part.text ?? "")) && !part.text)

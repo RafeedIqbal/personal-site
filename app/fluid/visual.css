@@ -800,3 +800,86 @@
     min-height: 44px;
   }
 }
+
+/* Measure the full, uncropped image. The focal marker remains visible at
+   the edge, even when the saved position is 0% or 100%. */
+.fve-framing {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ve-hint);
+}
+.fve .fve-aim {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  min-height: 0;
+  margin: 4px auto;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+  padding: 0;
+  border: 0;
+}
+.fve-aim img {
+  display: block;
+  border-radius: inherit;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.fve-aim i {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow:
+    0 0 0 2px #001511cc,
+    0 0 0 6px #00151130;
+  background: radial-gradient(white 2px, #00151199 2px 3px, transparent 3px);
+  pointer-events: none;
+}
+
+.fve-mat {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.fve-crop {
+  position: absolute;
+  box-shadow:
+    inset 0 0 0 1.5px white,
+    0 0 0 400px #0015118c;
+}
+.fve-crop-devices {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eef3ef;
+}
+.fve .fve-crop-devices button {
+  flex: 1;
+  font-size: 12px;
+}
+.fve .fve-crop-devices [aria-pressed="true"] {
+  background: white;
+  color: var(--ve-hot);
+  box-shadow: 0 1px 4px #00151126;
+}
+.fve-slider input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 879px) {
+  .fve-crop-devices {
+    display: none;
+  }
+}

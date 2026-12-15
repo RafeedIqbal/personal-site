@@ -326,7 +326,7 @@
     padding-block: 5px;
   }
 }
-@media (max-height: 650px) and (max-width: 640px) {
+@media (max-height: 735px) and (max-width: 640px) {
   .fluid-editor .fluid-dock[data-floating="true"] .fluid-composer {
     padding-block: 4px;
     gap: 2px;

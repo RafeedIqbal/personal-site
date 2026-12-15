@@ -319,3 +319,136 @@ test.describe("touch layout", () => {
     await expect(heading).toHaveText("Take these");
   });
 });
+
+test("frame a photo, reset it, then switch subjects and undo on the canvas", async ({ page }) => {
+  await open(page);
+  await button(page, "Visual edits").click();
+  await page.getByLabel("Selected section").selectOption("hero");
+  await button(page, "Replace image").click();
+  const aim = button(page, "Choose photo focal point");
+  const picture = page.locator(".fd-hero img");
+  await expect(picture).toHaveCSS("object-position", "35% 46%");
+  const previews = page.getByRole("group", { name: "Preview framing" });
+  for (const [label, width] of [
+    ["Phone", 390],
+    ["Tablet", 768],
+    ["Full", null],
+  ] as const) {
+    await previews.getByRole("button", { name: label, exact: true }).click();
+    if (width) await expect(page.locator(".fluid-stage")).toHaveCSS("width", width + "px");
+    await expect(page.locator(".fve-crop")).toBeVisible();
+    // Check the crop independently against the source aspect ratio and
+    // actual preview size, including which axis the visitor can pan.
+    const { dx, dy } = await picture.evaluate((el: HTMLImageElement) => {
+      const ratio =
+        el.clientWidth /
+        el.clientHeight /
+        (Number(el.getAttribute("width")) / Number(el.getAttribute("height")));
+      return { dx: Math.min(1, ratio), dy: Math.min(1, 1 / ratio) };
+    });
+    const mat = (await aim.boundingBox())!;
+    const crop = (await page.locator(".fve-crop").boundingBox())!;
+    expect(Math.abs(mat.width * dx - crop.width)).toBeLessThan(2);
+    expect(Math.abs(mat.height * dy - crop.height)).toBeLessThan(2);
+    expect(Math.abs(mat.x + (mat.width - crop.width) * 0.35 - crop.x)).toBeLessThan(2);
+    expect(Math.abs(mat.y + (mat.height - crop.height) * 0.46 - crop.y)).toBeLessThan(2);
+    await expect(page.getByLabel("Horizontal", { exact: true })).toBeEnabled({ enabled: dx <= 0.999 });
+    await expect(page.getByLabel("Vertical", { exact: true })).toBeEnabled({ enabled: dy <= 0.999 });
+  }
+  await aim.scrollIntoViewIfNeeded();
+  const rect = (await aim.boundingBox())!;
+  await aim.click({ position: { x: rect.width * 0.8, y: rect.height * 0.25 } });
+  await expect
+    .poll(async () =>
+      Math.round(Number(await page.getByLabel("Horizontal", { exact: true }).inputValue()) / 5),
+    )
+    .toBe(16);
+  await aim.press("Enter");
+  await aim.press("ArrowRight");
+  await aim.press("Shift+ArrowUp");
+  await expect(picture).toHaveCSS("object-position", "51% 40%");
+  await button(page, "Reset framing").click();
+  await expect(picture).toHaveCSS("object-position", "35% 46%");
+  await button(page, "Undo").click();
+  await expect(picture).toHaveCSS("object-position", "51% 40%");
+  await page.getByLabel("Search the image library").fill("pace");
+  await button(page, "Use pace image").click();
+  await expect(picture).toHaveCSS("object-position", "37% 0%");
+  await button(page, "Undo").click();
+  await expect(picture).toHaveCSS("object-position", "51% 40%");
+  await button(page, "Apply changes").click();
+  await button(page, "Exit visual edits").click();
+  await expect(picture).toHaveCSS("object-position", "51% 40%");
+  await fits(page);
+});
+
+test("the keyboard can select multiple sections and place a note without drawing", async ({ page }) => {
+  await open(page);
+  await button(page, "Visual edits").press("Enter");
+  await button(page, "Select multiple sections").press("Enter");
+  const choices = page.getByRole("group", { name: "Select sections" });
+  for (const name of [/Morning light/, /Things to pack/])
+    await choices.getByRole("checkbox", { name }).press("Space");
+  await expect(page.getByLabel("Selected section")).toHaveValue("many");
+  await button(page, "Align right").press("Enter");
+  await expect(page.locator(".fd-hero h1")).toHaveCSS("text-align", "right");
+  await expect(page.locator('[data-id="tasks"] h2')).toHaveCSS("text-align", "right");
+  await button(page, "Apply changes").press("Enter");
+  await page.getByLabel("Selected section").selectOption("hero");
+  await button(page, "Comment").press("Enter");
+  await button(page, "Add note to selection").press("Enter");
+  await expect(page.getByLabel("Private note")).toBeFocused();
+  await page.getByLabel("Private note").fill("Keep the coastline in view");
+  await button(page, "Delete note").press("Enter");
+  await expect(page.getByLabel("Private note")).toHaveCount(0);
+});
+
+test("changing a hero shortcut edits the matching navigation label only", async ({ page }) => {
+  await open(page);
+  await button(page, "Visual edits").click();
+  await expect(properties(page)).toBeVisible();
+  const link = page.locator('.fd-hero [data-edit-label="tasks"]');
+  await hit(page, link, true);
+  const field = page.getByLabel("Edit text on canvas");
+  await field.fill("Packing list");
+  await field.press("Enter");
+  await expect(link).toHaveText("Packing list");
+  await expect(page.locator('[data-id="navbar"] [data-edit-label="tasks"]').first()).toHaveText(
+    "Packing list",
+  );
+  await expect(page.locator('[data-id="tasks"] h2')).toHaveText("Things to pack");
+  await expect(page.locator(".fd-hero h1")).toHaveText("Morning light");
+});
+
+test("a chosen icon replaces the theme mark, 'none' hides it, and the navigation can stay visible", async ({
+  page,
+}) => {
+  await open(page);
+  await button(page, "Visual edits").click();
+  const nav = page.locator(".fd-navbar");
+  const mark = nav.locator(".fd-brand svg");
+  const side = properties(page);
+  await page.getByLabel("Selected section").selectOption("navbar");
+  await expect(mark).toHaveCount(1);
+  await side.getByRole("combobox", { name: "Layout", exact: true }).selectOption("stitch");
+  const icon = side.getByRole("combobox", { name: "Icon", exact: true });
+  await icon.selectOption("compass");
+  await expect(nav).toHaveAttribute("data-icon", "compass");
+  await expect(mark).toHaveCount(1);
+  const decor = () => nav.locator(".fd-brand").evaluate((el) => getComputedStyle(el, "::before").content);
+  expect(["none", "normal"]).toContain(await decor());
+  await icon.selectOption("none");
+  await expect(mark).toHaveCount(0);
+  expect(["none", "normal"]).toContain(await decor());
+  await icon.selectOption("heart");
+  await side.getByRole("combobox", { name: "On scroll", exact: true }).selectOption("stay");
+  await button(page, "Apply changes").click();
+  await expect(nav).toHaveAttribute("data-sticky", "true");
+  for (const width of [320, 375, 740, 1366]) {
+    await page.setViewportSize({ width, height: 714 });
+    await fits(page);
+    await expect(mark).toHaveCount(1);
+  }
+  await button(page, "Undo").click();
+  await expect(nav.locator(".fd-signature")).toHaveCount(1);
+});

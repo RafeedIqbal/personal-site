@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useState, type PointerEvent } from "react";
 import {
   AlignCenter,
   AlignLeft,
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   fonts,
+  sectionIcons,
   styles,
   patterns,
   type Design,
@@ -21,22 +22,32 @@ import {
   type Settings,
   type Theme,
 } from "@/lib/fluid/design";
-import { changeCopy, copyLimit, copyValue, type Target } from "@/lib/fluid/visual";
+import { changeCopy, copyLimit, copyValue, relativePoint, type Target } from "@/lib/fluid/visual";
 import { styleNames, displayTheme } from "@/lib/fluid/directions";
 import { modesFor, canShow, currentMode, modeLabel, setMode } from "@/lib/fluid/modes";
 import { sectionLimits, type Arrangement } from "@/lib/fluid/sections";
 import { palette, visible, contrast } from "@/lib/fluid/colors";
 import { remixColors } from "@/lib/fluid/colorways";
 import { images, assetIds, type ImageId } from "@/lib/fluid/images";
+import { featureSource } from "@/lib/fluid/feature";
+import { focusFor } from "@/lib/fluid/focal";
 import { imagePlaces } from "@/lib/fluid/pictures";
 import { subjectImages } from "@/lib/fluid/subjects";
+import type { Device } from "./Inspector";
+import { sectionNode, type Stage } from "./VisualTargets";
 import { Picture } from "./Collections";
 import { faces, sectionSurface } from "./theme";
 
 type Paint = "background" | "ink" | "accent" | "headingColor";
-type Dim = "spacing" | "radius" | "width" | "size" | "height" | "columns" | "mobile" | "bins";
+type Dim =
+  "spacing" | "radius" | "width" | "size" | "height" | "columns" | "mobile" | "bins" | "focalX" | "focalY";
 export type Mutate = (fn: (d: Design) => void, key?: string) => boolean;
-type Props = {
+type Preview = {
+  stage: Stage;
+  device: Device;
+  setDevice: (value: Device) => void;
+};
+type Props = Preview & {
   design: Design;
   targets: Target[];
   select: (target: Target) => void;
@@ -103,6 +114,138 @@ function Color({
       >
         <RotateCcw size={13} />
       </button>
+    </div>
+  );
+}
+
+// Measure the *rendered* image. A layout, font or viewport change can
+// resize its content box without changing the saved focus percentages.
+function usePhotoWindow(stage: Stage, id: string, image?: ImageId) {
+  const [frame, setFrame] = useState<{ width: number; height: number }>();
+  useLayoutEffect(() => {
+    if (!image) return;
+    const node = sectionNode(stage, id)?.querySelector<HTMLImageElement>("img.fd-picture");
+    if (!node) return;
+    const observer = new ResizeObserver(
+      ([
+        {
+          contentRect: { width, height },
+        },
+      ]) => {
+        if (!width || !height) return;
+        const size = images[image];
+        const relative = width / height / (size.width / size.height);
+        const cover = getComputedStyle(node).objectFit === "cover";
+        setFrame({
+          width: cover ? Math.min(100, relative * 100) : 100,
+          height: cover ? Math.min(100, 100 / relative) : 100,
+        });
+      },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [stage, id, image]);
+  return frame;
+}
+
+function Framing({
+  device,
+  setDevice,
+  frame,
+  image,
+  settings,
+  move,
+}: Omit<Preview, "stage"> & {
+  frame: ReturnType<typeof usePhotoWindow>;
+  image: ImageId;
+  settings: Settings;
+  move: (x?: number, y?: number) => void;
+}) {
+  const [autoX, autoY] = focusFor(image);
+  const x = settings.focalX ?? autoX,
+    y = settings.focalY ?? autoY;
+  const manual = settings.focalX !== undefined || settings.focalY !== undefined;
+  const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+  function point(event: PointerEvent<HTMLButtonElement>) {
+    const p = relativePoint(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect());
+    move(clamp(p.x), clamp(p.y));
+  }
+  return (
+    <div className="fve-framing">
+      <div role="group" aria-label="Preview framing" className="fve-crop-devices">
+        {(
+          [
+            ["auto", "Full"],
+            ["tablet", "Tablet"],
+            ["phone", "Phone"],
+          ] as const
+        ).map(([value, name]) => (
+          <button key={value} type="button" aria-pressed={device === value} onClick={() => setDevice(value)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="fve-aim"
+        aria-label="Choose photo focal point"
+        aria-describedby="fve-aim-tip"
+        style={{ width: Math.min(390, (154 * images[image].width) / images[image].height) }}
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          point(e);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) point(e);
+        }}
+        onClick={(e) => {
+          if (e.detail === 0) move(50, 50);
+        }}
+        onKeyDown={(e) => {
+          const inc = e.shiftKey ? 10 : 1;
+          const dx = e.key === "ArrowLeft" ? -inc : e.key === "ArrowRight" ? inc : 0;
+          const dy = e.key === "ArrowUp" ? -inc : e.key === "ArrowDown" ? inc : 0;
+          if (dx || dy) {
+            e.preventDefault();
+            move(clamp(x + dx), clamp(y + dy));
+          }
+        }}
+      >
+        <span className="fve-mat">
+          <Picture image={image} thumbnail />
+          {frame && (
+            <span
+              aria-hidden
+              className="fve-crop"
+              style={{
+                width: frame.width + "%",
+                height: frame.height + "%",
+                left: ((100 - frame.width) * x) / 100 + "%",
+                top: ((100 - frame.height) * y) / 100 + "%",
+              }}
+            />
+          )}
+        </span>
+        <i aria-hidden style={{ left: x + "%", top: y + "%" }} />
+      </button>
+      <div className="fve-line">
+        <span aria-live="polite" aria-atomic="true">
+          {x}% across · {y}% down
+        </span>
+        <button type="button" onClick={() => move()} disabled={!manual}>
+          Reset framing
+        </button>
+      </div>
+      <p id="fve-aim-tip">
+        {frame &&
+          (frame.width > 99.9 && frame.height > 99.9
+            ? "This width shows the full photo. "
+            : frame.width > 99.9
+              ? "Only the top and bottom crop at this width. "
+              : "Only the sides crop at this width. ")}
+        Drag or use the arrow keys to set the focus for all widths. Enter or Space centers it.
+      </p>
     </div>
   );
 }
@@ -224,7 +367,16 @@ export function TextField({
   );
 }
 
-export default function VisualProperties({ design, targets, select, update, arrange }: Props) {
+export default function VisualProperties({
+  stage,
+  device,
+  setDevice,
+  design,
+  targets,
+  select,
+  update,
+  arrange,
+}: Props) {
   const selection = targets[0];
   const page = selection.id === "page";
   const multiple = targets.length > 1;
@@ -267,6 +419,11 @@ export default function VisualProperties({ design, targets, select, update, arra
     if (page) pageStyle({ [name]: value }, group);
     else patch({ [name]: value }, group);
   };
+  const frame = usePhotoWindow(
+    stage,
+    selection.id,
+    !row && selection.field === "image" ? part?.image : undefined,
+  );
   function slider(name: Dim, label: string, min: number, max: number, initial: number, step = 1) {
     const direct = page ? theme[name as "size" | "radius" | "spacing" | "width"] : settings?.[name];
     const value = direct ?? initial;
@@ -280,10 +437,15 @@ export default function VisualProperties({ design, targets, select, update, arra
             max={max}
             step={step}
             aria-label={label}
+            disabled={
+              frame &&
+              ((name === "focalX" && frame.width > 99.9) || (name === "focalY" && frame.height > 99.9))
+            }
+            aria-describedby={name.startsWith("focal") ? "fve-aim-tip" : undefined}
             value={value}
             onChange={(e) => setDim(name, e.target.valueAsNumber)}
           />
-          <output>{direct === undefined ? "Auto" : value}</output>
+          <output>{direct === undefined ? "Auto" : value + (name.startsWith("focal") ? "%" : "")}</output>
         </label>
         <button
           type="button"
@@ -413,6 +575,65 @@ export default function VisualProperties({ design, targets, select, update, arra
                 </select>
               </label>
             )}
+            {["hero", "button", "navbar", "sidebar"].includes(part.kind) && (
+              <label>
+                Icon
+                <select
+                  value={part.settings.icon ?? ""}
+                  onChange={(e) => patch({ icon: (e.target.value || undefined) as Settings["icon"] })}
+                >
+                  <option value="">Automatic</option>
+                  {sectionIcons.map((icon) => (
+                    <option key={icon} value={icon}>
+                      {icon[0].toUpperCase() + icon.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {part.kind === "sidebar" && (
+              <label>
+                Position
+                <select
+                  value={part.settings.side ?? "left"}
+                  onChange={(e) => patch({ side: e.target.value as Settings["side"] })}
+                >
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                </select>
+              </label>
+            )}
+            {["navbar", "sidebar"].includes(part.kind) && (
+              <label>
+                On scroll
+                <select
+                  value={part.settings.sticky ? "stay" : "scroll"}
+                  onChange={(e) => patch({ sticky: e.target.value === "stay" })}
+                >
+                  <option value="scroll">Scroll with page</option>
+                  <option value="stay">Stay visible</option>
+                </select>
+              </label>
+            )}
+            {part.kind === "hero" &&
+              (part.settings.feature || featureSource(design, "event") || featureSource(design, "bag")) && (
+                <label>
+                  Live detail
+                  <select
+                    aria-label="Hero live detail"
+                    value={part.settings.feature ?? ""}
+                    onChange={(e) => patch({ feature: (e.target.value || undefined) as Settings["feature"] })}
+                  >
+                    <option value="">None</option>
+                    <option value="event" disabled={!featureSource(design, "event")}>
+                      Featured event
+                    </option>
+                    <option value="bag" disabled={!featureSource(design, "bag")}>
+                      Shopping bag
+                    </option>
+                  </select>
+                </label>
+              )}
             {items.length > 0 && (
               <label>
                 Content
@@ -437,6 +658,29 @@ export default function VisualProperties({ design, targets, select, update, arra
             )}
             {part.kind === "histogram" && slider("bins", "Bins", 1, 20, 5)}
           </section>
+          {selection.field === "image" &&
+            !row &&
+            currentImage &&
+            ["hero", "article", "image"].includes(part.kind) &&
+            !images[currentImage].src.endsWith(".svg") && (
+              <details open>
+                <summary>Photo framing</summary>
+                <div>
+                  <Framing
+                    device={device}
+                    setDevice={setDevice}
+                    frame={frame}
+                    image={currentImage}
+                    settings={part.settings}
+                    move={(x, y) =>
+                      patch({ focalX: x, focalY: y }, x === undefined ? undefined : key + "framing")
+                    }
+                  />
+                  {slider("focalX", "Horizontal", 0, 100, focusFor(currentImage)[0])}
+                  {slider("focalY", "Vertical", 0, 100, focusFor(currentImage)[1])}
+                </div>
+              </details>
+            )}
           {canImage && selection.field === "image" && (
             <Pictures
               image={currentImage}

@@ -20,6 +20,7 @@ import {
 import SectionBoundary from "./SectionBoundary";
 import EraArt from "./EraArt";
 import Signature from "./Signature";
+import HeroDetail from "./HeroDetail";
 import { Market } from "./Market";
 import { useReadingPosition } from "./useReadingPosition";
 import { LiveGuide } from "./LiveGuide";
@@ -53,7 +54,7 @@ import {
   Star,
   Waves,
 } from "lucide-react";
-import { alignment } from "@/lib/fluid/alignment";
+import { alignment, headingAlignment } from "@/lib/fluid/alignment";
 import { direction, displayTheme, hasEdition, motifFor } from "@/lib/fluid/directions";
 import { isExtra, transactionNotice } from "@/lib/fluid/elements";
 import Extra from "./extra/Extra";
@@ -63,7 +64,7 @@ import { pattern, sectionSurface, tokens } from "./theme";
 import { Collection, DataTable, Panels, Picture } from "./Collections";
 import { Calculator, Countdown, Dashboard, LocalForm, Plans, Playlist, Poll, Tasks, Ticker } from "./Widgets";
 import Dialog from "./Dialog";
-import { retainFocus, revealControl, useTitleFit } from "./fit";
+import { jump, retainFocus, revealControl, useTitleFit } from "./fit";
 
 const Selection = createContext<string | undefined>(undefined);
 const Comparing = createContext(false);
@@ -74,11 +75,6 @@ function usePage() {
   return design;
 }
 
-function jump(id: string) {
-  const el = document.getElementById("fd-" + id);
-  el?.focus({ preventScroll: true });
-  el?.scrollIntoView({ block: "start", behavior: "auto" });
-}
 function Link({
   id,
   children,
@@ -154,22 +150,44 @@ function DestinationIcon({ kind }: { kind?: Part["kind"] }) {
 }
 function JumpList({ part, close }: { part: Part; close?: () => void }) {
   const design = usePage();
-  const links = [{ id: "top", title: "Home", label: "Home", kind: undefined }, ...destinations(design)];
+  const sections = destinations(design);
   const icons = hasEdition(design) && ["toolbar", "boxed"].includes(currentMode(design, part));
   const numbered =
     part.settings.variant === "numbered" ||
     (!part.settings.variant &&
       (design.theme.style === "index" ||
         (part.kind === "navbar" && direction(design.theme.style)?.nav === "numbered")));
+  // The brand already goes home. A numbered index and the sidebar still
+  // need a first row that tracks the top of the document.
+  const branded =
+    hasEdition(design) &&
+    !numbered &&
+    part.kind === "navbar" &&
+    design.parts.some((p) => p.kind === "hero") &&
+    sections.length > 1;
+  const home = { id: "top", title: "Home", label: "Home", kind: undefined };
+  const primary =
+    branded && actions[sections[0].kind] && sections[0].kind !== "faq" ? sections[0] : undefined;
+  const links = primary
+    ? [...sections.slice(1), primary]
+    : branded || (hasEdition(design) && part.kind === "footer")
+      ? sections
+      : [home, ...sections];
   const comparing = useContext(Comparing);
   const { index, current } = useReadingPosition(numbered && hasEdition(design) && !comparing, design);
   return (
-    <div ref={index} className="fd-jumps">
+    <div ref={index} className="fd-jumps" data-site-nav={branded || undefined}>
       {links.map((p, i) => (
-        <Link key={p.id} id={p.id} close={close} current={p.id === current}>
+        <Link
+          key={p.id}
+          id={p.id}
+          close={close}
+          current={p.id === current}
+          className={primary === p ? "fd-nav-action" : undefined}
+        >
           {icons && <DestinationIcon kind={p.kind} />}
           {numbered && <small aria-hidden="true">{String(i + 1).padStart(2, "0")}</small>}
-          {p.label || p.title}
+          {primary === p ? shortcut(primary) : branded && p.kind ? navLabel(p) : p.label || p.title}
           {part.kind === "links" && <ArrowUpRight size={20} />}
         </Link>
       ))}
@@ -235,6 +253,7 @@ function Navigation({ part }: { part: Part }) {
     <nav
       ref={nav}
       data-sticky={sticky}
+      data-icon={part.settings.icon}
       data-place={place.desktop}
       data-narrow={place.small}
       aria-label={name}
@@ -302,12 +321,32 @@ const actions: Partial<Record<Part["kind"], string>> = {
   lookbook: "Open lookbook",
   tasks: "See tasks",
 };
+function navLabel(part: Part) {
+  if (part.label) return part.label;
+  const { title } = part;
+  if (!/^[ -~‘’“”–—·…]+$/.test(title)) return title;
+  if (part.kind === "faq" && /frequently asked questions/i.test(title)) return "FAQ";
+  if (title.split(/\s+/).length <= 2) return title;
+  const brief = title.replace(
+    /^(?:check out|take a look at|explore|discover|view|meet|see|visit|about|read|browse|upcoming|more about)\s+(?:(?:our|the|my|their|your|us)\s+)?/i,
+    "",
+  );
+  const category =
+    /\b(checklist|events|updates|photos|directions|exhibitions|tickets|menu|locations|pricing|calendar|workshops|lessons|classes|lineup|services|hours|team|program|questions|reviews|highlights|schedule|dates)$/i.exec(
+      brief,
+    );
+  const name = brief.split(/\s+/).length <= 2 ? brief : (category?.[1] ?? title);
+  return name[0].toUpperCase() + name.slice(1);
+}
+
 function shortcut(part: Part) {
   const text = part.label || part.title;
   if (!/^[ -~‘’“”–—·…]+$/.test(text)) return text;
   if (
     part.label &&
-    !/^(?:schedule|team|hours|calendar|gallery|menu|faq|products|pricing|playlist|poll|events)$/i.test(text)
+    !/^(?:schedule|team|hours|calendar|gallery|menu|faq|products|pricing|playlist|poll|events|(?:upcoming )?(?:rides|runs|classes|shows|workshops|sessions|tours|concerts|hikes|gigs))$/i.test(
+      text,
+    )
   )
     return text;
   if (
@@ -337,6 +376,23 @@ function Hero({ part }: { part: Part }) {
     hasEdition(design) &&
     (style === "orbital" || style === "y2k") &&
     ["split", "circle", "reverse"].includes(variant);
+  const detail = part.settings.feature && <HeroDetail part={part} jump={jump} />;
+  const inset =
+    art &&
+    [
+      "split",
+      "circle",
+      "arch",
+      "reverse",
+      "porthole",
+      "inset",
+      "stair",
+      "lattice",
+      "disc",
+      "fieldnotes",
+      "handset",
+      "dispatch",
+    ].includes(variant);
   const destinationsHere = destinations(design);
   const wall = destinationsHere.find((item) => item.kind === "guestbook");
   const links = destinationsHere.slice(0, 2);
@@ -375,29 +431,41 @@ function Hero({ part }: { part: Part }) {
   );
   if (isComposition(variant)) {
     return (
-      <CompositionHero
-        layout={variant}
-        art={art}
-        title={part.title}
-        heading={titleNode}
-        caption={caption}
-        hasCaption={!!part.text || links.length > 0}
-      />
+      <>
+        <CompositionHero
+          layout={variant}
+          art={art}
+          title={part.title}
+          heading={titleNode}
+          caption={
+            <>
+              {caption}
+              {inset && detail}
+            </>
+          }
+          hasCaption={!!part.text || links.length > 0 || !!(inset && detail)}
+        />
+        {!inset && detail}
+      </>
     );
   }
   return (
-    <div className="fd-hero" data-era={framed ? style : undefined} data-layout={variant} data-art={!!art}>
-      <div className="fd-hero-copy">
-        {titleNode}
-        {caption}
+    <>
+      <div className="fd-hero" data-era={framed ? style : undefined} data-layout={variant} data-art={!!art}>
+        <div className="fd-hero-copy">
+          {titleNode}
+          {caption}
+          {inset && detail}
+        </div>
+        {art &&
+          (framed ? (
+            <EraArt image={art} jewel={style === "y2k"} />
+          ) : (
+            <Picture image={art} priority className={art === "saturn" ? "fd-planet" : ""} />
+          ))}
       </div>
-      {art &&
-        (framed ? (
-          <EraArt image={art} jewel={style === "y2k"} />
-        ) : (
-          <Picture image={art} priority className={art === "saturn" ? "fd-planet" : ""} />
-        ))}
-    </div>
+      {!inset && detail}
+    </>
   );
 }
 
@@ -587,6 +655,7 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
   const title =
     !separator && !["hero", "masthead", "ticker", "footer", "quote", "image", "button"].includes(part.kind);
   const place = alignment(design, part);
+  const heading = title ? headingAlignment(design, part) : undefined;
   const ownTitle = [
     "divider",
     "envelope",
@@ -655,7 +724,11 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
     >
       <div className="fd-inner">
         {title && (
-          <div className={ownTitle ? "sr-only" : "fd-intro"}>
+          <div
+            className={ownTitle ? "sr-only" : "fd-intro"}
+            data-place={heading?.desktop}
+            data-narrow={heading?.small}
+          >
             <Heading data-edit-field="title">
               <Mark part={part} />
               {part.title}

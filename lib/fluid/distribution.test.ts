@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { directEdit } from "./edits.ts";
 import { bins } from "./series.ts";
-import { observations, fromRows, maxSamples } from "./distribution.ts";
+import { insert, start } from "./catalog.ts";
+import { axisLabels, observations, fromRows, maxSamples } from "./distribution.ts";
 import { readDesign } from "./design.ts";
 
 test("histograms keep the supplied measurements and right-closed maximum", () => {
@@ -62,4 +63,126 @@ test("a targeted literal headline keeps the rest of a live design intact", () =>
     result.design.parts.filter((p) => p.kind !== "hero"),
     design.parts.filter((p) => p.kind !== "hero"),
   );
+});
+
+test("a phrasing change keeps equal-width counts local and preserves the actual measurements", () => {
+  const data = "-6, 1, 2, 7, 7";
+  for (const [prompt, title, unit] of [
+    ["Plot a histogram called “Days below zero” from " + data + " in 3 buckets", "Days below zero"],
+    ["Graph these test scores into three intervals: " + data, "Test scores"],
+    ["Show the distribution of air temperatures in °C using 3 bins: " + data, "Air temperatures", "°C"],
+    ["Chart these hourly changes in percent in 3 bins: " + data, "Hourly changes", "percent"],
+    [
+      "Show the distribution of spending in USD as a chart titled Daily change with three bins: " + data,
+      "Daily change",
+      "USD",
+    ],
+    ["Add a bar chart of how many orders fall into each of 3 price ranges: " + data, "Orders"],
+    ["Add a histogram of " + data + " with three bins", "Distribution"],
+  ]) {
+    const part = directEdit(prompt!, null)?.design.parts[0];
+    assert(part, prompt);
+    assert.equal(part.kind, "histogram");
+    assert.equal(part.title, title);
+    assert.equal(part.settings.bins, 3);
+    assert.equal(part.settings.unit, unit);
+    assert.deepEqual(fromRows(part.items).values, [-6, 1, 2, 7, 7]);
+  }
+  const sample = directEdit("Add a histogram of our response times in ms: 4, 12, 14", null)!.design;
+  const adjusted = directEdit("Change the bin count to eight", sample)!;
+  assert.equal(adjusted.design.parts.length, 1);
+  assert.equal(adjusted.design.parts[0].settings.bins, 8);
+  assert.equal(adjusted.design.parts[0].title, "Response times");
+  assert.equal(adjusted.design.parts[0].settings.unit, "ms");
+  assert.deepEqual(sample.parts[0].items, adjusted.design.parts[0].items);
+  assert.equal(directEdit("Add a histogram of running times in seconds: 1,2,3. Make it purple.", null), null);
+  assert.equal(directEdit("Add a histogram: -2, 7, 8, bad, 10", null), null);
+  assert.equal(directEdit("Add a histogram and a line chart with 3 bins for 10,20,30", null), null);
+});
+
+test("headline requests keep punctuation and resolve an exact unique string", () => {
+  const { design } = directEdit("Add a hero then add a gallery", null)!;
+  design.parts[0].title = "Climb the hill";
+  for (const [prompt, title] of [
+    ["The hero should say Ride on instead", "Ride on"],
+    ["Update the heading: Ride on!", "Ride on!"],
+    ["Can you change the big title to Ride on?", "Ride on"],
+    ["Please change the title of the hero to “Start here?”", "Start here?"],
+    ["Set the main title to Read more", "Read more"],
+    ["Set the main title to “Artists say: blue, red and green!”", "Artists say: blue, red and green!"],
+    ["Replace “Climb the hill” with “Ride on”", "Ride on"],
+  ]) {
+    const next = directEdit(prompt, design);
+    assert.equal(next?.design.parts[0].title, title, prompt);
+    assert.deepEqual(next.design.parts.slice(1), design.parts.slice(1));
+  }
+  design.parts[1].title = "Alpine views";
+  const renamed = directEdit("Change the title of the Alpine views section to Wildlife", design);
+  assert.equal(renamed?.design.parts[1].title, "Wildlife");
+  for (const brief of [
+    "Can you change the title to something friendlier?",
+    "The hero should say less",
+    "Rewrite the title to a shorter version",
+    "Change the headline to what a customer might say",
+    "Make the main title say more about our location",
+  ])
+    assert.equal(directEdit(brief, design), null, brief);
+  assert.equal(directEdit("The hero should say “Less”", design)?.design.parts[0].title, "Less");
+  design.parts[1].title = "Climb the hill";
+  assert.equal(directEdit("Replace “Climb the hill” with “Ride on”", design), null);
+  assert.equal(directEdit('Set the title to "Hello" and add a gallery', design), null);
+});
+
+test("graphs sit with related sections, honor existing placement and leave every original row intact", () => {
+  const page = start("Winter studio", "alpine");
+  insert(page, "navbar");
+  insert(page, "hero");
+  const schedule = insert(page, "schedule", { title: "Upcoming sessions" });
+  insert(page, "gallery");
+  insert(page, "faq");
+  insert(page, "footer");
+  const original = structuredClone(page);
+  const chart = directEdit(
+    "Add a histogram titled “Session durations” with values in minutes: 15, 20, 30, 40, 60. Use five bins.",
+    page,
+  )!;
+  assert.deepEqual(
+    chart.design.parts.map((p) => p.kind),
+    ["navbar", "hero", "schedule", "histogram", "gallery", "faq", "footer"],
+  );
+  assert.deepEqual(
+    chart.design.parts.filter((p) => p.kind !== "histogram").map((p) => p.id),
+    page.parts.map((p) => p.id),
+  );
+  assert.deepEqual(
+    chart.design.parts[2].items.map((p) => p.title),
+    schedule.items.map((p) => p.title),
+  );
+  assert.deepEqual(page, original);
+  const unrelated = directEdit(
+    "Add a histogram titled “Temperatures” with values in °C: -1, 0, 4, 7.",
+    page,
+  )!;
+  assert.deepEqual(
+    unrelated.design.parts.map((p) => p.kind),
+    ["navbar", "hero", "schedule", "gallery", "histogram", "faq", "footer"],
+  );
+  assert.deepEqual(axisLabels("Session durations", "minutes"), {
+    x: "Time (minutes)",
+    y: "Number of sessions",
+  });
+  assert.deepEqual(axisLabels("Temperatures", "°C"), { x: "Temperature (°C)", y: "Count" });
+});
+
+test("chained photo commands fill only the newly created section unless a separate one is requested", () => {
+  for (const owner of ["a hero", "an article"]) {
+    const result = directEdit("Add " + owner + " then add a forest photo", null)!;
+    assert.equal(result.design.parts.length, 1);
+    assert.equal(result.design.parts[0].image, "mist");
+    const another = directEdit("Add an image", result.design)!;
+    assert.equal(another.design.parts.length, 2);
+    assert.equal(another.design.parts[0].image, "mist");
+    assert.equal(another.design.parts[1].kind, "image");
+  }
+  assert.equal(directEdit("Add a hero then add an image section", null)!.design.parts.length, 2);
 });

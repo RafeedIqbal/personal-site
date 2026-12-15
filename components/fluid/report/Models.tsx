@@ -201,9 +201,10 @@ function TieBreak() {
         </table>
       </div>
       <p>
-        Some checks were too specific. A weekly grid missed the schedule check. An interactive task list
-        missed the packing check. A product grid with its own bag missed the separate checkout check. The
-        original scores stand so readers can see what the test measured.
+        On three of the six briefs, neither setting ever met all the requirements. Some checks were too
+        specific. A weekly grid missed the schedule check. An interactive task list missed the packing check.
+        A product grid with its own bag missed the separate checkout check. The original scores stand so
+        readers can see what the test measured.
       </p>
       <a className="fr-button" href="/fluid/benchmarks/builds.json" download="fluid-build-runs.json">
         <Download size={15} aria-hidden />
@@ -214,19 +215,21 @@ function TieBreak() {
 }
 function Results({ study }: { study: Study }) {
   const [task, set] = useState<Test["task"]>("build");
-  const rows = breakdown(study, task);
-  const winner = ranked(study, task)[0];
+  const order = ranked(study, task);
+  const rows = [...order, ...breakdown(study, task).filter((row) => !row.passed)];
+  const winner = order[0];
+  const choice = task === "build" ? ranked(extension, task)[0]?.lane : winner?.lane;
   const totals = metrics(study.runs);
-  const denominator = Math.max(...rows.map((d) => d.p50 ?? 0), 1);
+  const complete = metrics([...study.runs, ...extension.runs]);
   const cases = study.cases.filter((c) => c.task === task);
   return (
     <>
       <p className="fr-kicker">API study · {study.started.slice(0, 10)} UTC</p>
       <h2>Which model for which job?</h2>
       <p className="fr-intro">
-        {study.cases.length} briefs, {study.rounds} runs per brief and {totals.count} API attempts. We
-        compared task completion first, then median time to a correct result. Model time excludes the browser
-        and hosted relay.
+        {totals.count} API attempts on {study.cases.length} briefs, plus {extra.count} follow-ups. We recorded{" "}
+        {dollars(complete.nanoUSD)} in estimated usage for {complete.known} of {complete.count} calls. {complete.count - complete.known} had no receipt. Model time excludes the browser and hosted
+        relay.
       </p>
       <div className="fr-switch fr-filters" role="group" aria-label="Provider task">
         {tasks.map((t) => (
@@ -245,23 +248,33 @@ function Results({ study }: { study: Study }) {
           "No run passed all the checks."
         )}{" "}
         {task === "build" &&
-          "In a follow-up test, low effort produced more valid pages. Fluid now starts there."}
-        {task === "restyle" && "Jev selects a style from a list. It only entered this category."}
+          "On six new briefs, low effort gave 18 valid pages and passed 9/18. With reasoning off, 13 were valid and 6/18 passed. Fluid starts new builds on low."}
+        {task === "data" && "Faster settings missed checks. Fluid gives priority to a complete result."}
+        {task === "photo" && "This was the only setting that passed every photography check."}
+        {task === "edit" && "Haiku also passed every check. Median time broke the tie."}
+        {task === "restyle" &&
+          "Jev only selects a style. Fluid can now handle many named themes locally. This test forced API calls."}
       </p>
       <div className="fr-bench">
         <div className="fr-labels" aria-hidden>
           <span>Model · reasoning</span>
           <span>Pass</span>
           <span>Median</span>
-          <span>P90</span>
+          <span>Slowest</span>
           <span>Cost / pass</span>
         </div>
         {rows.map((row) => (
-          <div className="fr-result" key={row.lane}>
+          <div
+            className="fr-result"
+            key={row.lane}
+            data-choice={choice === row.lane}
+            data-weak={row.passed * 2 < row.count}
+          >
             <div>
               <b>{laneName[row.lane]}</b>
-              <span className="fr-meter">
-                <i style={{ width: ((row.p50 ?? 0) / denominator) * 100 + "%" }} />
+              {choice === row.lane && <span className="fr-choice">Initial pick</span>}
+              <span className="fr-meter" aria-hidden>
+                <i style={{ width: (row.passed * 100) / row.count + "%" }} />
               </span>
             </div>
             <span>
@@ -273,8 +286,8 @@ function Results({ study }: { study: Study }) {
               {seconds(row.p50)}
             </span>
             <span>
-              <small>P90</small>
-              {seconds(row.p90)}
+              <small>Slowest</small>
+              {seconds(row.slowest)}
             </span>
             <span>
               <small>Cost / pass</small>
@@ -284,8 +297,9 @@ function Results({ study }: { study: Study }) {
         ))}
       </div>
       <p className="fr-caption">
-        Shorter bars mean less waiting. The 90th percentile uses successful runs only. Cost per pass includes
-        metered failures. A ≥ marks incomplete billing data. One small study cannot predict the next response.
+        Bars show the share that passed. Muted bars passed fewer than half. Times cover passes only. Costs
+        include metered failures. A ≥ marks incomplete billing. The same small samples informed the initial
+        picks. Reliability comes first, then median time, then cost.
       </p>
       {task === "build" && <TieBreak />}
       <details key={task}>
@@ -323,6 +337,7 @@ function Results({ study }: { study: Study }) {
                 <th>Model</th>
                 <th>Valid</th>
                 <th>Checks</th>
+                <th>Median (all)</th>
                 <th>Input</th>
                 <th>Cached</th>
                 <th>Output</th>
@@ -340,6 +355,7 @@ function Results({ study }: { study: Study }) {
                   <td>
                     {row.met}/{row.checks}
                   </td>
+                  <td>{seconds(row.allMedian)}</td>
                   <td>{num(row.input)}</td>
                   <td>{num(row.cached)}</td>
                   <td>
@@ -414,8 +430,13 @@ function Results({ study }: { study: Study }) {
           Timing includes assembling the request, network time and applying a valid edit. Times are nearest
           ranks from passing samples. Luna’s labels refer to reasoning effort. The checks cover structure,
           data, copy or preserved content as listed. They can miss visual defects or reject a useful
-          alternative. The app can choose differently as real success rates, wait times and available credits
-          change.
+          alternative. The downloads include each result’s component types and row counts. The app can choose
+          differently as success rates, wait times and available credits change.
+        </p>
+        <p>
+          Provider configurations differed. Haiku used its standard prompt without an explicit cache. Luna
+          reported no cache reads on new pages, despite cache writes. It did reuse prompts on edits and
+          restyles. Both input length and caching affect the price comparison.
         </p>
         <a className="fr-button" href={source} download="fluid-provider-runs.json">
           <Download size={15} aria-hidden />

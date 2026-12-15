@@ -155,6 +155,29 @@
   border: 1px solid var(--rule);
   border-radius: var(--radius);
 }
+.fv-bag .fv-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 40px;
+  min-width: 0;
+  flex: 1 1 10em;
+}
+.fv-check input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  cursor: pointer;
+  accent-color: var(--strong);
+}
+.fv-bag .fa-spread > small {
+  flex-basis: 100%;
+  color: var(--muted);
+  line-height: 1.5;
+}
 .fv-case {
   display: flex;
   align-items: end;

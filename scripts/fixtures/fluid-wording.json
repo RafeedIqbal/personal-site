@@ -1,0 +1,26 @@
+{
+  "headline": [
+    "Change the hero headline to \"Weekend riders\"",
+    "Could you please update the main heading in the hero so it reads \"Weekend riders\" instead of \"Ride together\"? Thank you!",
+    "hey, can the hero title say 'Weekend riders' instead of 'Ride together'?",
+    "Replace \"Ride together\" with \"Weekend riders\" in the hero.",
+    "The hero headline currently says \"Ride together\". I'd like it to say \"Weekend riders\" instead.",
+    "New hero heading: \"Weekend riders\"",
+    "We're mostly a weekend crowd, so please rename the hero headline to \"Weekend riders\".",
+    "Please set the hero title to \"Weekend riders\", typed just like that with a lowercase r and no full stop.",
+    "the \"Ride together\" headline in the hero - make it \"Weekend riders\"",
+    "Looks good! One tweak: could the big headline at the top be \"Weekend riders\" rather than \"Ride together\"?"
+  ],
+  "histogram": [
+    "Add a 5-bin histogram titled \"Ride lengths\" for these ride distances in km: 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35",
+    "Could you please add a histogram of our ride distances to the page? In km they are 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35. I'd like five bins and the title \"Ride lengths\". Thank you!",
+    "can we get a histogram of our ride distances (km) on here? title \"Ride lengths\", 5 bins, data is 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35",
+    "Here are our ride distances in kilometres: [5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35]. Please show them on the site as a histogram with 5 bins and the title \"Ride lengths\".",
+    "I want to show people how far we usually ride. Please add a histogram of these ride distances in km, with 5 bins and the title \"Ride lengths\": 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35",
+    "Histogram please: ride distances in km, 5 bins, title \"Ride lengths\". Values: 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35",
+    "Would it be possible to include a histogram of the distances we ride? Use five bins, title it \"Ride lengths\", and plot these km values: 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35.",
+    "Got some ride data for you (distances in km): 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35. Can you turn it into a histogram on the page? 5 bins, titled \"Ride lengths\".",
+    "Please add one new thing: a histogram. Title: \"Ride lengths\". Bins: 5. Ride distances in km: 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35",
+    "Let's add a histogram of how far our rides go. The title should be \"Ride lengths\", make it five bins, and the distances in km are 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35"
+  ]
+}

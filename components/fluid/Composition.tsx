@@ -122,6 +122,9 @@ export function CompositionHero({
       data-layout={layout}
       data-family={layoutInfo.family}
       data-art={!!art}
+      data-photo={
+        (art && !images[art].src.endsWith(".svg") && !["nightwave", "disc"].includes(art)) || undefined
+      }
       data-caption={hasCaption}
       style={{ "--still": bitmap } as CSSProperties}
     >

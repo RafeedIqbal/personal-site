@@ -28,6 +28,9 @@ export default function Dialog({
       ref={dialog}
       aria-label={name}
       onCancel={(event) => {
+        // React bubbles cancel from a nested image viewer to its report.
+        // Only the top dialog should consume this Escape.
+        event.stopPropagation();
         event.preventDefault();
         onClose();
       }}
@@ -35,7 +38,16 @@ export default function Dialog({
         if (event.target === dialog.current) onClose();
       }}
       onKeyDown={(event) => {
-        if (onArrow && ["ArrowRight", "ArrowLeft"].includes(event.key)) {
+        if (
+          onArrow &&
+          !event.metaKey &&
+          !event.altKey &&
+          !event.ctrlKey &&
+          ["ArrowRight", "ArrowLeft"].includes(event.key)
+        ) {
+          const el = event.target as HTMLElement;
+          if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX))
+            return;
           event.preventDefault();
           onArrow(event.key === "ArrowRight" ? 1 : -1);
         }

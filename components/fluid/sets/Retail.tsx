@@ -1,5 +1,6 @@
 import { useRowFields, useRowIndex, useRowKeys, useRowSet } from "../RowState";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { jump } from "../fit";
 import { Check, Coffee, Gift, Heart, Package, ShoppingBag, Star, Truck } from "lucide-react";
 import type { Item } from "@/lib/fluid/design";
 import type { retail } from "@/lib/fluid/sets/retail";
@@ -597,7 +598,11 @@ function Availability({ part, index }: ViewProps) {
   );
 }
 function Checkout({ part, index }: ViewProps) {
-  const { bag, offer } = useInteractions();
+  const { bag, offer, keysFor } = useInteractions();
+  const fallback = useRowKeys();
+  const rowKeys = bag ? keysFor?.(bag.products) : fallback;
+  const root = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<number | null>(null);
   const [example, set] = useRowFields<number>(part, "quantity", { 0: 1, 1: 1 });
   const [method, choose] = useScratch(part, "delivery", 0);
   const [review, show] = useState(false);
@@ -608,32 +613,65 @@ function Checkout({ part, index }: ViewProps) {
   const total = cartTotals(prices(items), qty, discount);
   const sealed = review && !!count;
   const methods = ["In store", "Curbside", "Locker"];
+  useLayoutEffect(() => {
+    if (returnFocus.current === null) return;
+    const rows = root.current?.querySelectorAll<HTMLButtonElement>("[data-source-row] button:first-child");
+    const button =
+      rows?.[Math.min(rows.length - 1, returnFocus.current)] ??
+      root.current?.querySelector<HTMLButtonElement>(".fr-continue");
+    returnFocus.current = null;
+    button?.focus({ preventScroll: true });
+  }, [count]);
+  function change(i: number, n: number) {
+    if (!bag) return set({ ...example, [i]: n });
+    if (n === 0 && root.current?.contains(document.activeElement)) {
+      returnFocus.current = items.slice(0, i).filter((_, j) => qty[j]).length;
+    }
+    bag.change(i, n);
+  }
   return (
-    <div className={"fr-checkout fr-checkout-" + index}>
-      <div className={index === 2 ? "fa-columns" : "fa-list"}>
-        {items.map((p, i) =>
-          sealed && !qty[i] ? null : (
-            <div className="fa-spread" key={i}>
-              {p.image && <Picture image={p.image} thumbnail />}
-              <div className="fa-grow">
-                <strong>{p.title}</strong>
-                <p>{formatPrice(parsePrice(p.meta), sealed ? qty[i] : 1, true)}</p>
-              </div>
-              {sealed ? (
-                <b>× {qty[i]}</b>
-              ) : (
-                <Stepper
-                  name={"checkout " + p.title}
-                  value={qty[i] || 0}
-                  onValue={(n) => (bag ? bag.change(i, n) : set({ ...example, [i]: n }))}
-                />
-              )}
-            </div>
-          ),
+    <div
+      className={"fr-checkout fr-checkout-" + index}
+      data-empty={(!!bag && !count) || undefined}
+      ref={root}
+    >
+      <div className="fa-stack">
+        {bag && !count && (
+          <p role="status">Your bag is empty. Add something from the collection to see it here.</p>
+        )}
+        {(count > 0 || !bag) && (
+          <div className={index === 2 ? "fa-columns" : "fa-list"}>
+            {items.map((p, i) =>
+              (sealed || bag) && !qty[i] ? null : (
+                <div
+                  className="fa-spread"
+                  key={rowKeys?.[i] ?? i}
+                  data-source-id={bag?.products.id}
+                  data-source-row={i}
+                >
+                  {p.image && <Picture image={p.image} thumbnail />}
+                  <div className="fa-grow">
+                    <strong>{p.title}</strong>
+                    <p>{formatPrice(parsePrice(p.meta), sealed ? qty[i] : 1, true)}</p>
+                  </div>
+                  {sealed ? (
+                    <b>× {qty[i]}</b>
+                  ) : (
+                    <Stepper name={"checkout " + p.title} value={qty[i] || 0} onValue={(n) => change(i, n)} />
+                  )}
+                </div>
+              ),
+            )}
+          </div>
+        )}
+        {bag && (
+          <button className="fr-continue fd-secondary" onClick={() => jump(bag.products.id)}>
+            {count ? "Continue shopping" : "Browse products"}
+          </button>
         )}
       </div>
       <div className="fa-panel fa-stack">
-        <div className="fa-flex">
+        <div className="fa-flex" aria-live="polite">
           <ShoppingBag size={20} />
           {count} {count === 1 ? "item" : "items"}
           {bag ? " in your bag" : ""}
@@ -641,9 +679,11 @@ function Checkout({ part, index }: ViewProps) {
         {sealed ? (
           <strong>Collect · {methods[method]}</strong>
         ) : (
-          <Select label="Collection" options={methods} value={method} set={choose} />
+          (count > 0 || !bag) && <Select label="Collection" options={methods} value={method} set={choose} />
         )}
-        <Metric name={discount ? "Total · " + discount + "% off" : "Total"}>{total}</Metric>
+        {(count > 0 || !bag) && (
+          <Metric name={discount ? "Total · " + discount + "% off" : "Total"}>{total}</Metric>
+        )}
         <button className="fd-button" disabled={!count} onClick={() => show(!sealed)}>
           {sealed ? "Edit items" : "Preview order"}
         </button>

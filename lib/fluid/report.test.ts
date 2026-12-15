@@ -2,10 +2,22 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { metrics, percentile, ranked, tasks, type Study } from "./report/metrics.ts";
-import { time } from "./report/builders.ts";
+import {
+  prompts,
+  services,
+  trials,
+  tableInstructions,
+  tableTrial,
+  tableRecords,
+  observedFirst,
+  captureType,
+  time,
+  type Service,
+} from "./report/builders.ts";
 import { policy } from "./server/policy.ts";
 import { modelIds, price, requestModel, taskFor } from "./server/providers.ts";
 import { prepare } from "./server/compose.ts";
+import { kinds } from "./design.ts";
 import { start, insert } from "./catalog.ts";
 
 const study: Study = JSON.parse(readFileSync("public/fluid/benchmarks/providers.json", "utf8"));
@@ -22,6 +34,7 @@ test("published provider evidence has complete matched rounds, reconciled receip
       "ms",
       "nanoUSD",
       "ok",
+      "parts",
       "provider",
       "round",
       "tokens",
@@ -36,6 +49,12 @@ test("published provider evidence has complete matched rounds, reconciled receip
     if (m.lane === "jev") assert.equal(c.task, "restyle");
     assert.equal(m.model, modelIds[m.provider]);
     assert(m.ms > 0);
+    assert(m.parts && m.parts.length <= 32);
+    for (const part of m.parts) {
+      assert.deepEqual(Object.keys(part).sort(), ["kind", "rows"]);
+      assert(kinds.includes(part.kind));
+      assert(Number.isInteger(part.rows) && part.rows >= 0 && part.rows <= 32);
+    }
     if (m.tokens) {
       assert(
         Object.keys(m.tokens).every((k) =>
@@ -66,6 +85,8 @@ test("task priors track the winning effort within each provider, with specialist
       const [first, second] = ranked(more, "build");
       assert.equal(first.lane, "luna-" + policy.build.effort);
       assert.deepEqual([first.valid, second.valid, first.passed, second.passed], [18, 13, 9, 6]);
+      for (const example of ["tasks", "products", "weekly"])
+        assert(more.runs.some((m) => m.parts?.some((p) => p.kind === example)));
       const extended = metrics([...study.runs, ...more.runs]);
       assert.deepEqual([extended.count, extended.known, extended.nanoUSD], [288, 280, 183012442]);
     } else assert.equal(ranks[0].lane, task === "restyle" ? "jev" : "luna-" + policy[task].effort);
@@ -109,7 +130,62 @@ test("passing-only nearest rank timing and observed cost include different denom
   assert.equal(results.p90, 300);
   assert.equal(results.perSuccess, Math.round((3 * m.nanoUSD!) / 2));
   assert.equal(percentile([], 0.9), null);
-  assert.equal(time({ outcome: "observed", ms: 198746, bound: "upper", note: "" }), "≤ 198.8 s");
-  assert.equal(time({ outcome: "partial", ms: 150065, bound: "lower", note: "" }), "≥ 150.0 s");
+  assert.equal(time({ outcome: "observed", ms: 198746, bound: "upper", note: "" }), "≤ 3.4 min");
+  assert.equal(time({ outcome: "partial", ms: 150065, bound: "lower", note: "" }), "≥ 2.5 min");
   assert.equal(time(), "—");
+  assert.equal(time({ outcome: "observed", ms: 42123, bound: "upper", note: "" }), "≤ 43 s");
+  assert.equal(captureType(trials.fluid?.steps[0]), "Full page");
+  assert.equal(captureType(tableTrial.steps[1]), "Partial view");
+  for (const step of [0, 1, 2] as const) {
+    const rows = observedFirst(step).map((id) => trials[id]?.steps[step].ms ?? Infinity);
+    assert.deepEqual(
+      rows,
+      [...rows].sort((a, b) => a - b),
+    );
+  }
+});
+
+test("the public comparisons match the exact prompts, captures and separately labeled Omni test", () => {
+  const folder = "public/fluid/benchmarks/";
+  const text = readFileSync(folder + "builders.json", "utf8");
+  assert(!/@|__lovable_|x-vercel|bypass|bearer |access_token|\.vercel\.app|127\.0\.0\.1/i.test(text));
+  const report = JSON.parse(text);
+  assert.deepEqual(report.prompts, prompts);
+  assert.equal(report.standalone.length, Object.keys(services).length);
+  assert.deepEqual(
+    report.standalone.map((r: { id: string }) => r.id),
+    Object.keys(services),
+  );
+  assert.deepEqual(report.supplemental.prompts, [tableInstructions + " " + prompts[0], ...prompts.slice(1)]);
+  assert.deepEqual(report.supplemental.records, tableRecords);
+  const captures = new Set<string>();
+  for (const item of [...report.standalone, report.supplemental]) {
+    const trial = item === report.supplemental ? tableTrial : trials[item.id as Service];
+    assert(trial);
+    assert.equal(item.steps.length, prompts.length);
+    assert.equal(item.note, trial.note);
+    for (const [i, raw] of item.steps.entries()) {
+      const { submitted, step, ...info } = raw;
+      assert.equal(step, i + 1);
+      assert.deepEqual(info, trial.steps[i]);
+      if (info.outcome === "observed")
+        assert(info.ms && info.ms > 0 && info.image && info.cost && Date.parse(submitted) > 0);
+      if (info.outcome === "blocked") assert.equal(info.ms, undefined);
+      if (!info.image) continue;
+      assert(info.alt?.length);
+      assert.equal(info.image, (item === report.supplemental ? "omni-table" : item.id) + "-" + step + ".jpg");
+      assert(!captures.has(info.image));
+      captures.add(info.image);
+      const jpeg = readFileSync(folder + info.image);
+      assert.equal(jpeg.readUInt16BE(), 0xffd8);
+      assert.equal(jpeg.readUInt16BE(jpeg.length - 2), 0xffd9);
+    }
+  }
+  assert.equal(captures.size, 26);
+  assert.equal(captureType(trials.v0?.steps[2]), "Full page");
+  assert.deepEqual(report.fluid.calls, [1, 0, 0]);
+  assert.equal(
+    report.fluid.estimatedNanoUSD[0],
+    price("openai", { input: 3413, output: 491, write: 3410, cached: 0, longWrite: 0 }),
+  );
 });

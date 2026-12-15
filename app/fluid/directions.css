@@ -233,6 +233,7 @@
   text-transform: uppercase;
   font-style: italic;
   line-height: 1.08;
+  width: fit-content;
   border-left: 0.23em solid var(--accent);
   padding-left: 0.38em;
 }

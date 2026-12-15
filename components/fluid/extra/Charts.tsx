@@ -1,5 +1,5 @@
 import { metricLabel } from "@/lib/fluid/metrics";
-import { useRowFields } from "../RowState";
+import { useRowFields, useRowIndex } from "../RowState";
 import { useState } from "react";
 import { ArrowDownUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { type Props, usePick, Stepper, limit, numeric, Bar } from "./common";
@@ -271,7 +271,9 @@ function Plot({
     settings: { variant },
   },
 }: Props) {
-  const { active, select } = usePick(items.length);
+  const [pinned, select] = useRowIndex(-1);
+  const [hovered, point] = useState<number>();
+  const active = hovered !== undefined && hovered < items.length ? hovered : pinned;
   const ys = items.map((r) => numeric(r.meta, 0));
   const xs = items.map((r, i) => (kind === "scatter" ? numeric(r.tag, i) : i));
   const minY = Math.min(0, ...ys),
@@ -292,7 +294,7 @@ function Plot({
   // any of them can still be reached using the labeled controls below.
   const labels = new Set<number>();
   if (variant === "labels") {
-    labels.add(active);
+    if (active >= 0) labels.add(active);
     coords.forEach(([x, y], i) => {
       if (![...labels].some((j) => Math.abs(x - coords[j][0]) < 38 && Math.abs(y - coords[j][1]) < 36))
         labels.add(i);
@@ -300,6 +302,23 @@ function Plot({
   }
   const polygon = (pairs: number[][]) => pairs.map((p) => p.join(",")).join(" ");
   const selected = items[active];
+  function nearest(svg: SVGSVGElement, x: number, y: number) {
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return -1;
+    const local = new DOMPoint(x, y).matrixTransform(matrix.inverse());
+    // The horizontal position identifies a sample on a trend line.
+    // Scatter and radar can have more than one point on the same vertical.
+    let best = -1;
+    let distance = Infinity;
+    for (const [i, [cx, cy]] of coords.entries()) {
+      const d = Math.hypot(cx - local.x, kind === "trend" ? 0 : cy - local.y);
+      if (d < distance) {
+        best = i;
+        distance = d;
+      }
+    }
+    return best;
+  }
   const baseline = 218 - (194 * (0 - minY)) / (maxY - minY);
   return (
     <div className={"fx-panel fx-plot " + (radar ? "fx-graph" : "fx-stack")}>
@@ -307,7 +326,20 @@ function Plot({
         <svg
           viewBox={radar ? "0 0 300 250" : "0 0 500 245"}
           role="img"
-          aria-label={title + " · " + selected.title + " " + selected.meta}
+          aria-label={
+            selected
+              ? title + " · " + selected.title + " " + (selected.meta ?? ys[active])
+              : title + " · " + items.length + " points"
+          }
+          onPointerLeave={() => point(undefined)}
+          onPointerMove={(event) => {
+            if (event.pointerType === "mouse")
+              point(nearest(event.currentTarget, event.clientX, event.clientY));
+          }}
+          onClick={(event) => {
+            point(undefined);
+            select(nearest(event.currentTarget, event.clientX, event.clientY));
+          }}
         >
           {radar && variant === "petal" ? (
             <>
@@ -424,7 +456,9 @@ function Plot({
                   />
                 </>
               )}
-              <path d={"M" + points[active][0] + " 12V230"} stroke="var(--muted)" strokeDasharray="4 5" />
+              {active >= 0 && (
+                <path d={"M" + points[active][0] + " 12V230"} stroke="var(--muted)" strokeDasharray="4 5" />
+              )}
             </>
           )}
           {coords
@@ -474,7 +508,15 @@ function Plot({
       </div>
       <div className={radar ? "fx-legend" : "fx-actions"}>
         {items.map((r, i) => (
-          <button key={i} aria-pressed={i === active} onClick={() => select(i)}>
+          <button
+            key={i}
+            aria-pressed={i === active}
+            onFocus={() => {
+              point(undefined);
+              select(i);
+            }}
+            onClick={() => select(i)}
+          >
             {variant === "labels" ? i + 1 + ". " : ""}
             {r.title}{" "}
             <b>

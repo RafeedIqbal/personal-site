@@ -571,3 +571,19 @@
 .fr-services-2 .fa-list button[aria-pressed="true"] {
   border-inline-start: 5px solid var(--strong);
 }
+
+.fr-checkout .fr-continue {
+  justify-self: start;
+}
+.fr-checkout[data-empty] {
+  align-items: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+}
+.fr-checkout[data-empty] .fa-panel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  background: transparent;
+  border-color: var(--rule);
+  padding: var(--space);
+}

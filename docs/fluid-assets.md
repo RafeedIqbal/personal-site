@@ -390,6 +390,63 @@ The following photographs were selected from Wikimedia Commons on 15 December 20
 | fern | [Lady fern at Myrstigen trail 1.jpg](https://commons.wikimedia.org/wiki/File:Lady_fern_at_Myrstigen_trail_1.jpg) | W.carter |
 | cabin | [Frozen Cabin (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Frozen_Cabin_%28Unsplash%29.jpg) | Braden Barwich braden_barwich |
 | embers | [Enjoying the campfire. (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Enjoying_the_campfire._%28Unsplash%29.jpg) | Joshua Earle joshuaearle |
+| cityride | [Men cycling in Turin city (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Men_cycling_in_Turin_city_%28Unsplash%29.jpg) | paolo candelo paolocandelo |
+| parklane | [Riding a bike in the park (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Riding_a_bike_in_the_park_%28Unsplash%29.jpg) | Fritz Bielmeier fritzbielmeier |
+| spokes | [Bicycle tire wheel brake (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Bicycle_tire_wheel_brake_%28Unsplash%29.jpg) | Eric Crawford emc |
+| bikerack | [City Bike Rentals (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:City_Bike_Rentals_%28Unsplash%29.jpg) | Arkady Lifshits overdriv3 |
+| commute | [Bump-protected bike lane with bus 4th street austin.jpg](https://commons.wikimedia.org/wiki/File:Bump-protected_bike_lane_with_bus_4th_street_austin.jpg) | Places for Bikes |
+| nightbike | [Nite bike commuters Tillary St jeh.jpg](https://commons.wikimedia.org/wiki/File:Nite_bike_commuters_Tillary_St_jeh.jpg) | Jim.henderson |
+| cycleway | [Shared-use path in Broadmeadow, New South Wales.jpg](https://commons.wikimedia.org/wiki/File:Shared-use_path_in_Broadmeadow%2C_New_South_Wales.jpg) | JaredMcKenzie |
+| twowheels | [San Diego bicycles (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:San_Diego_bicycles_%28Unsplash%29.jpg) | Maria Soledad mshiraldo |
+| allotment | [Te Maramatanga Terrace Tunnel Community Garden.jpg](https://commons.wikimedia.org/wiki/File:Te_Maramatanga_Terrace_Tunnel_Community_Garden.jpg) | Tom Ackroyd |
+| winetasting | [Flowers wine at Fort Ross State Historic Park - Jenner, California - Sarah Stierch.jpg](https://commons.wikimedia.org/wiki/File:Flowers_wine_at_Fort_Ross_State_Historic_Park_-_Jenner%2C_California_-_Sarah_Stierch.jpg) | Sarah Stierch |
+| vineyard | [Syrah Grapes on the Vine.jpg](https://commons.wikimedia.org/wiki/File:Syrah_Grapes_on_the_Vine.jpg) | U.S. Geological Survey |
+| pizzaslice | [Margherita PIzza (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Margherita_PIzza_%28Unsplash%29.jpg) | Thomas Schweighofer thomasschweighoferdotnet |
+| pizzadough | [Pizza wheel (2015-06-20).jpg](https://commons.wikimedia.org/wiki/File:Pizza_wheel_%282015-06-20%29.jpg) | Lombroso |
+| pizzapie | [Pizza Margherita - San Francisco, CA.jpg](https://commons.wikimedia.org/wiki/File:Pizza_Margherita_-_San_Francisco%2C_CA.jpg) | Daderot |
+| sneakers | [Simple Sneakers (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Simple_Sneakers_%28Unsplash%29.jpg) | Manki Kim kimdonkey |
+| kicks | [Womens pink running shoes (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Womens_pink_running_shoes_%28Unsplash%29.jpg) | Hunter Johnson hjohnson02 |
+| menswear | [Mogadishu clothing store AMISOM Progress photos.jpg](https://commons.wikimedia.org/wiki/File:Mogadishu_clothing_store_AMISOM_Progress_photos.jpg) | AMISOM Public Information |
+| gallerywalk | [Interior - Auckland Art Gallery - Auckland, NZ - DSC09067.jpg](https://commons.wikimedia.org/wiki/File:Interior_-_Auckland_Art_Gallery_-_Auckland%2C_NZ_-_DSC09067.jpg) | Daderot |
+| barber | [Barbershop In Iran - Barber, Hairdresser 20.jpg](https://commons.wikimedia.org/wiki/File:Barbershop_In_Iran_-_Barber%2C_Hairdresser_20.jpg) | Mostafameraji |
+| barberchair | [Fashion stylists - Jorj Barber shop.jpg](https://commons.wikimedia.org/wiki/File:Fashion_stylists_-_Jorj_Barber_shop.jpg) | Mostafameraji |
+| petalpaper | [Flowers (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Flowers_%28Unsplash%29.jpg) | Joanna Kosinska joannakosinska |
+| dumbbells | [Pair of 8kg dumbbells (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Pair_of_8kg_dumbbells_%28Unsplash%29.jpg) | Cyril Saulnier c_reel |
+| weightroom | [Kurzhanteln 2 x 15 kg 2v2.jpg](https://commons.wikimedia.org/wiki/File:Kurzhanteln_2_x_15_kg_2v2.jpg) | Singlespeedfahrer |
+| lockers | [The box room at the gym Repeat Fitness.jpg](https://commons.wikimedia.org/wiki/File:The_box_room_at_the_gym_Repeat_Fitness.jpg) | Jan Laugesen fotofyn |
+| stillness | [Yoga sunrise. (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Yoga_sunrise._%28Unsplash%29.jpg) | Dave Contreras basixfilms |
+| sunsetyoga | [Yoga Uyuni Salt Flat (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Yoga_Uyuni_Salt_Flat_%28Unsplash%29.jpg) | Farsai C. clearsky |
+| beachyoga | [Yoga by the sea (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Yoga_by_the_sea_%28Unsplash%29.jpg) | Kristopher Allison kristopher_allison |
+| retriever | [Golden Retriever, Birmingham, United States (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Golden_Retriever%2C_Birmingham%2C_United_States_%28Unsplash%29.jpg) | Tanner Vines tannervee |
+| furball | [Woman holds sleeping puppy (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Woman_holds_sleeping_puppy_%28Unsplash%29.jpg) | freestocks.org freestocks |
+| dogpark | [Cute puppy running (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Cute_puppy_running_%28Unsplash%29.jpg) | Leo Rivas-Micoud leorivasmicoud |
+| donuts | [Donuts on the store shelf.jpg](https://commons.wikimedia.org/wiki/File:Donuts_on_the_store_shelf.jpg) | JustKronos |
+| glazed | [Rose & Pistachio Iced Donut - Stone Ground Donuts 2025-07-07.jpg](https://commons.wikimedia.org/wiki/File:Rose_%26_Pistachio_Iced_Donut_-_Stone_Ground_Donuts_2025-07-07.jpg) | Andy Li |
+| lunch | [Veggie burger on plate (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Veggie_burger_on_plate_%28Unsplash%29.jpg) | Markus Spiske markusspiske |
+| latteart | [Making a latte (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Making_a_latte_%28Unsplash%29.jpg) | Taylor Franz taylorrfranz |
+| cortado | [Latte art on cappuccino (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Latte_art_on_cappuccino_%28Unsplash%29.jpg) | Drew Coffman drewcoffman |
+| steep | [Pitcher of tea (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Pitcher_of_tea_%28Unsplash%29.jpg) | bady qb bady |
+| boutique | [Women's clothes store (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Women's_clothes_store_%28Unsplash%29.jpg) | Hannah Morgan hannahmorgan7 |
+| hangers | [Fabric patterns of vintage clothing in second-hand shop.jpg](https://commons.wikimedia.org/wiki/File:Fabric_patterns_of_vintage_clothing_in_second-hand_shop.jpg) | MAKY.OREL |
+| stoneware | [Bowl Emulating Chinese Stoneware MET DP170380.jpg](https://commons.wikimedia.org/wiki/File:Bowl_Emulating_Chinese_Stoneware_MET_DP170380.jpg) | Unknown |
+| fired | [Tang Sancai Porcelain Bowl 01.jpg](https://commons.wikimedia.org/wiki/File:Tang_Sancai_Porcelain_Bowl_01.jpg) | Gary Todd |
+| stilllife | [Bucharest mug (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Bucharest_mug_%28Unsplash%29.jpg) | Alexandru STAVRICĂ alexandru_stavrica |
+| groupclass | [The Views From Your Private Yoga Studio (194407539).jpeg](https://commons.wikimedia.org/wiki/File:The_Views_From_Your_Private_Yoga_Studio_%28194407539%29.jpeg) | Bali Real Estate |
+| surfshop | [Abandoned surfboard (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Abandoned_surfboard_%28Unsplash%29.jpg) | Louis Moncouyoux louis_moncouyoux |
+| surfbreak | [One with the surfboard (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:One_with_the_surfboard_%28Unsplash%29.jpg) | Cameron Kirby ckirby |
+| wipeout | [Surfboarder in Gull Lake (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Surfboarder_in_Gull_Lake_%28Unsplash%29.jpg) | Mike Levad mikelevad |
+| zen | [Zen Garden (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Zen_Garden_%28Unsplash%29.jpg) | pepe nero pepe_nero |
+| greenery | [Geneva botanical garden (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Geneva_botanical_garden_%28Unsplash%29.jpg) | Olivier Villard oliviervillard |
+| pastaroller | [Making Pasta (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Making_Pasta_%28Unsplash%29.jpg) | Jorge Zapata jorgezapatag |
+| tagliatelle | [Plate of Pasta (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Plate_of_Pasta_%28Unsplash%29.jpg) | Eaters Collective eaterscollective |
+| pesto | [Pesto Pasta (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Pesto_Pasta_%28Unsplash%29.jpg) | Eaters Collective eaterscollective |
+| noodles | [Handmade pasta noodles (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Handmade_pasta_noodles_%28Unsplash%29.jpg) | Sarah Boyle sboyle |
+| omakase | [Sushi chefs in black and white (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Sushi_chefs_in_black_and_white_%28Unsplash%29.jpg) | Nick Karvounis nickkarvounis |
+| maguro | [Sashimi at the Tsukiji Markets - Tokyo Japan (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Sashimi_at_the_Tsukiji_Markets_-_Tokyo_Japan_%28Unsplash%29.jpg) | Jonathan Forage jonathanforage |
+| ramen | [Soy Milk Ramen and Tonkotsu Miso Ramen by Goemon Ramen Bar.jpg](https://commons.wikimedia.org/wiki/File:Soy_Milk_Ramen_and_Tonkotsu_Miso_Ramen_by_Goemon_Ramen_Bar.jpg) | Andy Li |
+| broth | [Ramen Jump 002.jpg](https://commons.wikimedia.org/wiki/File:Ramen_Jump_002.jpg) | Ocdp |
+| artist | [Artist painting watercolor (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Artist_painting_watercolor_%28Unsplash%29.jpg) | Nik MacMillan nikarthur |
+| mural | [Artist spray painting flowers (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Artist_spray_painting_flowers_%28Unsplash%29.jpg) | Maxime Bhm maximebhm |
 
 ## Illustration and type
 

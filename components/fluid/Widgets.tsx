@@ -332,7 +332,9 @@ export function Dashboard({ part }: Props) {
                 return (
                   <div key={i} data-cursor={cursor === i || undefined} title={label(i) + " · " + display}>
                     <span style={{ height: n.height + "%" }} />
-                    <small>{points.length > 12 ? (i % 5 === 0 ? i + 1 : "") : label(i)}</small>
+                    <small aria-hidden="true">
+                      {points.length > 12 ? (i % 5 === 0 ? i + 1 : "") : label(i)}
+                    </small>
                     <span className="sr-only">
                       {label(i)} {display}
                     </span>

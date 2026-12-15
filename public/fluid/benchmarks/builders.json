@@ -1,0 +1,482 @@
+{
+  "version": 1,
+  "method": "One run per tool, three sequential prompts if the initial build succeeded. Times in ms from submission to observation of the requested rendered heading or chart. An upper bound includes the gap between checks. Missing times are unmeasured. Different models, account plans, credit units and network conditions. Screenshots are original full pages or visible portions of a preview. A blocked step may show the blocking message.",
+  "costs": "Token-based API estimate for Fluid. Credit amounts for other products are what their own interfaces displayed. Unreported usage is unknown. No currency conversion between credits.",
+  "assetBase": "/fluid/benchmarks/",
+  "prompts": [
+    "Build a one-page website for North Loop, a neighborhood cycling club. Add a navbar, a hero with the headline “Ride together”, a list of upcoming rides and a collapsible FAQ. Use cream and forest green. No backend.",
+    "Change the hero headline to “Weekend riders”.",
+    "Add a histogram titled “Ride lengths” with these distances in km: 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35. Use 5 bins."
+  ],
+  "expectedHistogram": {
+    "edges": [
+      5,
+      11,
+      17,
+      23,
+      29,
+      35
+    ],
+    "lastInclusive": true,
+    "counts": [
+      5,
+      4,
+      2,
+      3,
+      2
+    ]
+  },
+  "fluid": {
+    "commit": "144f07b25fb2b5de2f2128194e25628b5ca51307",
+    "model": "gpt-6-luna",
+    "effort": "low",
+    "modelMs": 7563,
+    "calls": [
+      1,
+      0,
+      0
+    ],
+    "estimatedNanoUSD": [
+      672050,
+      0,
+      0
+    ],
+    "inputTokens": [
+      3413,
+      0,
+      0
+    ],
+    "outputTokens": [
+      491,
+      0,
+      0
+    ],
+    "faqToggled": [
+      true,
+      true,
+      true
+    ]
+  },
+  "standalone": [
+    {
+      "id": "fluid",
+      "name": "Fluid",
+      "scope": "A single interactive page built from a component library. Local edits can skip generation. No independent deployment, arbitrary code or application backend.",
+      "url": "/fluid/demo",
+      "date": "15 Dec 2026",
+      "plan": "Hosted preview",
+      "note": "One GPT-6 Luna call with 3,413 input and 491 output tokens. Both changes ran in the browser. The screenshots omit the editor controls.",
+      "steps": [
+        {
+          "step": 1,
+          "submitted": "2026-12-15T16:52:59.072Z",
+          "ms": 11426,
+          "image": "fluid-1.jpg",
+          "alt": "Fluid’s green headline and wide cycling photo on a cream page, with three rides and a dark FAQ.",
+          "outcome": "observed",
+          "cost": "$0.000672",
+          "note": "Three dated rides with save buttons. The FAQ opened and closed. The wide photo cuts off the riders’ heads."
+        },
+        {
+          "step": 2,
+          "submitted": "2026-12-15T16:53:11.395Z",
+          "ms": 192,
+          "image": "fluid-2.jpg",
+          "alt": "Weekend riders in the original centered, condensed type above the cycling photograph.",
+          "outcome": "observed",
+          "cost": "$0 · local",
+          "note": "Only the headline changed. The ride list, photo and working accordion stayed in place."
+        },
+        {
+          "step": 3,
+          "submitted": "2026-12-15T16:53:12.443Z",
+          "ms": 822,
+          "image": "fluid-3.jpg",
+          "alt": "The updated club page with a five-bin Ride lengths histogram, bin slider and data controls below the FAQ.",
+          "outcome": "observed",
+          "cost": "$0 · local",
+          "note": "Five contiguous bins with counts 5, 4, 2, 3, 2. You can change the bins or values. The FAQ still works."
+        }
+      ]
+    },
+    {
+      "id": "lovable",
+      "name": "Lovable",
+      "scope": "A site builder with a preview toolbar for selecting elements, writing inline, annotating and commenting. It can also host a project.",
+      "url": "https://docs.lovable.dev/features/preview-toolbar",
+      "date": "15 Dec 2026",
+      "plan": "Free",
+      "note": "Three credits total. I skipped an optional question, then kept the default. The live preview appeared before Lovable finished its own checks.",
+      "steps": [
+        {
+          "step": 1,
+          "submitted": "2026-12-15T16:33:42.204Z",
+          "ms": 149642,
+          "bound": "upper",
+          "image": "lovable-1.jpg",
+          "alt": "Lovable’s cream page pairs a serif headline with an arched cycling photo above a green ride list.",
+          "outcome": "observed",
+          "cost": "2 credits",
+          "note": "Five dated rides, a group photo and a working FAQ. I opened the bike question."
+        },
+        {
+          "step": 2,
+          "submitted": "2026-12-15T16:39:22.346Z",
+          "ms": 15379,
+          "image": "lovable-2.jpg",
+          "alt": "Lovable’s updated Weekend riders headline wraps across two lines next to the original photograph.",
+          "outcome": "observed",
+          "cost": "0.2 credits",
+          "note": "The new headline wrapped onto two lines. The layout, photo and ride list stayed in place."
+        },
+        {
+          "step": 3,
+          "submitted": "2026-12-15T16:41:31.541Z",
+          "ms": 38850,
+          "image": "lovable-3.jpg",
+          "alt": "Lovable’s updated club page with five adjacent bars between the ride list and the FAQ.",
+          "outcome": "observed",
+          "cost": "0.8 credits",
+          "note": "All 16 rides accounted for. Five adjacent bars with counts 5, 4, 2, 3, 2 and units in km."
+        }
+      ]
+    },
+    {
+      "id": "v0",
+      "name": "Vercel v0",
+      "scope": "Generates code and offers a design mode with a layer tree and visual properties. Useful when a designer wants to refine a running preview.",
+      "url": "https://v0.app/docs/design-mode",
+      "date": "15 Dec 2026",
+      "plan": "Free · v0 Max",
+      "note": "The one-time credit meter ended $1.54 below the free grant. The opening meter was rounded. The balance fell by $0.36 while the last turn finished. These are account readings, not itemized costs. No token counts were shown.",
+      "steps": [
+        {
+          "step": 1,
+          "submitted": "2026-12-15T18:14:17.343Z",
+          "ms": 92591,
+          "image": "v0-1.jpg",
+          "alt": "An uppercase Ride together headline above a group photo and five rides on a forest green background.",
+          "outcome": "observed",
+          "cost": "Unreported",
+          "note": "Five rides and a sticky navigation bar. I opened the bike question. v0 continued checking the page after the preview appeared."
+        },
+        {
+          "step": 2,
+          "submitted": "2026-12-15T18:36:12.477Z",
+          "ms": 66401,
+          "bound": "upper",
+          "image": "v0-2.jpg",
+          "alt": "Weekend riders spans two lines above the same street photo, ride list and six FAQ entries.",
+          "outcome": "observed",
+          "cost": "Unreported",
+          "note": "The title changed between checks at 13.5 and 66.4 seconds. The photo and ride list stayed in place."
+        },
+        {
+          "step": 3,
+          "submitted": "2026-12-15T18:37:53.446Z",
+          "ms": 26379,
+          "image": "v0-3.jpg",
+          "alt": "Five green bars labeled 5, 4, 2, 3 and 2 between the rides and FAQ, with a note about bin boundaries.",
+          "outcome": "observed",
+          "cost": "Unreported",
+          "note": "v0 plotted all 16 distances correctly. The caption explains the inclusive final boundary. The FAQ still opened and closed."
+        }
+      ]
+    },
+    {
+      "id": "bolt",
+      "name": "Bolt.new",
+      "scope": "Can build a working app, connect a database and publish it. Its token budget covers work far beyond a single UI patch.",
+      "url": "https://support.bolt.new/building/quickstart",
+      "date": "15 Dec 2026",
+      "plan": "Free · Standard",
+      "note": "Bolt showed account-wide usage only. No project token count was available. A first-run survey overlapped the build.",
+      "steps": [
+        {
+          "step": 1,
+          "submitted": "2026-12-15T16:34:25.675Z",
+          "ms": 105819,
+          "bound": "upper",
+          "image": "bolt-1.jpg",
+          "alt": "Bolt’s cycling site uses light type over a dark green photo, five rows of rides and a stacked FAQ.",
+          "outcome": "observed",
+          "cost": "Tokens unreported",
+          "note": "Five rides and six questions. Expanding the bike question closed the first answer."
+        },
+        {
+          "step": 2,
+          "submitted": "2026-12-15T16:39:22.346Z",
+          "ms": 65216,
+          "bound": "upper",
+          "image": "bolt-2.jpg",
+          "alt": "Weekend riders replaces the headline on Bolt’s full-width photo.",
+          "outcome": "observed",
+          "cost": "Tokens unreported",
+          "note": "Headline and browser title changed. The first FAQ reopened after the update."
+        },
+        {
+          "step": 3,
+          "submitted": "2026-12-15T16:41:31.537Z",
+          "ms": 50844,
+          "image": "bolt-3.jpg",
+          "alt": "Bolt’s page with a five-bar Ride lengths chart between the ride listings and FAQ.",
+          "outcome": "observed",
+          "cost": "Tokens unreported",
+          "note": "The five intervals and counts matched. Gaps between the bars make it read like a bar chart."
+        }
+      ]
+    },
+    {
+      "id": "replit",
+      "name": "Replit Agent",
+      "scope": "An agent for planning, building and testing software, with backend and publishing tools. This brief uses only a small part of that workflow.",
+      "url": "https://docs.replit.com/features/agent/overview",
+      "date": "15 Dec 2026",
+      "plan": "Starter · Free mode",
+      "note": "The account had reached its monthly Starter limit before this test. No page was created and no upgrade was made.",
+      "steps": [
+        {
+          "step": 1,
+          "submitted": null,
+          "image": "replit-1.jpg",
+          "alt": "Replit’s upgrade dialog reports that the Starter monthly limit was reached.",
+          "outcome": "blocked",
+          "note": "Replit asked for an upgrade when the first prompt was submitted."
+        },
+        {
+          "step": 2,
+          "submitted": null,
+          "outcome": "blocked",
+          "note": "No project was available to edit."
+        },
+        {
+          "step": 3,
+          "submitted": null,
+          "outcome": "blocked",
+          "note": "No project was available to edit."
+        }
+      ]
+    },
+    {
+      "id": "figma",
+      "name": "Figma Make",
+      "scope": "Turns design references and instructions into interactive prototypes with visual editing. This test supplied only text, so it cannot assess fidelity to a design file.",
+      "url": "https://help.figma.com/hc/en-us/articles/42009840449175-Edit-a-Figma-Make-file",
+      "date": "15 Dec 2026",
+      "plan": "Free · Auto",
+      "note": "57 AI credits in total. Captures show the relevant part of the preview. The connection paused during the initial build, so its time is an upper bound.",
+      "steps": [
+        {
+          "step": 1,
+          "submitted": "2026-12-15T16:55:45.289Z",
+          "ms": 116992,
+          "bound": "upper",
+          "image": "figma-1.jpg",
+          "alt": "Figma’s oversized Ride together headline sits over a city cycling photograph with a calendar button.",
+          "outcome": "observed",
+          "cost": "29 AI credits",
+          "note": "Working FAQ and three rides. The upcoming calendar said June 2025, already past at test time."
+        },
+        {
+          "step": 2,
+          "submitted": "2026-12-15T17:00:00.959Z",
+          "ms": 8630,
+          "image": "figma-2.jpg",
+          "alt": "Weekend riders wraps onto two lines above the unchanged photograph of a cycling group.",
+          "outcome": "observed",
+          "cost": "6 AI credits",
+          "note": "The new headline wrapped. The layout adapted and kept the original photo and punctuation."
+        },
+        {
+          "step": 3,
+          "submitted": "2026-12-15T17:00:55.179Z",
+          "ms": 22130,
+          "image": "figma-3.jpg",
+          "alt": "Figma’s green columns on lime with five integer ranges and a cream accordion below.",
+          "outcome": "observed",
+          "cost": "22 AI credits",
+          "note": "Counts matched. Figma used integer ranges from 5–10 to 29–35 and supplied a screen-reader description."
+        }
+      ]
+    },
+    {
+      "id": "claude",
+      "name": "Claude Artifacts",
+      "scope": "Creates editable content and interactive tools alongside the conversation. The task here is a single page, a close match for an artifact.",
+      "url": "https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them",
+      "date": "15 Dec 2026",
+      "plan": "Fable 5.2 · Extra",
+      "note": "The web app didn’t show a price or token count for each change. Gaps between preview checks make the first and last times upper bounds.",
+      "steps": [
+        {
+          "step": 1,
+          "submitted": "2026-12-15T17:07:44.304Z",
+          "ms": 546202,
+          "bound": "upper",
+          "image": "claude-1.jpg",
+          "alt": "Claude’s green club page with a cream headline, a winding route and illustrated waypoints.",
+          "outcome": "observed",
+          "cost": "Unreported",
+          "note": "Four rides and an animated route illustration. The bike question opened and closed."
+        },
+        {
+          "step": 2,
+          "submitted": "2026-12-15T17:22:16.530Z",
+          "ms": 37263,
+          "image": "claude-2.jpg",
+          "alt": "Weekend riders with the original winding route and markers in Claude’s preview.",
+          "outcome": "observed",
+          "cost": "Unreported",
+          "note": "The headline changed. The route illustration and the four ride names stayed in place."
+        },
+        {
+          "step": 3,
+          "submitted": "2026-12-15T17:23:10.230Z",
+          "ms": 337359,
+          "bound": "upper",
+          "image": "claude-3.jpg",
+          "alt": "Claude’s five green bars with distance ticks, a written summary and an option to view a table.",
+          "cost": "Unreported",
+          "outcome": "observed",
+          "note": "Correct counts and half-open intervals, a text summary and an optional table. The final bin includes 35 km."
+        }
+      ]
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini Canvas",
+      "scope": "The conversation can build and revise an app in Canvas. Readers can copy a shared canvas to continue working.",
+      "url": "https://support.google.com/gemini/answer/16047321?hl=en",
+      "date": "15 Dec 2026",
+      "plan": "Canvas · Hydrogen",
+      "note": "No token or per-request price was shown. Images show the corresponding part of the fullscreen preview.",
+      "steps": [
+        {
+          "step": 1,
+          "submitted": "2026-12-15T17:00:00.029Z",
+          "ms": 42363,
+          "bound": "upper",
+          "image": "gemini-1.jpg",
+          "alt": "Gemini’s two-column club page features a serif title and a green-tinted image with the next ride overlaid.",
+          "outcome": "observed",
+          "cost": "Unreported",
+          "note": "Four rides, five questions and a working FAQ. I filtered to gravel, joined the ride locally, then undid it."
+        },
+        {
+          "step": 2,
+          "submitted": "2026-12-15T17:02:55.191Z",
+          "ms": 9275,
+          "image": "gemini-2.jpg",
+          "alt": "Gemini’s Weekend riders headline sits on one line next to the same photo and Saturday ride card.",
+          "outcome": "observed",
+          "cost": "Unreported",
+          "note": "The new headline stayed on one line. All four ride buttons and the FAQ remained."
+        },
+        {
+          "step": 3,
+          "submitted": "2026-12-15T17:03:40.605Z",
+          "ms": 11590,
+          "image": "gemini-3.jpg",
+          "alt": "Gemini’s five dark green bars, each with a count and a distance range, above the FAQ.",
+          "outcome": "observed",
+          "cost": "Unreported",
+          "note": "All five counts and distances matched. Bars are separated and neighboring labels share a boundary."
+        }
+      ]
+    },
+    {
+      "id": "omni",
+      "name": "Airtable Omni",
+      "scope": "Generates interface elements, layouts and visualizations around Airtable data. An empty website brief gives it less context than a real base.",
+      "url": "https://support.airtable.com/articles/6845086569-AI-generated-interface-elements-in-Airtable",
+      "date": "15 Dec 2026",
+      "plan": "Team trial",
+      "note": "Omni needed a named table. The separate test below gave it three sample records and an explicit instruction to use them.",
+      "steps": [
+        {
+          "step": 1,
+          "submitted": null,
+          "image": "omni-1.jpg",
+          "alt": "Airtable Omni says it couldn’t determine which tables were relevant.",
+          "outcome": "blocked",
+          "note": "Omni could not select a relevant table for the standalone brief."
+        },
+        {
+          "step": 2,
+          "submitted": null,
+          "outcome": "blocked",
+          "note": "No element to revise from the standalone brief."
+        },
+        {
+          "step": 3,
+          "submitted": null,
+          "outcome": "blocked",
+          "note": "No element to revise from the standalone brief."
+        }
+      ]
+    }
+  ],
+  "supplemental": {
+    "id": "omni",
+    "name": "Airtable Omni",
+    "scope": "Generates interface elements, layouts and visualizations around Airtable data. An empty website brief gives it less context than a real base.",
+    "url": "https://support.airtable.com/articles/6845086569-AI-generated-interface-elements-in-Airtable",
+    "date": "15 Dec 2026",
+    "plan": "Team trial · with table",
+    "note": "This is an interface inside a private Airtable base. The shared credit meter didn’t give a price per request.",
+    "steps": [
+      {
+        "step": 1,
+        "submitted": "2026-12-15T17:14:33.815Z",
+        "ms": 82676,
+        "bound": "upper",
+        "image": "omni-table-1.jpg",
+        "alt": "Airtable’s green Ride together interface with three dated rows and a collapsed FAQ.",
+        "cost": "Unreported",
+        "outcome": "observed",
+        "note": "Omni used all three records. I expanded the pace question. Time includes opening the generated interface."
+      },
+      {
+        "step": 2,
+        "submitted": "2026-12-15T17:18:57.050Z",
+        "ms": 18928,
+        "bound": "upper",
+        "image": "omni-table-2.jpg",
+        "alt": "The Weekend riders headline above the same three Airtable records.",
+        "cost": "Unreported",
+        "outcome": "observed",
+        "note": "The heading changed. I refreshed the preview to see the result."
+      },
+      {
+        "step": 3,
+        "submitted": "2026-12-15T17:19:46.757Z",
+        "ms": 20978,
+        "image": "omni-table-3.jpg",
+        "alt": "Airtable’s five green bars with counts and lower and upper distance limits on a cream background.",
+        "cost": "Unreported",
+        "outcome": "observed",
+        "note": "Omni plotted the supplied 16 distances with the correct five counts and labeled both axes."
+      }
+    ],
+    "table": "Upcoming rides",
+    "records": [
+      {
+        "name": "River Path",
+        "notes": "Saturday, Dec 19, 2026 · 8 am · 12 km · Social"
+      },
+      {
+        "name": "Hill Loop",
+        "notes": "Sunday, Dec 20, 2026 · 9 am · 24 km · Tempo"
+      },
+      {
+        "name": "Cafe Spin",
+        "notes": "Saturday, Dec 26, 2026 · 10 am · 8 km · Easy"
+      }
+    ],
+    "prompts": [
+      "Use the existing “Upcoming rides” table in this base. The ride names are in Name and the dates, distances and pace are in Notes. Render this as a custom interface element. Build a one-page website for North Loop, a neighborhood cycling club. Add a navbar, a hero with the headline “Ride together”, a list of upcoming rides and a collapsible FAQ. Use cream and forest green. No backend.",
+      "Change the hero headline to “Weekend riders”.",
+      "Add a histogram titled “Ride lengths” with these distances in km: 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35. Use 5 bins."
+    ]
+  }
+}

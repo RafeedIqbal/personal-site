@@ -141,10 +141,14 @@ test("themes, cover layouts, patterns and responsive photographs are real choice
     const data = direction(style)?.palette ?? originalPalettes[style as keyof typeof originalPalettes];
     palettes.add(data.slice(0, 3).join());
     const page = start("Composition", style);
-    const hero = insert(page, "hero", { image: "leaf" });
+    const hero = insert(page, "hero", { image: "leaf", text: undefined });
     const { desktop, small } = alignment(page, hero);
     wide.add(desktop);
     compact.add(small);
+    hero.text = "A longer paragraph needs a consistent starting edge on small screens.";
+    assert.notEqual(alignment(page, hero).small, "right", style);
+    hero.settings.mobilealign = "right";
+    assert.equal(alignment(page, hero).small, "right", style);
     const menu = suggestions(
       "Use the " + styleNames[style].slice(0, 2),
       style === "studio" ? run("Add a playlist") : design,

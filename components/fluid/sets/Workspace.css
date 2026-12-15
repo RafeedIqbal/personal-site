@@ -924,8 +924,8 @@
 }
 
 /* Leave the first real task in view on the shortest portrait phones. */
-@media (max-height: 650px) {
-  @container (max-width:480px) {
+@media (max-height: 735px) {
+  @container (max-width:640px) {
     .fd-page [data-part="workspace"]:only-child .fd-inner {
       padding-block: 12px;
     }

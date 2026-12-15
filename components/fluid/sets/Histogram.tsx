@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChartColumn, PencilLine, Table2 } from "lucide-react";
-import { fromRows, maxBins, maxSamples, observations } from "@/lib/fluid/distribution";
-import { bins } from "@/lib/fluid/series";
+import { fromRows, maxBins, maxSamples, observations, axisLabels } from "@/lib/fluid/distribution";
+import { bins, quartiles } from "@/lib/fluid/series";
 import { Slider, useScratch, type ViewProps } from "./common";
 import "./Histogram.css";
 
@@ -36,7 +36,7 @@ export default function Histogram({ part, index }: ViewProps) {
   const [control, change] = useScratch<Buckets | undefined>(part, "bin-count", undefined);
   const [edit, type] = useState<string>();
   const [table, setTable] = useState(false);
-  const [pin, select] = useState(0);
+  const [pin, select] = useState<number>();
   const [hover, point] = useState<number>();
   const manual = scratch?.source === source;
   const series = manual ? scratch.data : values;
@@ -45,87 +45,112 @@ export default function Histogram({ part, index }: ViewProps) {
   const count = control?.initial === initial ? control.value : initial;
   const data = bars(series, count, unit);
   const peak = Math.max(1, ...data.map((d) => d.count));
-  const active = Math.min(hover ?? pin, data.length - 1);
+  const active = hover ?? pin ?? -1;
+  const reading = data[active];
+  const axis = axisLabels(part.title, unit);
+  const median = quartiles(series)[2];
   const single = data.length === 1 && data[0].start === data[0].end;
   const checked = edit !== undefined && observations(edit);
   const style = ["bars", "skyline", "dots"][index];
   const ticks = !single && data.length ? [...data.map((d) => d.start), data.at(-1)!.end] : [];
   const stride = Math.ceil(Math.max(1, ...ticks.map((t) => t.length)) / 4);
   const chart = (
-    <div className="fhist-area">
-      <div className="fhist-sheet" style={{ minWidth: data.length * 40 }}>
-        <div
-          role="group"
-          aria-label={part.title + " histogram"}
-          className="fhist-bars"
-          data-shape={style}
-          onPointerLeave={() => point(undefined)}
-          onKeyDown={(event) => {
-            if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
-            event.preventDefault();
-            const next =
-              event.key === "End"
-                ? data.length - 1
-                : event.key === "Home"
-                  ? 0
-                  : (active + (event.key === "ArrowLeft" ? -1 : 1) + data.length) % data.length;
-            event.currentTarget.querySelectorAll("button")[next]?.focus();
-          }}
-        >
-          {data.map((r, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-label={r.description}
-              aria-pressed={i === active}
-              data-count={r.count}
-              onPointerEnter={(e) => {
-                if (e.pointerType === "mouse") point(i);
-              }}
-              onFocus={() => {
-                point(undefined);
-                select(i);
-              }}
-              onClick={() => {
-                point(undefined);
-                select(i);
-              }}
-            >
-              <span className="fhist-fill" style={{ height: (100 * r.count) / peak + "%" }}>
-                <b>{r.count}</b>
-                {index === 2 && r.count > 0 && (
-                  <svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet" aria-hidden>
-                    {Array.from({ length: r.count }, (_, j) => {
-                      const per = r.count;
-                      const cols = Math.ceil(Math.sqrt(per / 3));
-                      const rows = Math.ceil(per / cols);
-                      const step = Math.min(100 / cols, 300 / rows);
-                      return (
-                        <circle
-                          key={j}
-                          r={step * 0.41}
-                          cx={50 + ((j % cols) - (cols - 1) / 2) * step}
-                          cy={300 - (Math.floor(j / cols) + 0.5) * step}
-                        />
-                      );
-                    })}
-                  </svg>
-                )}
+    <div className="fhist-plot">
+      <span className="fhist-y">{axis.y}</span>
+      <div className="fhist-area">
+        <div className="fhist-sheet" style={{ minWidth: data.length * 40 }}>
+          <div
+            role="group"
+            aria-label={part.title + " histogram"}
+            className="fhist-bars"
+            data-shape={style}
+            onPointerLeave={() => point(undefined)}
+            onKeyDown={(event) => {
+              if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+              event.preventDefault();
+              const current = Array.from(event.currentTarget.querySelectorAll("button")).indexOf(
+                event.target as HTMLButtonElement,
+              );
+              const next =
+                event.key === "End"
+                  ? data.length - 1
+                  : event.key === "Home"
+                    ? 0
+                    : (current + (event.key === "ArrowLeft" ? -1 : 1) + data.length) % data.length;
+              event.currentTarget.querySelectorAll("button")[next]?.focus();
+            }}
+          >
+            {data.map((r, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={r.description}
+                aria-pressed={i === active}
+                data-count={r.count}
+                onPointerMove={(e) => {
+                  if (e.pointerType === "mouse") point(i);
+                }}
+                onFocus={(event) => {
+                  // Native focus can leave a partially visible bucket clipped by
+                  // the scroll container. Also cover Tab and screen reader focus.
+                  event.currentTarget.scrollIntoView({
+                    block: "nearest",
+                    inline: "nearest",
+                    behavior: "instant",
+                  });
+                  point(undefined);
+                  select(i);
+                }}
+                onClick={() => {
+                  point(undefined);
+                  select(i);
+                }}
+              >
+                <span className="fhist-fill" style={{ height: (100 * r.count) / peak + "%" }}>
+                  <b>{r.count}</b>
+                  {index === 2 && r.count > 0 && (
+                    <svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet" aria-hidden>
+                      {Array.from({ length: r.count }, (_, j) => {
+                        const per = r.count;
+                        const cols = Math.ceil(Math.sqrt(per / 3));
+                        const rows = Math.ceil(per / cols);
+                        const step = Math.min(100 / cols, 300 / rows);
+                        return (
+                          <circle
+                            key={j}
+                            r={step * 0.41}
+                            cx={50 + ((j % cols) - (cols - 1) / 2) * step}
+                            cy={300 - (Math.floor(j / cols) + 0.5) * step}
+                          />
+                        );
+                      })}
+                    </svg>
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="fhist-ticks" aria-hidden>
+            {ticks.map((t, i) => (
+              <span key={i} style={{ left: (i * 100) / data.length + "%" }}>
+                {t.length <= 10 &&
+                (i === 0 ||
+                  i === data.length ||
+                  (i % stride === 0 && i >= stride && i <= data.length - stride))
+                  ? t
+                  : ""}
               </span>
-            </button>
-          ))}
-        </div>
-        <div className="fhist-ticks" aria-hidden>
-          {ticks.map((t, i) => (
-            <span key={i} style={{ left: (i * 100) / data.length + "%" }}>
-              {t.length <= 10 &&
-              (i === 0 || i === data.length || (i % stride === 0 && i >= stride && i <= data.length - stride))
-                ? t
-                : ""}
-            </span>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
+      <div className="fhist-x">{axis.x}</div>
+      {data.length > 1 && (
+        <p className="fhist-rule">
+          Each bin includes its lower edge. The last bin also includes {data.at(-1)!.end}
+          {unit && " " + unit}.
+        </p>
+      )}
     </div>
   );
   return (
@@ -182,7 +207,8 @@ export default function Histogram({ part, index }: ViewProps) {
             if (!checked) return;
             remember({ source, data: checked });
             type(undefined);
-            select(0);
+            point(undefined);
+            select(undefined);
           }}
         >
           <label>
@@ -215,7 +241,8 @@ export default function Histogram({ part, index }: ViewProps) {
                 onClick={() => {
                   remember(undefined);
                   type(undefined);
-                  select(0);
+                  point(undefined);
+                  select(undefined);
                 }}
               >
                 Restore original values
@@ -228,10 +255,24 @@ export default function Histogram({ part, index }: ViewProps) {
         <>
           <div className="fhist-footer">
             <div className="fhist-reading" role="status" aria-atomic="true">
-              <b>{data[active].name}</b>
-              <span>
-                {single ? "All values are the same" : plural(data[active].count) + " · " + data[active].share}
-              </span>
+              {reading || single ? (
+                <>
+                  <b>{(reading ?? data[0]).name}</b>
+                  <span>
+                    {single ? "All values are the same" : plural(reading.count) + " · " + reading.share}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <b>
+                    Median {Number(median.toPrecision(8))}
+                    {unit && " " + unit}
+                  </b>
+                  <span>
+                    {table ? "Choose a range for details." : "Explore a bar to see its range and share."}
+                  </span>
+                </>
+              )}
             </div>
             {!single && (
               <Slider
@@ -241,6 +282,7 @@ export default function Histogram({ part, index }: ViewProps) {
                 value={count}
                 set={(value) => {
                   point(undefined);
+                  select(undefined);
                   change({ initial, value });
                 }}
               />

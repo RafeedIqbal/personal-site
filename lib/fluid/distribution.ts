@@ -58,33 +58,163 @@ function rowsFor(values: number[]): Item[] {
   }));
 }
 
-// This grammar is deliberately small. Complex requests continue to the
-// planner as a whole, with explicit measurements restored after planning.
+// Only infer a title from a short measurement phrase. Instructions about
+// color, layout or a second component still need the full page planner.
+const countNames = [
+  "zero",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+  "thirteen",
+  "fourteen",
+  "fifteen",
+  "sixteen",
+  "seventeen",
+  "eighteen",
+  "nineteen",
+  "twenty",
+];
+const amount = "(\\d+|" + countNames.join("|") + ")";
+const binName = "(?:bins?|buckets?|intervals?|ranges?)";
+const binsPattern = new RegExp(
+  "\\b" +
+    amount +
+    "[ -](?:(?:equal(?:-width| width)?|even|class|value|age|time|price|distance|score|size) )?" +
+    binName +
+    "\\b|\\b(?:" +
+    binName +
+    "|bin count|number of bins)\\s*(?:of|to|=|:)?\\s*" +
+    amount +
+    "\\b",
+  "i",
+);
+const chartKind =
+  /\b(?:histogram|frequency (?:chart|plot|distribution)|distribution (?:chart|plot|graph))\b/i;
+const chartVerb = /\b(?:distribution|chart|graph|bar chart|plot|visuali[zs]e|group|divide|bucket)\b/i;
+export function mentionsDistribution(prompt: string) {
+  return (
+    chartKind.test(prompt) ||
+    /\b(?:bins?|buckets?)\b/i.test(prompt) ||
+    (chartVerb.test(prompt) && (binsPattern.test(prompt) || /\bdistribution of\b/i.test(prompt)))
+  );
+}
+
+const measureName =
+  /(?:\b(?:histogram|distribution|frequency (?:chart|plot))\s+(?:of|for|showing|using|with)|^(?:please )?(?:plot|chart|graph|visuali[zs]e|group|divide))\s+(?:(?:these|those|a|an|the|my|our|this|some|following|sample|raw)\s+)*([\p{L}][\p{L}\p{M}'’ -]{0,54}?)(?=\s*[:;,]|\s+(?:in|by|into|from|with|using|as|for|data|values|measurements|numbers|samples|titled|named|called|of)\b|[\s:.;,[(]*$)/iu;
+const generic =
+  /^(?:raw |sample )?(?:with|using|from|of|in|for|data|values?|series|observations?|measurements?|points?|numbers?|list|following|samples?|data points?)$/i;
+const directive =
+  /\b(?:and|but|or|where|then|except|without|from|use|show|plot|create|add|change|set|make|compare|vs|highlight|below|above|next|after|before|bright|dark|light|red|teal|blue|orange|green|black|white|pink|purple|style|color|colou?red|bars|buckets?|bins?|chart|graph|histogram|stacked|cumulative|logarithmic|horizontal|vertical|weighted|relative|log|normalized|normalised|density|labelled|labeled)\b/i;
+const unitsPattern =
+  /(?:\b(?:km\/h|m\/s|km|cm|mm|kg|lbs?|mph|miles?|minutes?|mins?|seconds?|secs?|hours?|hrs?|meters?|metres?|days?|years?|ms|g|m|s|ft|kwh|bpm|fps|percent|usd|gbp|eur)\b|°[FC]\b|%)/i;
+
+function remove(text: string, match: RegExpExecArray) {
+  return text.slice(0, match.index) + " " + text.slice(match.index + match[0].length);
+}
+
 export function distributionRequest(raw: string) {
-  const quoted = /\b(?:titled|named|called|with (?:the )?title)\s+["“]([^"”]+)["”]/i.exec(raw);
-  let text = (quoted ? raw.replace(quoted[0], " ") : raw).replace(/[.?!]+$/, "");
-  const binMatch =
-    /\b(?:(\d+)[ -]bins?\b|(?:bins?|bin count|number of bins)\s*(?:of|to|=|:)?\s*(\d+)\b)/i.exec(text);
-  const count = binMatch ? Number(binMatch[1] ?? binMatch[2]) : undefined;
-  if (binMatch) text = text.replace(binMatch[0], " ");
+  const named = chartKind.test(raw) || (chartVerb.test(raw) && mentionsDistribution(raw));
+  let text = raw.trim().replace(/[.?!]+$/, "");
+  const quoted = /\b(?:titled|named|called|with (?:the )?title)\s+["“‘']([^"”’']{1,90})["”’']/i.exec(text);
+  const plain =
+    /\b(?:titled|named|called)\s+([\p{L}][\p{L}\p{M} \-]{0,68}?)(?=\s+(?:with|using|from|for|in)\b|[:;,\n]|$)/iu.exec(
+      text,
+    );
+  const caption =
+    quoted ?? (plain && !/\b(?:and|then|but|above|below|before|after)\b/i.test(plain[1]) ? plain : undefined);
+  if (caption) text = remove(text, caption);
+  const binMatch = binsPattern.exec(text);
+  const countText = binMatch && (binMatch[1] ?? binMatch[2]).toLowerCase();
+  const count = countText
+    ? /^\d+$/.test(countText)
+      ? Number(countText)
+      : countNames.indexOf(countText)
+    : undefined;
+  if (binMatch) text = remove(text, binMatch);
+
   const list =
-    /(?:^|[\s:[(])([+\-−.\d][+\-−.\deE]*(?:(?:\s*[,;|]\s*|\s+)[+\-−.\d][+\-−.\deE]*)+)(?=$|[\s)\],;.!?])/u.exec(
+    /(?:^|[\s:[(])([+\-−.\d][+\-−.\deE]*(?:(?:\s*[,;|]\s*|\s+)[+\-−.\deE]*)+)(?=$|[\s)\],;.!?%])/u.exec(
       text,
-    )?.[1];
-  const data = list && observations(list);
-  if (list) text = text.replace(list, " ");
-  const unit =
-    /\b(?:in )?(km|cm|mm|kg|lb|km\/h|mph|miles?|minutes?|seconds?|hours?|meters?|metres?|days?|years?|ms|g|m|s)\b/i.exec(
-      text,
-    )?.[1];
+    )?.[1] ?? /(?:^|[:[(])\s*([+\-−.\d][+\-−.\deE]*)\s*[\])]?$/u.exec(text)?.[1];
+  const data = list ? observations(list) : undefined;
+  // Preserve a delimiter so “of 1, 2, 3 with four bins” doesn't turn
+  // into a chart with the title “With”.
+  if (list) text = text.replace(list, ":");
+  const unit = unitsPattern.exec(text)?.[0];
+  if (unit) text = text.replace(unit, " ");
+  const measurement = measureName.exec(text);
+  // A request for counts in equal numeric ranges describes a histogram
+  // even if the writer calls it a bar chart.
+  const ranges =
+    binMatch && /\b(?:ranges?|intervals?)\b/i.test(binMatch[0])
+      ? /\bbar chart (?:showing|of) (?:how many|the number of) ([a-z -]{1,30}?) (?:fall|fit|are|land) (?:in|into) each(?: of)?\b/i.exec(
+          text,
+        )
+      : undefined;
+  const phrase = measurement ?? ranges;
+  const name = phrase?.[1].trim();
+  const label = name && data && !directive.test(name) && !generic.test(name) ? name : undefined;
+  if (label && phrase) text = remove(text, phrase);
   const rest = text
     .replace(
-      /\b(?:histogram|frequency chart|distribution plot|add|plot|create|make|draw|insert|show|change|set|update|replace|use|using|from|into|with|these|this|that|a|an|please|the|and|to|my|it|its|for|in|of|raw|sample|data|values?|series|observations?|measurements?|points?|numbers?|distances?|list|following|as|me|here|is|are|interactive)\b/gi,
+      /\b(?:histogram|frequency chart|frequency plot|frequency distribution|distribution plot|distribution chart|distribution graph|distribution|add|plot|graph|chart|create|make|draw|insert|show|change|set|update|replace|use|using|from|into|with|these|this|that|a|an|please|the|and|to|my|our|it|its|for|in|of|raw|samples?|data|values?|series|observations?|measurements?|points?|numbers?|list|following|as|me|here|is|are|interactive|visuali[zs]e|group|divide)\b/gi,
       " ",
     )
-    .replace(unit ?? "", " ")
     .replace(/[\s.?!;:,[\]()=]/g, "");
-  return { data, count, title: quoted?.[1].trim(), unit, simple: !rest && (!list || !!data) };
+  return {
+    named: named && (chartKind.test(raw) || !!data),
+    data,
+    count,
+    unit,
+    title: caption?.[1].trim() || (label && label[0].toUpperCase() + label.slice(1)),
+    simple:
+      !rest &&
+      (!list || !!data) &&
+      !/\b(?:and|then) (?:add|change|set|make|remove|style|plot|graph|chart|create|show|draw|edit)\b/i.test(
+        raw,
+      ),
+  };
+}
+
+// A unit is only a label. Never convert, round or relabel the source
+// observations or infer that they came from other records on the page.
+export function axisLabels(title: string, unit: string) {
+  const key = unit.toLowerCase();
+  const scale = /^(?:km|m|ft|miles?|meters?|metres?|cm|mm)$/.test(key)
+    ? "Distance"
+    : /^(?:°c|°f)$/.test(key)
+      ? "Temperature"
+      : /^(?:km\/h|mph|m\/s)$/.test(key)
+        ? "Speed"
+        : /^(?:kg|g|lbs?)$/.test(key)
+          ? "Weight"
+          : /^(?:days?|minutes?|mins?|seconds?|secs?|hours?|hrs?|s|ms|years?)$/.test(key)
+            ? "Time"
+            : "Value";
+  const subject =
+    /^([a-z]{2,16}) (?:lengths?|distances?|weights?|speeds?|durations?|sizes?|prices?|totals?)$/i.exec(
+      title,
+    )?.[1];
+  // Keep non-English, ambiguous, and plural nouns neutral.
+  const y =
+    subject && !/(?:s|x|y|ch|sh|time|total|average|daily|monthly|weekly|mean)$/i.test(subject)
+      ? "Number of " + subject.toLowerCase() + "s"
+      : "Count";
+  const x = unit
+    ? scale + " (" + unit + ")"
+    : title === "Waiting times in minutes"
+      ? "Waiting time (minutes)"
+      : "Value";
+  return { x, y };
 }
 
 export function setDistribution(part: Part, req: ReturnType<typeof distributionRequest>) {

@@ -12,7 +12,7 @@ type Bag = {
   change: (index: number, amount: number) => void;
   clear: () => void;
 };
-type Seats = { values: string[]; toggle: (name: string) => void };
+type Selection = { values: string[]; toggle: (name: string) => void };
 export type TaskOptions =
   | { order: Part["settings"]["order"] }
   | { scope: NonNullable<Part["settings"]["scope"]> }
@@ -29,8 +29,8 @@ const Context = createContext<{
   bagFor?: (products: Part) => Bag;
   session?: WeakMap<Part, Map<string, unknown>>;
   offer?: Offer;
-  seats?: Seats;
-  seatsFor?: (part: Part) => Seats;
+  seats?: Selection;
+  selectionFor?: (part: Part) => Selection;
   owner?: (part: Part) => Part;
   keysFor?: (part: Part) => string[];
 }>({});
@@ -162,7 +162,7 @@ export default function Interactions({
     };
   };
   const bag = products ? bagFor(products) : undefined;
-  const seatsFor = (part: Part): Seats => {
+  const selectionFor = (part: Part): Selection => {
     const key = owner(part);
     return {
       values: selected.get(key) ?? [],
@@ -178,7 +178,7 @@ export default function Interactions({
     };
   };
   const theater = single("seating");
-  const seats = theater && single("ticket") ? seatsFor(theater) : undefined;
+  const seats = theater && single("ticket") ? selectionFor(theater) : undefined;
   let offer: Offer | undefined;
   if (coupon && products) {
     const code = couponCode(coupon.text);
@@ -202,7 +202,7 @@ export default function Interactions({
   }
   return (
     <Context.Provider
-      value={{ offer, seats, seatsFor, bag, bagFor, owner, keysFor, design, session, showMode, suggest }}
+      value={{ offer, seats, selectionFor, bag, bagFor, owner, keysFor, design, session, showMode, suggest }}
     >
       {children}
     </Context.Provider>

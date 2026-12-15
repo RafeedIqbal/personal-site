@@ -1,6 +1,7 @@
 import { useRowFields, useRowIndex } from "../RowState";
 import { cartTotals, couponCode, formatPrice, parsePrice } from "@/lib/fluid/price";
 import { useLayoutEffect, useRef, useState } from "react";
+import { jump } from "../fit";
 import { useInteractions } from "../Interactions";
 import { Check, ChevronRight, MapPin, ShoppingBag, Tickets } from "lucide-react";
 import { Picture, Choices } from "../Collections";
@@ -35,7 +36,9 @@ function Cart({ part }: Props) {
   const { kind, items, settings, title } = part;
   const [privateQty, update] = useRowFields<number>(part, "private bag");
   const [expanded, set] = useState(false);
-  const { offer, bagFor } = useInteractions();
+  const { offer, bag, bagFor, design } = useInteractions();
+  const checkouts = design?.parts.filter((p) => p.kind === "checkout");
+  const destination = bag?.products.id === part.id && checkouts?.length === 1 ? checkouts[0] : undefined;
   const shared = kind === "products" ? bagFor?.(part) : undefined;
   const qty = shared?.quantities ?? privateQty;
   const count = items.reduce((n, _, i) => n + (qty[i] || 0), 0);
@@ -146,23 +149,32 @@ function Cart({ part }: Props) {
           </div>
         ))}
       </div>
-      <div className="fx-panel fx-stack">
+      <div className={destination ? "fx-linked-bag fx-stack" : "fx-panel fx-stack"}>
         <div className="fx-row">
           <span aria-live="polite">
             {product ? "Shopping bag" : custom ? "Selected" : "Estimate"} · {count}{" "}
             {count === 1 ? "item" : "items"}
           </span>
-          <strong className="fx-number" aria-live="polite">
+          <strong
+            className={destination || (product && !count) ? "fx-subtotal" : "fx-number"}
+            aria-live="polite"
+          >
             {total}
           </strong>
           <div className="fx-actions">
             <button disabled={!count} onClick={() => (shared ? shared.clear() : update({}))}>
               Clear
             </button>
-            <button aria-expanded={expanded} onClick={() => set(!expanded)}>
-              {expanded ? "Hide details" : "Review"}
-              <ChevronRight size={16} />
-            </button>
+            {destination ? (
+              <button onClick={() => jump(destination.id)}>
+                View bag <ChevronRight size={16} />
+              </button>
+            ) : (
+              <button aria-expanded={expanded} onClick={() => set(!expanded)}>
+                {expanded ? "Hide details" : "Review"}
+                <ChevronRight size={16} />
+              </button>
+            )}
           </div>
         </div>
         {applied && (
@@ -175,8 +187,9 @@ function Cart({ part }: Props) {
             </button>
           </div>
         )}
-        {expanded && (
+        {expanded && !destination && (
           <div>
+            {!count && <p>{product ? "Your bag is empty." : "Select items to see a breakdown."}</p>}
             {items.map(
               (r, i) =>
                 qty[i] > 0 && (
@@ -196,9 +209,11 @@ function Cart({ part }: Props) {
             )}
           </div>
         )}
-        <small>
-          {product ? "Preview only. No orders or payments." : "Local preview only. No transactions."}
-        </small>
+        {!destination && (
+          <small>
+            {product ? "Preview only. No orders or payments." : "Local preview only. No transactions."}
+          </small>
+        )}
       </div>
     </div>
   );
@@ -291,7 +306,7 @@ function Booking({ part: { items, settings } }: Props) {
 }
 function Seats({ part }: Props) {
   const local = useSet<string>();
-  const seats = useInteractions().seatsFor?.(part) ?? local;
+  const seats = useInteractions().selectionFor?.(part) ?? local;
   return (
     <div className="fx-theater">
       <div>Screen</div>

@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
   type FormEvent,
 } from "react";
-import { ChevronDown, LoaderCircle, PenLine } from "lucide-react";
+import { ArrowUpLeft, ChevronDown, LoaderCircle, PenLine } from "lucide-react";
 import ContinueDesign, { rememberDesign } from "./ContinueDesign";
 import PromptTools from "./PromptTools";
 // Slash takes focus in the same input event, even on a cold visit.
@@ -94,7 +94,12 @@ function useCanvasAction<T extends unknown[]>(handler: (...args: T) => void) {
 // Keep the prerendered input visible but do not accept a submission until
 // React owns its value and has attached keyboard and submit handlers.
 const subscribe = () => () => {};
-export default function Editor({ shared = false, demo }: { shared?: boolean; demo?: Step }) {
+type Example = Step & {
+  id?: string;
+  suggestions?: { label: string; text: string }[];
+};
+
+export default function Editor({ shared = false, demo }: { shared?: boolean; demo?: Example }) {
   const hydrated = useSyncExternalStore(
     subscribe,
     () => true,
@@ -105,7 +110,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   const [draft, setDraft] = useState<Draft | null>(
     demo
       ? {
-          id: "night-market-v1",
+          id: demo.id ?? "night-market-v1",
           revision: 0,
           updated: 0,
           design: demo.design,
@@ -188,6 +193,10 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   const canSuggest = !visual && suggesting && !busy && !collapsed && !modal && !picking;
   const options = canSuggest ? suggestions(text, design, target) : [];
   const showing = options.length > 0;
+  const examples =
+    instance === 0 && !text && !picked && !picking && !busy && !error && !message && saved && !showing
+      ? demo?.suggestions?.filter((item) => !draft?.prompts.includes(item.text))
+      : undefined;
   const previewDesign = usePreview(
     options[cursor],
     design,
@@ -428,7 +437,10 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     return () => window.removeEventListener("beforeunload", warn);
   }, [saved, activity, visualDraft]);
   function leaveSeed() {
-    if (window.location.pathname.startsWith("/fluid/s/") || window.location.pathname === "/fluid/demo")
+    if (
+      window.location.pathname.startsWith("/fluid/s/") ||
+      /^\/fluid\/demo(?:\/|$)/.test(window.location.pathname)
+    )
       window.history.replaceState(null, "", "/fluid");
     setSeed(null);
     setLoad("ready");
@@ -1080,6 +1092,21 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
           </button>
         ) : (
           <>
+            {!!examples?.length && (
+              <div className="fluid-demo-edits" role="group" aria-label="Try a comparison prompt">
+                {examples.map((example) => (
+                  <button
+                    type="button"
+                    key={example.text}
+                    title={example.text}
+                    onClick={() => writePrompt(example.text)}
+                  >
+                    <ArrowUpLeft size={15} aria-hidden />
+                    {example.label}
+                  </button>
+                ))}
+              </div>
+            )}
             {showing && (
               <Completions items={options} current={cursor} accept={complete} previewing={!!previewDesign} />
             )}

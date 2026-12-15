@@ -513,7 +513,7 @@
 .fh[data-layout="stair"] {
   --grid: minmax(0, 1fr) minmax(0, 1.35fr);
   --title-align: end;
-  --deck-align: center;
+  --deck-align: start;
   --target: 20cqi;
 }
 .fh[data-layout="stair"] .fh-art {
@@ -523,6 +523,29 @@
 }
 .fh[data-layout="stair"] .fh-original {
   clip-path: polygon(0 70%, 29% 70%, 29% 48%, 54% 48%, 54% 26%, 79% 26%, 79% 0, 100% 0, 100% 100%, 0 100%);
+}
+/* Keep the middle of a photograph clear. The deeper staircase is
+   useful for patterns, but it can cut through faces in group shots. */
+.fh[data-layout="stair"][data-photo] .fh-art {
+  background: var(--strong);
+  clip-path: polygon(0 24%, 12% 24%, 12% 16%, 24% 16%, 24% 8%, 36% 8%, 36% 0, 100% 0, 100% 100%, 0 100%);
+}
+.fh[data-layout="stair"][data-photo] .fh-original {
+  clip-path: polygon(0 28%, 15% 28%, 15% 20%, 27% 20%, 27% 12%, 39% 12%, 39% 0, 100% 0, 100% 100%, 0 100%);
+}
+.fh[data-layout="stair"][data-photo] .fh-art:has([data-top-subject]) {
+  clip-path: none;
+}
+.fh[data-layout="stair"][data-photo] .fh-original:has([data-top-subject]) {
+  inset-block-start: 8%;
+  clip-path: none;
+}
+.fh[data-layout="stair"][data-photo] .fh-art:has([data-top-subject])::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 92%;
+  background: var(--paper);
+  clip-path: polygon(0 0, 75% 0, 75% 33%, 50% 33%, 50% 67%, 25% 67%, 25% 100%, 0 100%);
 }
 .fh[data-layout="blossom"] {
   --areas: "art" "title" "deck";

@@ -86,3 +86,29 @@ test("selection prompts send relative bounds, field and row without the private 
   );
   assert.throws(() => selectedPrompt("x".repeat(MAX_PROMPT), ["gallery", "hero"], pin));
 });
+
+test("framing stays with its photo and is validated before edits or seeds", () => {
+  const target = { id: "hero", field: "image" } as const;
+  const design = visualEdit(page(), (d) => {
+    changeCopy(d, target, "pace");
+    Object.assign(d.parts[0].settings, { focalX: 0, focalY: 100 });
+  }).design;
+  assert.equal(design.parts[0].settings.focalX, 0);
+  changeCopy(design, target, "pace");
+  assert.equal(design.parts[0].settings.focalY, 100);
+  for (const n of [101, -1, 0.25]) {
+    assert.throws(() =>
+      visualEdit(design, (d) => {
+        d.parts[0].settings.focalX = n;
+      }),
+    );
+  }
+  assert.throws(() =>
+    visualEdit(design, (d) => {
+      d.parts[1].settings.focalX = 20;
+    }),
+  );
+  changeCopy(design, target, "cove");
+  assert.equal(design.parts[0].settings.focalX, undefined);
+  assert.equal(design.parts[0].settings.focalY, undefined);
+});

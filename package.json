@@ -12,7 +12,9 @@
     "test:fluid:catalog": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-catalog.mts",
     "test:fluid": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/fluid/*.test.ts",
     "test:ui": "npm run build && playwright test",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "eval:fluid:wording": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-wording.mts",
+    "eval:fluid:builders": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-compare.mts"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.3.1",

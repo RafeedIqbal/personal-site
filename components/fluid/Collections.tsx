@@ -1,5 +1,5 @@
-import { useRowIndex, useRowKeys, useRowSet } from "./RowState";
-import { useState, type CSSProperties } from "react";
+import { useRowIndex, useRowKeys, useBookmarks } from "./RowState";
+import { useRef, useState, type CSSProperties } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -11,6 +11,8 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { eventDate } from "@/lib/fluid/programme";
+import { focusFor } from "@/lib/fluid/focal";
 import type { Part } from "@/lib/fluid/design";
 import { images, photoWidths, rendition, type ImageId } from "@/lib/fluid/images";
 import Dialog from "./Dialog";
@@ -28,6 +30,7 @@ export function Picture({
   className?: string;
 }) {
   const photo = images[image];
+  const [x, y] = focusFor(image);
   const scalable = photo.src.endsWith(".svg");
   const small = thumbnail && !scalable;
   // These files are pre-sized and local. No generated value ever becomes a URL.
@@ -48,7 +51,14 @@ export function Picture({
           : undefined
       }
       decoding="async"
-      style={{ "--image-ratio": photo.width + " / " + photo.height } as CSSProperties}
+      data-top-subject={y <= 25 || undefined}
+      style={
+        {
+          "--image-ratio": photo.width + " / " + photo.height,
+          "--photo-x": x + "%",
+          "--photo-y": y + "%",
+        } as CSSProperties
+      }
       width={photo.width}
       height={photo.height}
       alt={photo.alt}
@@ -293,11 +303,16 @@ export function DataTable({ part }: { part: Part }) {
     <>
       <SearchBox label={part.title} query={query} set={setQuery} />
       <div className="fd-table" role="region" aria-label={part.title} tabIndex={0}>
-        <table>
-          <thead>
-            <tr>
+        <table role="table" aria-label={part.title}>
+          <thead role="rowgroup">
+            <tr role="row">
               {(["title", "tag", "meta"] as const).map((k) => (
-                <th key={k} aria-sort={k === sort ? (ascending ? "ascending" : "descending") : undefined}>
+                <th
+                  key={k}
+                  scope="col"
+                  role="columnheader"
+                  aria-sort={k === sort ? (ascending ? "ascending" : "descending") : undefined}
+                >
                   <button onClick={() => sortBy(k)}>
                     {columns[k]}
                     {k === sort && (ascending ? <ArrowUp size={15} /> : <ArrowDown size={15} />)}
@@ -306,15 +321,19 @@ export function DataTable({ part }: { part: Part }) {
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {rows.map((row, i) => (
-              <tr key={i} data-source-row={part.items.indexOf(row)}>
-                <td>
-                  {row.title}
-                  {row.text && <small>{row.text}</small>}
+              <tr key={i} role="row" data-source-row={part.items.indexOf(row)}>
+                <td role="cell">
+                  <span data-edit-field="title">{row.title}</span>
+                  {row.text && <small data-edit-field="text">{row.text}</small>}
                 </td>
-                <td>{row.tag}</td>
-                <td>{row.meta}</td>
+                <td role="cell" data-edit-field="tag">
+                  {row.tag}
+                </td>
+                <td role="cell" data-edit-field="meta">
+                  {row.meta}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -325,13 +344,39 @@ export function DataTable({ part }: { part: Part }) {
   );
 }
 
+function EventStamp({ label }: { label: string }) {
+  const { value, time, weekday, month, day, year } = eventDate(label);
+  if (!day)
+    return (
+      <>
+        <b>{value}</b>
+        {time && <span>{time}</span>}
+      </>
+    );
+  return (
+    <span className="fd-date-stamp">
+      <span className="fd-date-leaf" aria-hidden="true">
+        <small>{month}</small>
+        <b>{day}</b>
+      </span>
+      <span className="fd-date-legend" aria-hidden="true">
+        <b>{[weekday, year].filter(Boolean).join(" · ")}</b>
+        {time && <span>{time}</span>}
+      </span>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
 // Keep the whole programme visible when each event has its own tag.
 // Repeated dates still make navigable day tabs, and repeated categories
 // can be filtered without losing the unfiltered schedule.
 function Schedule({ part }: { part: Part }) {
   const [filter, choose] = useState("");
   const keys = useRowKeys();
-  const saved = useRowSet();
+  const saved = useBookmarks(part);
+  const [savedOnly, showSaved] = useState(false);
+  const filterButton = useRef<HTMLButtonElement>(null);
   const tags = [...new Set(part.items.flatMap((row) => (row.tag ? [row.tag] : [])))];
   const grouped = tags.length > 1 && tags.length < part.items.length;
   const daily =
@@ -351,27 +396,44 @@ function Schedule({ part }: { part: Part }) {
         <Choices
           label={daily ? "Choose a day" : "Filter events"}
           labels={choices}
-          active={active}
-          select={choose}
+          active={savedOnly ? "" : active}
+          select={(tag) => {
+            showSaved(false);
+            choose(tag);
+          }}
         />
+      )}
+      {(saved.values.length > 0 || savedOnly) && (
+        <div className="fd-schedule-filter">
+          <button
+            ref={filterButton}
+            type="button"
+            aria-pressed={savedOnly}
+            onClick={() => showSaved(!savedOnly)}
+          >
+            <Bookmark size={16} aria-hidden /> Saved only ({saved.values.length})
+          </button>
+          {savedOnly && !saved.values.length && (
+            <span>No saved events. Switch off this filter to see the full schedule.</span>
+          )}
+        </div>
       )}
       <ol className="fd-programme" aria-live="polite">
         {part.items.map((item, i) => {
-          if (grouped && active !== "All" && item.tag !== active) return null;
           const marked = saved.values.includes(i);
+          if (savedOnly ? !marked : grouped && active !== "All" && item.tag !== active) return null;
           const label = item.meta || (!daily && item.tag) || String(i + 1).padStart(2, "0");
-          const split = label.match(
-            /^(.{1,24}?)(?:\s+[·|–—]\s+|,?\s+)(\d{1,2}:\d\d(?:\s?[ap]\.?m\.?)?(?:\s.*)?)$/i,
-          );
           return (
-            <li key={keys[i]}>
-              <div className="fd-when">
-                <b>{split ? split[1] : label}</b>
-                {split && <span>{split[2]}</span>}
+            <li key={keys[i]} data-source-row={i}>
+              <div
+                className="fd-when"
+                data-edit-field={item.meta ? "meta" : item.tag && !daily ? "tag" : undefined}
+              >
+                <EventStamp label={label} />
               </div>
               <div className="fd-event">
-                <h3>{item.title}</h3>
-                {item.text && <p>{item.text}</p>}
+                <h3 data-edit-field="title">{item.title}</h3>
+                {item.text && <p data-edit-field="text">{item.text}</p>}
               </div>
               {item.tag && !daily && item.tag !== label && <span className="fd-ticket-tag">{item.tag}</span>}
               <button
@@ -380,9 +442,14 @@ function Schedule({ part }: { part: Part }) {
                 title={marked ? "Remove from my schedule" : "Save in this tab"}
                 aria-label={"Save " + item.title}
                 aria-pressed={marked}
-                onClick={() => saved.toggle(i)}
+                onClick={() => {
+                  // This row disappears as soon as a bookmark is cleared.
+                  if (savedOnly && marked) filterButton.current?.focus();
+                  saved.toggle(i);
+                }}
               >
                 {marked ? <Check size={19} aria-hidden /> : <Bookmark size={18} aria-hidden />}
+                <span aria-hidden>{marked ? "Saved" : "Save"}</span>
               </button>
             </li>
           );

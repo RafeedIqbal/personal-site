@@ -3753,12 +3753,12 @@
   border-inline-start: 3px solid var(--rule);
   border-radius: 0;
 }
-.fd-page[data-edition] .fd-navbar[data-variant="stitch"] .fd-nav-content > .fd-jumps a:last-child {
+.fd-page[data-edition] .fd-navbar[data-variant="stitch"] .fd-nav-content > .fd-jumps a:is(.fd-nav-action, :where(.fd-jumps:not([data-site-nav]) > :last-child)) {
   border-radius: min(var(--radius), 11px);
   padding-inline: 17px;
   border: 1.5px dashed var(--field);
 }
-.fd-page[data-edition] .fd-navbar[data-variant="pill"] .fd-nav-content > .fd-jumps a:last-child {
+.fd-page[data-edition] .fd-navbar[data-variant="pill"] .fd-nav-content > .fd-jumps a:is(.fd-nav-action, :where(.fd-jumps:not([data-site-nav]) > :last-child)) {
   background: var(--ink);
   color: var(--paper);
   padding: 10px 20px;
@@ -3818,7 +3818,7 @@
   background: var(--soft);
   justify-content: center;
 }
-.fd-page[data-edition] .fd-navbar[data-variant="pill"] .fd-drawer .fd-jumps a:last-child {
+.fd-page[data-edition] .fd-navbar[data-variant="pill"] .fd-drawer .fd-jumps a:is(.fd-nav-action, :where(.fd-jumps:not([data-site-nav]) > :last-child)) {
   color: var(--paper);
   background: var(--ink);
 }

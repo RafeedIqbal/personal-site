@@ -1,4 +1,6 @@
-import { distributionRequest, setDistribution } from "./distribution.ts";
+import { positionChart } from "./chartPlacement.ts";
+import { featureRequest, featureSource } from "./feature.ts";
+import { distributionRequest, mentionsDistribution, setDistribution } from "./distribution.ts";
 import { workspaceScope } from "./workspace.ts";
 import { adapt, demo } from "./adapt.ts";
 import { modeLabel } from "./modes.ts";
@@ -23,7 +25,7 @@ import { applyPalette, palettes, nextPalette } from "./palettes.ts";
 import { aliases } from "./aliases.ts";
 import { editSection } from "./sections.ts";
 import { subjectImages } from "./subjects.ts";
-import { imagePlaces, imageLabel } from "./pictures.ts";
+import { imagePlaces, imageLabel, setPartImage } from "./pictures.ts";
 import { assetIds, images, type ImageId } from "./images.ts";
 
 export const colorNames: Record<string, string> = {
@@ -135,6 +137,47 @@ const styleLabel = new RegExp(
 export function namedStyle(input: string) {
   const key = styleLabel.exec(input)?.[1];
   return key ? namedStyles.get(key.toLowerCase()) : undefined;
+}
+// A short, complete request for a named look is a theme operation. Match
+// the whole phrase so a new subject, color, image or section still goes to
+// the planner. Compound theme names win over generic adjectives.
+export function requestedLook(phrase: string): Style | undefined {
+  const raw = phrase
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/[.?!]+$/, "")
+    .trim()
+    .replace(/^please /, "")
+    .replace(
+      /^(?:i(?:'d like| want)|try|use|switch to|apply|go for|go with|give (?:me|this|it|(?:my|the|this) (?:page|app|site|website))|make (?:this|it|(?:my|the|this) (?:page|app|site|website))(?: (?:look|feel)(?: more)?(?: like)?)?) /,
+      "",
+    )
+    .replace(/^(?:(?:the )?(?:look|feel|style|aesthetic) of )?(?:an? |the )?/, "");
+  const match = /^(.+?)(?:[- ](?:inspired|themed|esque))? (?:theme|style|feel|look|aesthetic|vibe)$/.exec(
+    raw,
+  );
+  if (!match) return;
+  const byKey = (name: string) =>
+    namedStyles.get(name) ?? (styles.includes(name as Style) ? (name as Style) : undefined);
+  const label = match[1];
+  const exact = byKey(label);
+  if (exact) return exact;
+  const simple = label
+    .replace(
+      /^(?:(?:shiny|glossy|playful|geometric|sleek|classic|bold|clean|vibrant|elegant|nostalgic|soft|polished) ){1,2}/,
+      "",
+    )
+    .replace(/ (?:home ?page|web ?site|site|page)$/, "");
+  return (
+    byKey(simple) ??
+    (/^(?:'?(?:19)?90'?s|nineties|geocities|web 1\.0|retro|art deco|brutalist|synthwave|cyberpunk|early 2000s)$/.test(
+      simple,
+    )
+      ? simple === "early 2000s"
+        ? "y2k"
+        : detectStyle(simple)
+      : undefined)
+  );
 }
 export function detectStyle(input: string): Style | undefined {
   const label = namedStyle(input);
@@ -285,6 +328,33 @@ export function configure(part: Part, s: string) {
   }
 }
 
+// Parse the command before touching the value. Colons, verbs and color
+// names inside quoted copy are literal, including on non-hero sections.
+function copyRequest(input: string) {
+  const question = /^(?:can|would|could|will) you /i.exec(input);
+  const command = (question ? input.slice(question[0].length).replace(/\?$/, "") : input).replace(
+    /^please /i,
+    "",
+  );
+  const say =
+    /^(?:the |my )?(hero|hero headline|headline|main title|heading|title|tagline|subheading) should (?:say|read) (.+?)(?: instead)?\.?$/i.exec(
+      command,
+    );
+  if (say) {
+    return {
+      subject: /^(?:hero|main)/i.test(say[1]) ? "hero" : undefined,
+      key: /^(?:hero|main)/i.test(say[1]) ? "headline" : say[1].toLowerCase(),
+      copy: say[2],
+    };
+  }
+  const explicit =
+    /^(?:change|set|rename|update|replace|rewrite|make) (?:the |my )?(?:(.+?) )?(headline|heading|title|subtitle|subheading|subhead|tagline|description|body text|text|label)(?: (?:of|on|in) (?:the )?([^:"“”]{1,90}?)(?: section)?)?(?: (?:text|copy))?(?:\s*:\s*| (?:(?:to )?(?:read|say) (?=["“])|(?:to|with|say|read) |(?=["“])))([\s\S]+)$/i.exec(
+      command,
+    );
+  if (explicit)
+    return { subject: explicit[3] ?? explicit[1], key: explicit[2].toLowerCase(), copy: explicit[4] };
+}
+
 // Only parse edits whose meaning we can establish. Leave creative copy, combined
 // briefs and new subjects to the structured model, including initial site creation.
 export function directEdit(input: string, prior: Design | null, focus = "", variation = ""): Edit | null {
@@ -307,7 +377,7 @@ export function directEdit(input: string, prior: Design | null, focus = "", vari
       ? /y2k|2000/.test(era[1])
         ? "y2k"
         : "orbital"
-      : namedStyles.get(/^(.+?) (?:theme|style|aesthetic)$/.exec(brief)?.[1] ?? "");
+      : (requestedLook(brief) ?? namedStyles.get(/^(.+?) (?:theme|style|aesthetic)$/.exec(brief)?.[1] ?? ""));
     if (style) {
       const page = showcase(style);
       if (variation) Object.assign(page.theme, freshColors(style, variation));
@@ -322,11 +392,7 @@ export function directEdit(input: string, prior: Design | null, focus = "", vari
     const changed = directEdit(starter.change, starter.design, "page");
     return changed && { ...changed, focus: "page" };
   }
-  if (
-    /\b(?:histogram|frequency chart|distribution plot|bins?)\b/i.test(input) &&
-    !/\bthen\b/i.test(input) &&
-    distributionRequest(input).data
-  )
+  if (mentionsDistribution(input) && !/\bthen\b/i.test(input) && distributionRequest(input).data)
     return directStep(input, prior, focus);
   // A sequence is atomic. If any step needs the planner send it the whole brief,
   // without a partial local edit. Leave quoted copy and names intact.
@@ -336,10 +402,42 @@ export function directEdit(input: string, prior: Design | null, focus = "", vari
       if (clauses.length > 12) return null;
       const notes = new Set<string>();
       let result: Edit | null = null;
+      let slot: Part | undefined;
       for (const clause of clauses) {
-        result = directStep(clause, result?.design ?? prior, result?.focus ?? focus);
+        const before: Design | null = result?.design ?? prior;
+        const previous: string = result?.focus ?? focus;
+        // A bare image request immediately after creating a hero or story
+        // fills its slot. An explicit image section is always separate.
+        const image =
+          slot &&
+          /^(?:add|include|put in|insert) (?:an? |the )?(?:[\p{L}'’-]+ ){0,4}(?:image|photo|picture|photograph)[.!]?$/iu.test(
+            clause,
+          ) &&
+          !/\b(?:new|another|separate|standalone|second|additional)\b/i.test(clause);
+        if (image && slot && before) {
+          const specific = assetFor(clause);
+          const plain =
+            /^(?:add|include|put in|insert) (?:an? |the )?(?:image|photo|picture|photograph)[.!]?$/i.test(
+              clause,
+            );
+          if (!specific && !plain) return null;
+          const next = structuredClone(before);
+          const owner = target(next, slot.id)!;
+          setPartImage(owner, specific ?? owner.image ?? "cove");
+          result = validateEdit(next, owner.id, undefined, prior);
+          slot = undefined;
+          continue;
+        }
+        result = directStep(clause, before, previous);
         if (!result) return null;
         if (result.note) notes.add(result.note);
+        const created: Part | undefined = target(result.design, result.focus);
+        slot =
+          created &&
+          ["hero", "article"].includes(created.kind) &&
+          !before?.parts.some((p) => p.id === created.id)
+            ? created
+            : undefined;
       }
       // Show the beginning of a new page. Later edits can still focus the
       // last changed section, and each clause uses its predecessor's target.
@@ -353,13 +451,18 @@ export function directEdit(input: string, prior: Design | null, focus = "", vari
     variation &&
     prior &&
     changed &&
-    changed.design.theme.style !== prior.theme.style &&
+    (changed.design.theme.style !== prior.theme.style || requestedLook(clean) === prior.theme.style) &&
     !changed.design.theme.background &&
     !changed.design.theme.accent &&
     !/^use the .+ theme$/.test(clean) &&
     !clean.match(namedColor)
-  )
-    Object.assign(changed.design.theme, freshColors(changed.design.theme.style, variation));
+  ) {
+    const colors = freshColors(changed.design.theme.style, variation);
+    if (prior.theme.style === changed.design.theme.style && colors.background === prior.theme.background)
+      Object.assign(changed.design.theme, remixColors({ ...changed.design.theme, ...colors }));
+    else Object.assign(changed.design.theme, colors);
+    if (changed.note === "You’re already using this setting.") delete changed.note;
+  }
   return changed;
 }
 
@@ -416,31 +519,47 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
   };
   if (!s) throw new FluidError("Describe a website or an edit first.");
   if (prior) {
-    // A literal title edit is unambiguous even when the quoted text names
-    // another component or a color. Keep the surrounding design intact.
-    const copy =
-      /^(?:set|update|change|rewrite|make|replace)\s+(?:the\s+)?(?:(?:page|hero|main)\s+)?(headline|heading|title|subtitle|subheading|subhead|description|tagline)(?:\s+(?:of|on|in)\s+(?:the\s+)?hero)?(?:\s+(?:text|copy))?\s+(?:(?:to|with|say|read)\s+)?["“]([^"”]+)["”]$/i.exec(
-        raw,
+    const feature = featureRequest(raw);
+    if (feature) {
+      const hero = pick(design, "hero");
+      if (!hero) throw new FluidError("Add a hero first.");
+      if (feature === "off") delete hero.settings.feature;
+      else {
+        if (!featureSource(design, feature))
+          throw new FluidError(
+            feature === "event"
+              ? "Use one schedule with events to connect the hero."
+              : "Use one product grid to connect the shopping bag.",
+          );
+        hero.settings.feature = feature;
+      }
+      return done(hero.id, undefined, true);
+    }
+    // Replace only a unique, verbatim match. Quoted copy can itself
+    // contain a color or the name of a component.
+    const replacement =
+      /^(?:please )?(?:replace|change|swap) ["“]([^"”]+)["”] (?:to|with|for) ["“]([^"”]+)["”]$/i.exec(raw);
+    if (replacement) {
+      const fields = ["title", "label", "text"] as const;
+      const matches = design.parts.flatMap((part) =>
+        fields.filter((field) => part[field] === replacement[1]).map((field) => ({ part, field })),
       );
-    if (copy) {
-      const part =
-        (/\bhero\b/i.test(raw.split(/["“]/)[0]) ? undefined : target(design, focus)) ?? pick(design, "hero");
-      if (!part) return null;
-      if (/^(?:headline|heading|title)$/i.test(copy[1])) part.title = copy[2].trim();
-      else part.text = copy[2].trim();
+      if (matches.length !== 1 || !replacement[2].trim()) return null;
+      const { part, field } = matches[0];
+      part[field] = replacement[2].trim();
       return done(part.id);
     }
   }
-  const namedHistogram = /\b(?:histogram|frequency chart|distribution plot)\b/.test(s);
-  if (namedHistogram || (prior && /\bbins?\b/.test(s))) {
+  if (mentionsDistribution(s)) {
     const spec = distributionRequest(raw);
     if (spec.simple && (spec.data || spec.title || spec.count !== undefined)) {
       const adding = /^(?:add|insert|create|draw|plot)\b/.test(s);
       const current = !adding && prior ? pick(design, "histogram", focus) : undefined;
-      if (!current && !namedHistogram) return null;
+      if (!current && !spec.named) return null;
       if (!prior) design.theme.style = starterStyle("histogram");
       const part = current ?? insert(design, "histogram");
       setDistribution(part, spec);
+      if (prior && !current) positionChart(design, part);
       return done(part.id, undefined, true);
     }
   }
@@ -510,23 +629,27 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
     }
     if (selected && /^(?:remove|delete) (?:this|it|this section|the selected section)$/.test(s))
       return editSection(prior, selected.id, "remove");
-    // Use the original string, preserving the visitor's punctuation and case.
-    const content =
-      /^(?:please )?(?:change|set|rename|update|replace) (?:the |my )?(?:(.+?) )?(headline|heading|title|subtitle|subheading|description|body text|text|label) (?:to|with) ([\s\S]+)$/i.exec(
-        input.trim(),
-      );
+    const content = copyRequest(input.trim());
     if (content) {
-      const [, subject, property, copy] = content;
-      const key = property.toLowerCase();
-      const destination = subject
-        ? resolve(subject.toLowerCase())
-        : /headline|subtitle|subheading/.test(key)
-          ? (pick(design, "hero") ?? selected ?? pick(design, "masthead"))
-          : (selected ?? pick(design, "hero"));
-      const value = copy.replace(/^["“‘']([\s\S]+)["”’']\.?$/, "$1").trim();
+      const { subject, key, copy } = content;
+      const main = /^(?:main|page|big|primary|top)$/i.test(subject ?? "");
+      const destination =
+        subject && !main
+          ? resolve(subject.toLowerCase())
+          : main || /headline|subtitle|subhead|tagline/.test(key)
+            ? (pick(design, "hero") ?? pick(design, "masthead") ?? selected)
+            : (selected ?? pick(design, "hero"));
+      const quoted = /^(?:["“]([^"”]+)["”]|['‘]([\s\S]+)['’])[.!?]?$/.exec(copy);
+      const value = (quoted?.[1] ?? quoted?.[2] ?? copy).trim();
       const ambiguous =
-        copy === value &&
-        (/\b(?:then|and (?:add|change|move|set|make|put|use|remove|edit|center|align))\b/i.test(copy) ||
+        !quoted &&
+        (/^["“]/.test(copy) ||
+          // A request for a rewrite describes the intent, not replacement
+          // text. Quoting a literal like “Less” still opts in.
+          /^(?:some(?:thing)?|anything|a little|an? (?:little|more|less|new|different|better|funnier|shorter|longer|catchy|punchier|friendlier|similar)|more|less|shorter|longer|bolder|lighter|simpler|clearer|friendlier|better|punchier|catchier|different|whatever|how|why|when|what|where)\b/i.test(
+            copy,
+          ) ||
+          /\b(?:then|and (?:add|change|move|set|make|put|use|remove|edit|center|align))\b/i.test(copy) ||
           /^(?:\d+\s*px|larger|smaller|bold|italic|bigger|uppercase|lowercase|center|right|left)$/i.test(
             copy,
           ) ||
@@ -652,11 +775,14 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
       /^(?:make (?:it|this|the (?:page|site|app|website))(?: (?:look|feel)(?: like)?)?|give me|use|apply|switch to) (?:more )?(?:an? |the )?('?(?:19)?90'?s|nineties|retro|geocities|web 1\.0|y2k|vaporwave|synthwave|cyberpunk|brutalist|art deco|minimalist|editorial|monochrome|bauhaus)(?:[- ]esque)?(?: (?:theme|style|look|feel|aesthetic|vibe|page|site|website))?$/.exec(
         s,
       );
-    const informal = mood
-      ? detectStyle(mood[1])
-      : /^make (?:it|this) (?:more )?playful$/.test(s)
-        ? "memphis"
-        : likeness?.[1];
+    const exactLook = requestedLook(raw);
+    const informal =
+      exactLook ??
+      (mood
+        ? detectStyle(mood[1])
+        : /^make (?:it|this) (?:more )?playful$/.test(s)
+          ? "memphis"
+          : likeness?.[1]);
     const named =
       /^(?:use|apply|try|switch to|change to|make it|set|give me) (?:the |a |an )?(.+?) (theme|style|look|aesthetic|palette|colors)$/.exec(
         informal ? "use the " + informal + " theme" : s,
@@ -703,7 +829,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
     } else if (named || another === "theme" || another === "style") {
       const style = another
         ? styles[(styles.indexOf(design.theme.style) + 17) % styles.length]
-        : styles.find((k) => styleNames[k].toLowerCase() === named?.[1] || k === named?.[1]);
+        : (exactLook ?? styles.find((k) => styleNames[k].toLowerCase() === named?.[1] || k === named?.[1]));
       if (style) {
         const motion = design.theme.motion;
         const before = direction(design.theme.style);
@@ -774,7 +900,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
   ) {
     const hero = pick(design, "hero");
     if (!hero) return null;
-    delete hero.image;
+    setPartImage(hero);
     delete hero.settings.crop;
     return done(hero.id);
   }
@@ -842,7 +968,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
     const art = assetFor(s);
     if (art && /^(?:use|give|set|swap|change|add|replace|put|make)/.test(s)) {
       const hero = pick(design, "hero") ?? insert(design, "hero");
-      hero.image = art;
+      setPartImage(hero, art);
       if (/\bwide\b/.test(s)) {
         hero.settings.variant = "stack";
         hero.settings.crop = "wide";
@@ -928,6 +1054,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
       if (!prior && kind === "hero" && kindsHere.length === 1) last.image = "studio";
       configure(last, s);
       if (kindsHere.length === 1) {
+        if (prior && last !== exists && !/(?:at|on) the bottom/.test(s)) positionChart(design, last);
         const value = s.match(namedColor)?.[0];
         if (value) last.settings.background = hex(value);
         const length = s.match(/(\d+)\s*(?:px|pixels?)/);
@@ -1120,7 +1247,7 @@ function placeImage(design: Design, s: string): Part | undefined {
   if (place.group) {
     part.items.push({ title: images[image].alt, image });
   } else {
-    part.image = image;
+    setPartImage(part, image);
   }
   return part;
 }

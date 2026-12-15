@@ -17,9 +17,9 @@
   color: var(--ink);
 }
 .fhist-area {
+  min-inline-size: 0;
   overflow-x: auto;
   padding: 5px;
-  margin: -5px;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
 }
@@ -142,4 +142,31 @@
 .fhist-reading b {
   font-size: clamp(16px, 2.4cqw, 26px);
   line-height: 1.2;
+}
+
+.fhist-plot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25em;
+  min-inline-size: 0;
+}
+.fhist-x,
+.fhist-y {
+  font-size: max(14px, 0.88em);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.fhist-y {
+  padding-inline-start: calc(5px + 0.25em);
+}
+.fhist-x,
+.fhist .fhist-rule {
+  text-align: center;
+}
+.fhist .fhist-rule {
+  margin-top: 0.35em;
+  color: var(--muted);
+  max-width: 60ch;
+  margin-inline: auto;
+  font-size: max(13px, 0.85em);
 }

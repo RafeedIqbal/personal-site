@@ -1720,3 +1720,17 @@
 .fx-draw:focus-visible .fx-pencil {
   display: block;
 }
+
+.fx-plot > div > svg {
+  cursor: crosshair;
+}
+
+/* A linked checkout owns the breakdown. The store only needs a running summary. */
+.fx-linked-bag {
+  border-block-start: 1px solid var(--rule);
+  padding-block-start: var(--space);
+}
+.fx-subtotal {
+  font-size: 1.12em;
+  font-variant-numeric: tabular-nums;
+}

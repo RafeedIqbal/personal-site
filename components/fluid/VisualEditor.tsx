@@ -182,7 +182,7 @@ export default function VisualEditor({
   const gesture = useRef<{ id: number; start: Box; pin: Pin }>(null);
   const nextPin = useRef(0);
   const suppress = useRef(false);
-  const [future, setFuture] = useState(false);
+  const [steps, setSteps] = useState({ undo: false, redo: false });
   const history = useRef<{ before: Design[]; after: Design[]; group?: string }>({ before: [], after: [] });
   const area = useAreas(stage, design, !playing);
   const panelId = useId();
@@ -206,8 +206,13 @@ export default function VisualEditor({
     return p ? labelFor(p.kind) : "Page";
   };
   const label = targets.length > 1 ? targets.length + " sections" : name(first.id);
-  const canUndo = dirty || !!timeline.past.length;
-  const canRedo = future || (!dirty && !!timeline.future.length);
+  // A reset can match the saved design exactly and still have steps to undo.
+  const canUndo = steps.undo || (!dirty && !!timeline.past.length);
+  const canRedo = steps.redo || (!dirty && !!timeline.future.length);
+  function refreshHistory() {
+    const { before, after } = history.current;
+    setSteps({ undo: before.length > 0, redo: after.length > 0 });
+  }
   const placing = mode === "draw" || mode === "comment";
 
   useEffect(() => {
@@ -250,7 +255,7 @@ export default function VisualEditor({
     if (!group || history.current.group !== group)
       history.current.before = [...history.current.before.slice(-29), design];
     history.current.after = [];
-    setFuture(false);
+    refreshHistory();
     history.current.group = group;
     publish(next);
   }
@@ -273,18 +278,19 @@ export default function VisualEditor({
     h.group = undefined;
     if (item) {
       (redo ? h.before : h.after).push(design);
-      setFuture(h.after.length > 0);
+      refreshHistory();
       publish(item);
       notify("");
     } else if (!dirty) {
       history.current = { before: [], after: [] };
+      refreshHistory();
       travel(redo);
     }
     setInline(undefined);
   }
   function reset() {
     history.current = { before: [], after: [] };
-    setFuture(false);
+    refreshHistory();
     notify("");
     setInline(undefined);
     publish(null);
@@ -503,7 +509,7 @@ export default function VisualEditor({
       );
       notify("");
       history.current = { before: [], after: [] };
-      setFuture(false);
+      refreshHistory();
       void ask(
         prompt,
         targets.length === 1 ? first.id : "page",
@@ -628,7 +634,7 @@ export default function VisualEditor({
                   const initial = inlineStart.current;
                   if (initial) {
                     history.current = { before: initial.before, after: initial.after };
-                    setFuture(initial.after.length > 0);
+                    refreshHistory();
                     publish(initial.design);
                     notify("");
                   }
@@ -924,6 +930,9 @@ export default function VisualEditor({
               )}
               <VisualProperties
                 key={JSON.stringify(targets)}
+                stage={stage}
+                device={device}
+                setDevice={setDevice}
                 design={design}
                 targets={targets}
                 select={choose}

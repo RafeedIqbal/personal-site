@@ -746,3 +746,37 @@ html:has(.fluid-shell dialog:modal) {
   object-fit: cover;
   background: #231b41;
 }
+
+.fluid-demo-edits {
+  display: flex;
+  margin: 0 auto 7px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  pointer-events: auto;
+}
+.fluid-demo-edits button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #bccbc4;
+  border-radius: 24px;
+  padding: 7px 12px;
+  min-height: 36px;
+  background: #fff;
+  color: #1d3028;
+  font-size: 13px;
+  box-shadow: 0 3px 16px #18362914;
+}
+.fluid-demo-edits button:hover {
+  background: #e8f6ef;
+}
+@media (max-width: 390px) {
+  .fluid-demo-edits button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+}
+@media (pointer: coarse) {
+  .fluid-demo-edits button { min-height: 44px; }
+}

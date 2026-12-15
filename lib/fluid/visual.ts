@@ -1,4 +1,5 @@
 import { FluidError, MAX_PROMPT, validateEdit, type Design, type Edit } from "./design.ts";
+import { setPartImage } from "./pictures.ts";
 import { images, type ImageId } from "./images.ts";
 
 type Field = "title" | "text" | "label" | "tag" | "meta" | "image" | "name";
@@ -44,8 +45,9 @@ export function changeCopy(design: Design, target: Target, raw: string) {
   const owner = item ?? part;
   if (field === "image") {
     if (value && !Object.hasOwn(images, value)) throw new FluidError("Choose an image from the library.");
-    if (value) owner.image = value as ImageId;
-    else delete owner.image;
+    if (!item) setPartImage(part, value ? (value as ImageId) : undefined);
+    else if (value) item.image = value as ImageId;
+    else delete item.image;
   } else if (field === "title") owner.title = value;
   else if (field === "text") owner.text = value || undefined;
   else if (field === "label" && !item) part.label = value || undefined;

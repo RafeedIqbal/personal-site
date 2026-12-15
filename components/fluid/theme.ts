@@ -47,6 +47,10 @@ export function tokens(theme: Theme, part?: Part): Variables {
   const bg = (!isButton ? s?.background : undefined) ?? theme.background ?? paper;
   const fg = visible(bg, s?.ink ?? theme.ink ?? ink);
   const primary = (isButton ? s?.background : undefined) ?? s?.accent ?? theme.accent ?? accent;
+  // A dark primary can disappear against a photograph. Use the first
+  // brand colour that stands clear of the shaded area behind the links.
+  const cover =
+    part?.kind === "hero" ? [primary, bg, fg, "#ffffff"].find((c) => contrast("#293044", c) >= 3) : undefined;
   const size = s?.size ? s.size + "px" : undefined;
   const scale: Partial<Record<Font, number>> = { hand: 1.2, pixel: 1.19, bitmap: 1.03 };
   return {
@@ -58,6 +62,8 @@ export function tokens(theme: Theme, part?: Part): Variables {
     "--paper": bg,
     "--ink": fg,
     "--accent": primary,
+    "--photo-action": cover,
+    "--on-photo-action": cover ? visible(cover, cover === bg ? fg : bg) : undefined,
     "--on-accent": visible(primary, (isButton ? s?.ink : undefined) ?? bg),
     "--heading": faces[s?.font ?? theme.heading ?? heading],
     "--copy": faces[s?.font ?? theme.body ?? body],
@@ -72,6 +78,8 @@ export function tokens(theme: Theme, part?: Part): Variables {
     "--local-size": size,
     "--cols": s?.columns ?? (part?.items.length === 4 ? 4 : 3),
     "--phone-cols": s?.mobile ?? 1,
+    "--crop-x": s?.focalX !== undefined ? s.focalX + "%" : undefined,
+    "--crop-y": s?.focalY !== undefined ? s.focalY + "%" : undefined,
     "--ratio": { wide: "3/2", portrait: "4/5", square: "1", original: "auto" }[s?.crop ?? "wide"],
     "--body-size": (theme.size ?? (theme.style === "journal" ? 19 : 16)) + "px",
     fontFamily: "var(--copy)",
@@ -100,12 +108,10 @@ export function sectionSurface(design: Design, part: Part): Part | undefined {
   const primary = theme.accent ?? palette(theme)[2];
   const index = parts.indexOf(part);
   if (part.kind === "footer") {
-    const last = parts[index - 1];
-    if (!last || last.kind === "footer") return;
-    const band = sectionSurface(design, last);
-    if (!band?.settings.background || contrast(background, band.settings.background) < 2.5) return;
-    const { background: paint, ink: lettering, accent } = band.settings;
-    return { ...part, settings: { ...settings, background: paint, ink: lettering, accent } };
+    // The footer belongs to the brand. Inserting a graph or moving a
+    // section above it must not swap its foreground and background.
+    const accent = contrast(ink, primary) >= 3 ? primary : background;
+    return { ...part, settings: { ...settings, background: ink, ink: background, accent } };
   }
   const afterHero = parts[index - 1]?.kind === "hero";
   const closing = ["faq", "form", "reviews", "testimonials", "guestbook", "quote", "pricing"];
@@ -134,7 +140,12 @@ export function sectionSurface(design: Design, part: Part): Part | undefined {
       "cards",
       "timeline",
     ].includes(part.kind) &&
-    (afterHero || index % 2 === 0);
+    (afterHero ||
+      parts
+        .slice(0, index)
+        .filter((item) => !["histogram", "trend", "scatter", "radar", "donut"].includes(item.kind)).length %
+        2 ===
+        0);
   if (!deep && !light) return;
   const inverse = deep && !["orbital", "vapor", "y2k", "arcade"].includes(theme.style);
   const base = contrast(background, "#ffffff") < contrast(background, "#000000") ? "#ffffff" : "#000000";

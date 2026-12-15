@@ -102,3 +102,9 @@ export function retainFocus(event: React.MouseEvent<HTMLElement>) {
     (next[Math.min(at, next.length - 1)] ?? root).focus({ preventScroll: true });
   });
 }
+
+export function jump(id: string) {
+  const el = document.getElementById("fd-" + id);
+  el?.focus({ preventScroll: true });
+  el?.scrollIntoView({ block: "start", behavior: "auto" });
+}

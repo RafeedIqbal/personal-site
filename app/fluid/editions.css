@@ -832,6 +832,19 @@
   order: 2;
   clip-path: polygon(0 32%, 19% 0, 32% 13%, 65% 0, 78% 14%, 93% 8%, 100% 15%, 100% 100%, 0 100%);
 }
+/* Photographs with a subject near the upper edge need the full skyline. */
+.fd-page[data-style="alpine"] .fd-hero[data-layout="panorama"] .fd-picture[data-top-subject] {
+  clip-path: none;
+  border-radius: max(10px, var(--radius));
+}
+.fd-page[data-style="alpine"] .fd-section:not([data-crop]) .fd-hero[data-layout="panorama"] .fd-picture[data-top-subject] {
+  aspect-ratio: 2.08;
+}
+@container (max-width: 680px) {
+  .fd-page[data-style="alpine"] .fd-section:not([data-crop]) .fd-hero[data-layout="panorama"] .fd-picture[data-top-subject] {
+    aspect-ratio: 1.5;
+  }
+}
 
 /* Physical frames for prints, devices and instruments. */
 .fd-page:where([data-edition="atlas"])[data-style="petal"] .fd-hero[data-layout="arch"] .fd-picture {

@@ -67,11 +67,17 @@ const trim = (s: string | undefined | null) => s?.replace(/\s+/g, " ").trim();
 // collections annotate each public source position. On simpler lists use
 // the exact visible occurrence only when the mapping is unambiguous.
 function identify(node: HTMLElement, part: Part, design: Design): Target | undefined {
+  const source = node.closest<HTMLElement>("[data-source-id]")?.dataset.sourceId;
+  if (source) {
+    const linked = design.parts.find((p) => p.id === source);
+    if (!linked || !node.dataset.editField) return;
+    part = linked;
+  }
   const id = part.id;
   const explicit = node.closest<HTMLElement>("[data-source-row]")?.dataset.sourceRow;
   const label = node.closest<HTMLElement>("[data-edit-label]")?.dataset.editLabel;
   if (label && design.parts.some((p) => p.id === label)) return { id: label, field: "label" };
-  const field = node.dataset.editField;
+  const field = node.closest<HTMLElement>("[data-edit-field]")?.dataset.editField;
   if (field === "title" || field === "label" || field === "text" || field === "meta" || field === "tag") {
     if (explicit !== undefined && part.items[Number(explicit)] && field !== "label")
       return { id, row: Number(explicit), field };

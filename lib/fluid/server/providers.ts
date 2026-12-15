@@ -21,16 +21,7 @@ export function taskFor(prompt: string, design: Design | null): Task {
   return "build";
 }
 
-export function canChooseStyle(prompt: string, design: Design | null) {
-  return (
-    !!design &&
-    prompt.length <= 160 &&
-    /\b(vibe|mood|style|theme|feel|aesthetic|look)\b/i.test(prompt) &&
-    !/\b(add|remove|replace|change the text|only|also|and|except|just|navbar|sidebar|hero|gallery|px|copy|text|new|section|color|font|layout|background)\b|#|https?:/i.test(
-      prompt,
-    )
-  );
-}
+export { canChooseStyle } from "./brief.ts";
 
 export type Prepared = ReturnType<typeof prepare>;
 export type Input = {

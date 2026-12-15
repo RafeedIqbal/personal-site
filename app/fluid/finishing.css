@@ -195,7 +195,7 @@
     1px 2px var(--paper),
     2px 4px color-mix(in srgb, var(--accent), transparent 35%);
 }
-.fd-page[data-style="y2k"][data-edition="atlas"] :is(.fd-button, .fd-secondary, .fd-jumps a:last-child) {
+.fd-page[data-style="y2k"][data-edition="atlas"] :is(.fd-button, .fd-secondary, .fd-jumps:not([data-site-nav]) a:last-child, .fd-nav-action) {
   border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
   box-shadow:
     0 3px 5px #2b174527,

@@ -143,15 +143,285 @@ export const trials: Partial<Record<Service, Trial>> = {
       },
     ],
   },
+  fluid: {
+    date: "15 Dec 2026",
+    plan: "Hosted preview",
+    note: "One GPT-6 Luna call with 3,413 input and 491 output tokens. Both changes ran in the browser. The screenshots omit the editor controls.",
+    steps: [
+      {
+        ms: 11426,
+        image: "fluid-1.jpg",
+        alt: "Fluid’s green headline and wide cycling photo on a cream page, with three rides and a dark FAQ.",
+        outcome: "observed",
+        cost: "$0.000672",
+        note: "Three dated rides with save buttons. The FAQ opened and closed. The wide photo cuts off the riders’ heads.",
+      },
+      {
+        ms: 192,
+        image: "fluid-2.jpg",
+        alt: "Weekend riders in the original centered, condensed type above the cycling photograph.",
+        outcome: "observed",
+        cost: "$0 · local",
+        note: "Only the headline changed. The ride list, photo and working accordion stayed in place.",
+      },
+      {
+        ms: 822,
+        image: "fluid-3.jpg",
+        alt: "The updated club page with a five-bin Ride lengths histogram, bin slider and data controls below the FAQ.",
+        outcome: "observed",
+        cost: "$0 · local",
+        note: "Five contiguous bins with counts 5, 4, 2, 3, 2. You can change the bins or values. The FAQ still works.",
+      },
+    ],
+  },
+  replit: {
+    date: "15 Dec 2026",
+    plan: "Starter · Free mode",
+    note: "The account had reached its monthly Starter limit before this test. No page was created and no upgrade was made.",
+    steps: [
+      {
+        image: "replit-1.jpg",
+        alt: "Replit’s upgrade dialog reports that the Starter monthly limit was reached.",
+        outcome: "blocked",
+        note: "Replit asked for an upgrade when the first prompt was submitted.",
+      },
+      {
+        outcome: "blocked",
+        note: "No project was available to edit.",
+      },
+      {
+        outcome: "blocked",
+        note: "No project was available to edit.",
+      },
+    ],
+  },
+  figma: {
+    date: "15 Dec 2026",
+    plan: "Free · Auto",
+    note: "57 AI credits in total. Captures show the relevant part of the preview. The connection paused during the initial build, so its time is an upper bound.",
+    steps: [
+      {
+        ms: 116992,
+        bound: "upper",
+        image: "figma-1.jpg",
+        alt: "Figma’s oversized Ride together headline sits over a city cycling photograph with a calendar button.",
+        outcome: "observed",
+        cost: "29 AI credits",
+        note: "Working FAQ and three rides. The upcoming calendar said June 2025, already past at test time.",
+      },
+      {
+        ms: 8630,
+        image: "figma-2.jpg",
+        alt: "Weekend riders wraps onto two lines above the unchanged photograph of a cycling group.",
+        outcome: "observed",
+        cost: "6 AI credits",
+        note: "The new headline wrapped. The layout adapted and kept the original photo and punctuation.",
+      },
+      {
+        ms: 22130,
+        image: "figma-3.jpg",
+        alt: "Figma’s green columns on lime with five integer ranges and a cream accordion below.",
+        outcome: "observed",
+        cost: "22 AI credits",
+        note: "Counts matched. Figma used integer ranges from 5–10 to 29–35 and supplied a screen-reader description.",
+      },
+    ],
+  },
+  gemini: {
+    date: "15 Dec 2026",
+    plan: "Canvas · Hydrogen",
+    note: "No token or per-request price was shown. Images show the corresponding part of the fullscreen preview.",
+    steps: [
+      {
+        ms: 42363,
+        bound: "upper",
+        image: "gemini-1.jpg",
+        alt: "Gemini’s two-column club page features a serif title and a green-tinted image with the next ride overlaid.",
+        outcome: "observed",
+        cost: "Unreported",
+        note: "Four rides, five questions and a working FAQ. I filtered to gravel, joined the ride locally, then undid it.",
+      },
+      {
+        ms: 9275,
+        image: "gemini-2.jpg",
+        alt: "Gemini’s Weekend riders headline sits on one line next to the same photo and Saturday ride card.",
+        outcome: "observed",
+        cost: "Unreported",
+        note: "The new headline stayed on one line. All four ride buttons and the FAQ remained.",
+      },
+      {
+        ms: 11590,
+        image: "gemini-3.jpg",
+        alt: "Gemini’s five dark green bars, each with a count and a distance range, above the FAQ.",
+        outcome: "observed",
+        cost: "Unreported",
+        note: "All five counts and distances matched. Bars are separated and neighboring labels share a boundary.",
+      },
+    ],
+  },
+  claude: {
+    date: "15 Dec 2026",
+    plan: "Fable 5.2 · Extra",
+    note: "The web app didn’t show a price or token count for each change. Gaps between preview checks make the first and last times upper bounds.",
+    steps: [
+      {
+        ms: 546202,
+        bound: "upper",
+        image: "claude-1.jpg",
+        alt: "Claude’s green club page with a cream headline, a winding route and illustrated waypoints.",
+        outcome: "observed",
+        cost: "Unreported",
+        note: "Four rides and an animated route illustration. The bike question opened and closed.",
+      },
+      {
+        ms: 37263,
+        image: "claude-2.jpg",
+        alt: "Weekend riders with the original winding route and markers in Claude’s preview.",
+        outcome: "observed",
+        cost: "Unreported",
+        note: "The headline changed. The route illustration and the four ride names stayed in place.",
+      },
+      {
+        ms: 337359,
+        bound: "upper",
+        image: "claude-3.jpg",
+        alt: "Claude’s five green bars with distance ticks, a written summary and an option to view a table.",
+        cost: "Unreported",
+        outcome: "observed",
+        note: "Correct counts and half-open intervals, a text summary and an optional table. The final bin includes 35 km.",
+      },
+    ],
+  },
+  omni: {
+    date: "15 Dec 2026",
+    plan: "Team trial",
+    note: "Omni needed a named table. The separate test below gave it three sample records and an explicit instruction to use them.",
+    steps: [
+      {
+        image: "omni-1.jpg",
+        alt: "Airtable Omni says it couldn’t determine which tables were relevant.",
+        outcome: "blocked",
+        note: "Omni could not select a relevant table for the standalone brief.",
+      },
+      {
+        outcome: "blocked",
+        note: "No element to revise from the standalone brief.",
+      },
+      {
+        outcome: "blocked",
+        note: "No element to revise from the standalone brief.",
+      },
+    ],
+  },
+  v0: {
+    date: "15 Dec 2026",
+    plan: "Free · v0 Max",
+    note: "The one-time credit meter ended $1.54 below the free grant. The opening meter was rounded. The balance fell by $0.36 while the last turn finished. These are account readings, not itemized costs. No token counts were shown.",
+    steps: [
+      {
+        ms: 92591,
+        image: "v0-1.jpg",
+        alt: "An uppercase Ride together headline above a group photo and five rides on a forest green background.",
+        outcome: "observed",
+        cost: "Unreported",
+        note: "Five rides and a sticky navigation bar. I opened the bike question. v0 continued checking the page after the preview appeared.",
+      },
+      {
+        ms: 66401,
+        bound: "upper",
+        image: "v0-2.jpg",
+        alt: "Weekend riders spans two lines above the same street photo, ride list and six FAQ entries.",
+        outcome: "observed",
+        cost: "Unreported",
+        note: "The title changed between checks at 13.5 and 66.4 seconds. The photo and ride list stayed in place.",
+      },
+      {
+        ms: 26379,
+        image: "v0-3.jpg",
+        alt: "Five green bars labeled 5, 4, 2, 3 and 2 between the rides and FAQ, with a note about bin boundaries.",
+        outcome: "observed",
+        cost: "Unreported",
+        note: "v0 plotted all 16 distances correctly. The caption explains the inclusive final boundary. The FAQ still opened and closed.",
+      },
+    ],
+  },
 };
 export function time(observation?: Observation) {
   if (!observation || observation.ms === undefined) return "—";
   const { ms, bound } = observation;
   const round = bound === "upper" ? Math.ceil : bound === "lower" ? Math.floor : Math.round;
-  const scale = ms < 1000 ? 1 : ms < 10000 ? 10 : 100;
-  const n = round(ms / scale) * scale;
-  return (
-    (bound === "upper" ? "≤ " : bound === "lower" ? "≥ " : "") +
-    (n < 1000 ? n + " ms" : (n / 1000).toFixed(n < 10000 ? 2 : 1) + " s")
-  );
+  const prefix = bound === "upper" ? "≤ " : bound === "lower" ? "≥ " : "";
+  // An observer returning to a browser tab gives a bound, not a stopwatch
+  // reading. Round bounds outwards and preserve the raw ms in the download.
+  if (ms >= 90_000) return prefix + (round(ms / 6000) / 10).toFixed(1) + " min";
+  if (bound && ms >= 1000) return prefix + round(ms / 1000) + " s";
+  if (ms < 1000) return prefix + ms + " ms";
+  const scale = ms < 10000 ? 10 : 100;
+  const rounded = Math.round(ms / scale) * scale;
+  return prefix + (rounded / 1000).toFixed(rounded < 10000 ? 2 : 1) + " s";
+}
+
+// This is a separate experiment. Omni needs a concrete data source.
+// Never substitute its timings for the stand-alone prompt.
+export const tableInstructions =
+  "Use the existing “Upcoming rides” table in this base. The ride names are in Name and the dates, distances and pace are in Notes. Render this as a custom interface element.";
+export const tableRecords = [
+  { name: "River Path", notes: "Saturday, Dec 19, 2026 · 8 am · 12 km · Social" },
+  { name: "Hill Loop", notes: "Sunday, Dec 20, 2026 · 9 am · 24 km · Tempo" },
+  { name: "Cafe Spin", notes: "Saturday, Dec 26, 2026 · 10 am · 8 km · Easy" },
+];
+export const tableTrial: Trial = {
+  date: "15 Dec 2026",
+  plan: "Team trial · with table",
+  note: "This is an interface inside a private Airtable base. The shared credit meter didn’t give a price per request.",
+  steps: [
+    {
+      ms: 82676,
+      bound: "upper",
+      image: "omni-table-1.jpg",
+      alt: "Airtable’s green Ride together interface with three dated rows and a collapsed FAQ.",
+      cost: "Unreported",
+      outcome: "observed",
+      note: "Omni used all three records. I expanded the pace question. Time includes opening the generated interface.",
+    },
+    {
+      ms: 18928,
+      bound: "upper",
+      image: "omni-table-2.jpg",
+      alt: "The Weekend riders headline above the same three Airtable records.",
+      cost: "Unreported",
+      outcome: "observed",
+      note: "The heading changed. I refreshed the preview to see the result.",
+    },
+    {
+      ms: 20978,
+      image: "omni-table-3.jpg",
+      alt: "Airtable’s five green bars with counts and lower and upper distance limits on a cream background.",
+      cost: "Unreported",
+      outcome: "observed",
+      note: "Omni plotted the supplied 16 distances with the correct five counts and labeled both axes.",
+    },
+  ],
+};
+
+export const fluidVersion = "144f07b25fb2b5de2f2128194e25628b5ca51307";
+
+// Fractional vertical crop of the excess height in long captures. The full
+// file remains available in the viewer and the evidence download.
+export function chartPosition(id: Service, step: Step) {
+  if (step !== 2) return 0;
+  const position: Partial<Record<Service, number>> = { fluid: 76, lovable: 74, bolt: 61, v0: 74 };
+  return position[id] ?? 0;
+}
+
+export function captureType(item?: Observation) {
+  if (item?.outcome === "blocked") return item.image ? "Notice" : undefined;
+  if (item?.image) return /^(?:fluid|lovable|bolt|v0)-/.test(item.image) ? "Full page" : "Partial view";
+}
+export function observedFirst(step: Step) {
+  return (Object.keys(services) as Service[]).sort((a, b) => {
+    const x = trials[a]?.steps[step].ms;
+    const y = trials[b]?.steps[step].ms;
+    return x === undefined ? Number(y !== undefined) : y === undefined ? -1 : x - y;
+  });
 }

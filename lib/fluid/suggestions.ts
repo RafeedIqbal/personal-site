@@ -1,3 +1,4 @@
+import { featureSource } from "./feature.ts";
 import { modesFor, currentMode, canShow, modeLabel } from "./modes.ts";
 import { assetIds, images, type ImageId } from "./images.ts";
 import { subjectImages } from "./subjects.ts";
@@ -257,6 +258,11 @@ export function suggestions(value: string, design: Design | null, focus = ""): S
         commands.push("Put the sidebar on the " + (settings.side === "right" ? "left" : "right"));
       }
       if (kind === "hero") {
+        if (settings.feature) commands.push("Hide the hero detail");
+        if (settings.feature !== "event" && featureSource(design, "event"))
+          commands.push("Show the next event in the hero");
+        if (settings.feature !== "bag" && featureSource(design, "bag"))
+          commands.push("Show the shopping bag in the hero");
         commands.push("Try another hero layout");
         for (const layout of heroLayouts) {
           const name = modeLabel(layout, "hero").toLowerCase();

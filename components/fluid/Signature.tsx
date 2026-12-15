@@ -34,11 +34,77 @@ const marks: Record<Motif, string> = {
   ribbon: "M6 1H26V31L16 22L6 31ZM11 6V11H21V6Z",
 };
 
+// Older themes predate the layout motifs. Give new sites a mark that
+// matches their visual language without opting into a different layout.
+// Type-led styles (gazette, journal, luxe, etc.) keep a wordmark.
+const alpine = "M0 28L13 3L19 15L23 8L32 28ZM9 18L13 15L17 18L13 10Z";
+const wave = "M1 9Q9 1 17 7T31 6V12Q24 19 15 13T1 15ZM1 20Q9 12 17 18T31 17V23Q24 30 15 24T1 26Z";
+const star = "M13 0H19V7H24V12H31V19H24V24H19V31H13V24H8V19H1V12H8V7H13ZM13 13V18H19V13Z";
+const sky = "M1 20A15 15 0 0 1 31 20ZM1 22H31V25H1ZM6 27H26V29H6Z";
+const bloom =
+  "M16 9C5 -2 -2 5 9 16C-2 27 5 34 16 23C27 34 34 27 23 16C34 5 27 -2 16 9ZM13 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0";
+const cup =
+  "M1 11H24V13H31V18Q31 24 22 23Q20 27 12 27Q1 27 1 18ZM24 16V20Q28 20 28 16ZM4 29H24V31H4ZM7 8Q12 5 7 1H11Q15 5 10 8ZM15 8Q20 5 15 1H19Q23 5 18 8Z";
+const studioMarks: Partial<Record<Style, string>> = {
+  studio: marks.duplex,
+  orbital: star,
+  coast: wave,
+  xerox: marks.tape,
+  swiss: marks.duplex,
+  bauhaus: marks.quilt,
+  brutal: marks.station,
+  memphis: marks.banner,
+  pop: bloom,
+  construct: marks.margin,
+  ink: marks.cameo,
+  library: marks.atlas,
+  museum: marks.plate,
+  terminal: marks.station,
+  blueprint: marks.scope,
+  cyber: marks.prism,
+  cloud: marks.satellite,
+  wire: marks.focus,
+  slate: marks.tabular,
+  vapor: sky,
+  arcade: star,
+  y2k: marks.satellite,
+  disco: marks.groove,
+  basement: marks.tape,
+  jazz: marks.brass,
+  diner: marks.punch,
+  cafe: cup,
+  patisserie: bloom,
+  market: marks.stamp,
+  matcha: marks.leaflet,
+  alpine,
+  safari: sky,
+  marine: wave,
+  resort: sky,
+  desert: sky,
+  glacier: alpine,
+  petal: bloom,
+  moss: marks.leaflet,
+  spa: wave,
+  gold: marks.prism,
+  lavender: bloom,
+  race: marks.banner,
+  varsity: marks.ribbon,
+  court: marks.ring,
+  sneakers: marks.trail,
+  cinema: marks.punch,
+  toy: bloom,
+  comic: star,
+  space: marks.satellite,
+  aurora: wave,
+  sunset: sky,
+  bubble: bloom,
+};
 export default function Signature({ theme }: { theme: Style }) {
   const motif = motifFor(theme);
-  return motif ? (
+  const mark = motif ? marks[motif] : studioMarks[theme];
+  return mark ? (
     <svg aria-hidden="true" className="fd-signature" width="1.15em" height="1.15em" viewBox="0 0 32 32">
-      <path d={marks[motif]} fill="currentColor" fillRule="evenodd" />
+      <path d={mark} fill="currentColor" fillRule="evenodd" />
     </svg>
   ) : null;
 }

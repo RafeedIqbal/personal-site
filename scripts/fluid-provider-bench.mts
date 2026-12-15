@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { cases as primary, builds, judge, sample } from "./fluid-cases.mts";
-import { type Design, FluidError } from "../lib/fluid/design.ts";
+import { type Design, kinds, FluidError } from "../lib/fluid/design.ts";
 import {
   lanes,
   tasks,
@@ -190,7 +190,14 @@ for (let round = 1; round <= study.rounds; round++) {
       if (!study.started || saved.at < study.started) study.started = saved.at;
       const end = new Date(Date.parse(saved.at) + saved.run.ms).toISOString();
       if (end > study.ended) study.ended = end;
-      study.runs.push(saved.run);
+      // Public structure lets readers distinguish a useful alternative from
+      // a missed check. Never copy text or settings into the export.
+      const parts =
+        saved.design?.parts.map((part) => {
+          assert(kinds.includes(part.kind));
+          return { kind: part.kind, rows: part.items.length };
+        }) ?? [];
+      study.runs.push({ ...saved.run, parts });
     }
   }
 }
@@ -234,7 +241,7 @@ if (study.runs.length) {
     const safe = {
       ...study,
       runs: study.runs.map(
-        ({ model, id, lane, provider, round, ok, ms, checks, error, tokens, nanoUSD }) => ({
+        ({ model, id, lane, provider, round, ok, ms, checks, error, tokens, nanoUSD, parts }) => ({
           model,
           id,
           lane,
@@ -243,6 +250,7 @@ if (study.runs.length) {
           ok,
           ms,
           checks,
+          parts,
           error,
           nanoUSD,
           tokens: tokens && {

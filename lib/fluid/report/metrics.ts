@@ -1,3 +1,4 @@
+import type { Kind } from "../design.ts";
 import type { MeasuredCall } from "../usage.ts";
 import { totals } from "../usage.ts";
 
@@ -8,6 +9,7 @@ export type Measurement = MeasuredCall & {
   id: string;
   round: number;
   checks: boolean[];
+  parts?: { kind: Kind; rows: number }[];
   error: string | null;
 };
 export const tasks = ["build", "photo", "data", "edit", "restyle"] as const;
@@ -46,6 +48,12 @@ export function metrics(runs: Measurement[]) {
     met: tests.filter(Boolean).length,
     p50: percentile(times, 0.5),
     p90: percentile(times, 0.9),
+    slowest: percentile(times, 1),
+    allMedian: percentile(
+      runs.map((m) => m.ms),
+      0.5,
+    ),
+    written: runs.reduce((sum, m) => sum + (m.tokens?.write ?? 0) + (m.tokens?.longWrite ?? 0), 0),
     perSuccess: good.length && !receipts.missing ? Math.round(receipts.nanoUSD / good.length) : null,
     reasoning: runs.reduce((n, m) => n + (m.tokens?.reasoning ?? 0), 0),
     known: runs.filter((m) => m.tokens && m.nanoUSD !== null).length,

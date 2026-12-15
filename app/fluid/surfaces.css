@@ -201,7 +201,7 @@
 }
 @container fd-stage (min-width:58rem) {
   .fd-page
-    .fd-section[data-surface][data-part="faq"]:not(
+    .fd-section[data-surface][data-part="faq"]:has(.fd-intro p):not(
       [data-constrained="true"],
       [data-variant="index"],
       [data-explicit="true"]
@@ -217,7 +217,7 @@
     --row-place: flex-start;
   }
   .fd-page
-    .fd-section[data-surface][data-part="faq"]:not(
+    .fd-section[data-surface][data-part="faq"]:has(.fd-intro p):not(
       [data-constrained="true"],
       [data-variant="index"],
       [data-explicit="true"]
@@ -501,7 +501,7 @@
 }
 @container fd-stage (min-width:58rem) {
   .fd-page
-    .fd-section[data-surface][data-part="faq"]:not(
+    .fd-section[data-surface][data-part="faq"]:has(.fd-intro p):not(
       [data-constrained="true"],
       [data-variant="index"],
       [data-explicit="true"]
@@ -509,7 +509,7 @@
     .fd-inner
     .fd-intro,
   .fd-page
-    .fd-section[data-surface][data-part="faq"]:not(
+    .fd-section[data-surface][data-part="faq"]:has(.fd-intro p):not(
       [data-constrained="true"],
       [data-variant="index"],
       [data-explicit="true"]
@@ -591,4 +591,302 @@
     flex-direction: column;
     align-items: stretch;
   }
+}
+
+/* A live projection of the schedule or bag. Allow the title to wrap
+   separately from the controls in a narrow canvas. */
+.fd-inner .fd-live-detail {
+  --card-shadow: color-mix(in srgb,var(--ink) 10%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  position: relative;
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: clamp(4px, var(--radius), 24px);
+  border: 1px solid var(--rule);
+  max-width: 100%;
+  width: fit-content;
+  margin-block-start: clamp(20px, 2.25cqw, 32px);
+  padding: clamp(12px, 1.6cqw, 22px);
+  text-align: start;
+  box-shadow: 0 5px 26px var(--card-shadow);
+}
+.fd-live-detail .fd-feature-link {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: nowrap;
+  min-width: 0;
+  align-items: center;
+  gap: clamp(10px,1.4cqw,22px);
+  text-align: start;
+  font-size: 1em;
+  max-width: 100%;
+  line-height: 1.35;
+}
+.fd-live-detail .fd-feature-link svg {
+  flex-shrink: 0;
+  color: var(--strong);
+}
+.fd-feature-link span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  max-width: 42ch;
+}
+.fd-feature-link small {
+  font-size: 0.9em;
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.fd-feature-link strong {
+  font-weight: 700;
+  line-height: 1.14;
+  font-size: clamp(17px,1.6cqw,24px);
+  text-wrap: balance;
+}
+.fd-feature-link:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.fd-live-detail .fd-feature-actions,
+.fd-schedule-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fd-schedule-filter {
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.fd-live-detail .fd-feature-actions button,
+.fd-schedule-filter button {
+  display: inline-flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--field);
+  border-radius: clamp(0px, var(--radius), 50%);
+}
+.fd-schedule-filter button {
+  padding: 10px 16px;
+  width: auto;
+  height: auto;
+  min-height: 42px;
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+.fd-feature-actions button:hover,
+.fd-schedule-filter button:hover {
+  background: var(--wash);
+}
+.fd-feature-actions button[aria-pressed="true"],
+.fd-schedule-filter button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+@container fd-measure (min-width: 42rem) {
+  .fd-hero[data-layout="stack"][data-art="true"] + .fd-live-detail,
+  .fd-page[data-style="alpine"] .fd-hero[data-layout="panorama"][data-art="true"] + .fd-live-detail {
+    margin-block-start: -4.25rem;
+    margin-inline: auto 3cqw;
+    max-width: calc(100% - 6cqw);
+    z-index: 1;
+  }
+  .fd-section[data-place="center"] .fd-live-detail {
+    margin-inline: auto;
+  }
+  .fd-section[data-place="right"] .fd-live-detail {
+    margin-inline: auto 0;
+  }
+}
+.fd-hero-copy .fd-live-detail,
+.fh-deck .fd-live-detail {
+  margin-block-start: clamp(20px,3.5cqw,56px);
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  box-shadow: none;
+  padding: clamp(14px,2.5cqw,28px) 0 0;
+}
+@container fd-measure (max-width: 42rem) {
+  .fd-inner .fd-live-detail {
+    width: 100%;
+  }
+}
+@container fd-measure (max-width: 20rem) {
+  .fd-feature-link svg:first-child {
+    display: none;
+  }
+}
+
+.fd-programme .fd-date-stamp {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: clamp(8px,1.15cqw,19px);
+  align-items: center;
+}
+.fd-date-leaf {
+  display: grid;
+  text-align: center;
+  min-width: min(100%,3.4em);
+  max-width: 100%;
+  background: var(--ink);
+  color: var(--paper);
+  line-height: 1.05;
+  padding: 0.46em;
+  border-radius: min(var(--radius),13px);
+}
+.fd-date-leaf small {
+  text-transform: uppercase;
+  font-size: 0.77em;
+  letter-spacing: 0.09em;
+  font-weight: 600;
+}
+.fd-programme .fd-date-leaf b {
+  color: inherit;
+  font: 650 1.48em/1.05 var(--copy);
+  letter-spacing: -0.03em;
+  margin-top: 0.08em;
+}
+.fd-date-legend {
+  display: grid;
+  gap: 0.2em;
+}
+.fd-programme .fd-date-legend b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.fd-date-legend b:empty {
+  display: none;
+}
+.fd-date-legend > span {
+  font-size: max(14px,0.92em);
+  color: var(--muted);
+}
+@container fd-measure (width > 46rem) {
+  .fd-page [data-part="schedule"]:not([data-variant="grid"]) .fd-programme > li:has(.fd-date-stamp) {
+    grid-template-columns: minmax(0,0.5fr) minmax(0,1fr) minmax(0,0.34fr) auto;
+  }
+}
+
+.fd-save-event > span {
+  display: none;
+}
+@container fd-measure (min-width: 52rem) {
+  .fd-section:not([data-variant="grid"]) .fd-programme .fd-save-event {
+    display: flex;
+    gap: 0.5em;
+    justify-content: center;
+    width: auto;
+    min-width: 7em;
+    padding-inline: 0.86em;
+    font-size: 0.95em;
+    font-weight: 600;
+    border-radius: min(var(--radius), 2em);
+  }
+  .fd-section:not([data-variant="grid"]) .fd-save-event > span {
+    display: inline;
+  }
+}
+
+/* The same sortable table becomes a compact list in a narrow stage.
+   Keep one set of headers and cells, including the current focus and sort. */
+.fd-table :is(td, th) {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+@container fd-measure (max-width: 28rem) {
+  .fd-page .fd-table :is(table, thead, tbody, tr, td, th) {
+    display: block;
+    min-width: 0;
+  }
+  .fd-page .fd-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.38rem;
+  }
+  .fd-page [data-part="table"] .fd-inner .fd-table th {
+    max-width: 100%;
+    border: none;
+    padding: 0;
+    background: transparent;
+  }
+  .fd-page .fd-table th button {
+    gap: 0.25em;
+    padding: 0.4em 0.58em;
+    font-size: 0.94em;
+    border-radius: min(var(--radius), 12px);
+    overflow-wrap: anywhere;
+  }
+  .fd-table th[aria-sort] button {
+    background: var(--wash);
+    color: var(--strong);
+  }
+  .fd-page .fd-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55em 1em;
+    align-items: baseline;
+    padding-block: 1.1em;
+    border-top: 1px solid var(--rule);
+  }
+  .fd-page [data-part="table"] .fd-inner .fd-table td {
+    max-width: 100%;
+    border: none;
+    padding: 0;
+    font-size: 0.95em;
+    overflow-wrap: anywhere;
+  }
+  .fd-page .fd-table tbody td:first-child {
+    flex-basis: 100%;
+  }
+  .fd-page .fd-table tbody td:first-child > span {
+    font-size: 1.1em;
+    font-weight: 600;
+  }
+  .fd-page .fd-table td small {
+    margin-top: 0.28em;
+    font-size: 0.96em;
+  }
+  .fd-page .fd-table tbody td:last-child {
+    font-weight: 650;
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .fd-page [data-variant="ledger"] .fd-table tbody tr {
+    padding-inline: 0.65em;
+    border-top-color: var(--field);
+  }
+  .fd-page .fd-table tbody td:empty {
+    flex-basis: 0;
+  }
+}
+
+/* Detached colours in a sticky header still come from its own palette. */
+.fd-page .fd-navbar:is([data-variant="bar"], [data-variant="line"], [data-variant="plain"])
+  .fd-jumps .fd-nav-action {
+  padding-inline: 1.18em;
+  min-height: 42px;
+  border-radius: min(1.5em, var(--radius));
+  color: var(--on-accent);
+  background: var(--accent);
+  font-weight: 620;
+}
+.fd-page .fd-section[data-surface][data-part="faq"]:not(:has(.fd-intro p), [data-constrained="true"]) .fd-inner {
+  max-width: 56rem;
+}
+.fd-page[data-treatment="sport"] .fd-section .fd-inner .fd-intro :is(h1, h2) {
+  width: fit-content;
+  margin-inline: var(--start) var(--end);
 }

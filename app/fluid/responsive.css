@@ -61,7 +61,8 @@
   }
 }
 @container fd-measure (max-width:40rem) {
-  .fd-page [data-narrow="left"] .fd-inner > * {
+  .fd-page [data-narrow="left"] .fd-inner > *:not([data-place]),
+  .fd-page .fd-inner > [data-narrow="left"] {
     --place: left;
     --row-place: flex-start;
     --start: 0px;
@@ -69,7 +70,8 @@
     --custom-start: var(--gutter);
     --custom-end: auto;
   }
-  .fd-page [data-narrow="center"] .fd-inner > * {
+  .fd-page [data-narrow="center"] .fd-inner > *:not([data-place]),
+  .fd-page .fd-inner > [data-narrow="center"] {
     --place: center;
     --row-place: center;
     --start: auto;
@@ -77,7 +79,8 @@
     --custom-start: auto;
     --custom-end: auto;
   }
-  .fd-page [data-narrow="right"] .fd-inner > * {
+  .fd-page [data-narrow="right"] .fd-inner > *:not([data-place]),
+  .fd-page .fd-inner > [data-narrow="right"] {
     --place: right;
     --row-place: flex-end;
     --start: auto;
@@ -729,7 +732,7 @@
   letter-spacing: 0;
 }
 .fd-page .fd-inner .fd-hero[data-layout="cover"][data-art="true"]::before {
-  background: linear-gradient(180deg, #03071440 0%, #070d19a6 45%, #070d19de 100%);
+  background: linear-gradient(180deg, #03071417 0%, #070d196b 47%, #070d19bd 100%);
 }
 .fd-page .fd-inner .fd-hero[data-layout="cover"][data-art="true"] .fd-hero-copy {
   position: relative;
@@ -740,13 +743,31 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: #05071559;
-  box-shadow: 0 0 2.5rem 1.35rem #05071559;
+  background: #05071580;
+  box-shadow: 0 0 2.5rem 1.35rem #05071580;
   filter: blur(15px);
   pointer-events: none;
 }
 .fd-page .fd-inner .fd-hero[data-layout="cover"] .fd-shortcuts {
   text-shadow: none;
+}
+.fd-page[data-edition="atlas"]
+  .fd-inner
+  .fd-hero[data-layout="cover"][data-art="true"]
+  .fd-shortcuts
+  .fd-button {
+  color: var(--on-photo-action);
+  background: var(--photo-action);
+  border-color: transparent;
+}
+.fd-page[data-edition="atlas"]
+  .fd-inner
+  .fd-hero[data-layout="cover"][data-art="true"]
+  .fd-shortcuts
+  .fd-secondary {
+  color: white;
+  border-color: #ffffff99;
+  background: #070d1973;
 }
 .fd-page .fd-inner .fd-hero[data-layout="cover"] .fd-picture.fd-planet {
   max-height: none;

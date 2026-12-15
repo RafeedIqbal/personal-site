@@ -1,7 +1,8 @@
 import type { Design, Part } from "../design.ts";
 import { assetIds, images, type ImageId } from "../images.ts";
+import { setPartImage } from "../pictures.ts";
 import { seedFor } from "../palettes.ts";
-import { subjectImages } from "../subjects.ts";
+import { settingImages, subjectImages } from "../subjects.ts";
 
 // Extract the subject from a brief even if it doesn't match an industry.
 // Common layout words carry little information about the desired photo.
@@ -107,8 +108,14 @@ export function artDirect(design: Design, hero: Part, prompt: string) {
   // Keep catalog records intact when a cover and a later card use
   // the same asset. Move the cover to a close alternative first. Never
   // shift the whole gallery's pictures away from their captions.
-  const assigned = new Set(design.parts.flatMap((p) => p.items.flatMap((r) => (r.image ? [r.image] : []))));
+  const assigned = new Set(
+    design.parts.flatMap((p) => [
+      ...(p !== hero && p.image ? [p.image] : []),
+      ...p.items.flatMap((r) => (r.image ? [r.image] : [])),
+    ]),
+  );
   const cover = hero.image;
+  const context = settingImages(prompt);
   const covers = candidates
     .map((id, i) => {
       const { width, height } = images[id];
@@ -116,7 +123,8 @@ export function artDirect(design: Design, hero: Part, prompt: string) {
       // planner's choice between comparable alternatives.
       const score =
         Math.max(0, 8 - i * 1.8) +
-        (id === cover ? 5 : 0) -
+        (context.includes(id) ? 6 : 0) +
+        (id === cover ? 4 : 0) -
         (assigned.has(id) ? 6 : 0) +
         (width >= height ? 2 : -1) +
         Math.min(width / 900, 1) -
@@ -125,15 +133,26 @@ export function artDirect(design: Design, hero: Part, prompt: string) {
       return { id, score };
     })
     .sort((a, b) => b.score - a.score);
-  const heroPick = covers[0]?.id;
+  // Subject collections have several equally valid leads. Prefer an
+  // unused image from that collection before repeating a product or a
+  // captioned gallery entry. Loose keyword matches are less reliable.
+  const first = covers[0]?.id;
+  const alternative =
+    first && assigned.has(first) && topics.length > 2
+      ? covers.find(({ id }) => !assigned.has(id) && !supporting.has(id))
+      : undefined;
+  const heroPick = alternative?.id ?? first;
   if (!locked(cover)) {
-    if (typeOnly.test(prompt) && !wantArt) delete hero.image;
+    if (typeOnly.test(prompt) && !wantArt) setPartImage(hero);
     else if (wantArt && (!cover || !illustrated(cover))) {
-      hero.image = /\b(?:90.?s|retro|pixel|nineties)\b/i.test(prompt)
-        ? "nightwave"
-        : design.theme.style === "y2k"
-          ? "disc"
-          : art[seedFor(prompt) % art.length];
+      setPartImage(
+        hero,
+        /\b(?:90.?s|retro|pixel|nineties)\b/i.test(prompt)
+          ? "nightwave"
+          : design.theme.style === "y2k"
+            ? "disc"
+            : art[seedFor(prompt) % art.length],
+      );
     } else if (
       heroPick &&
       (topics.length > 0 || !cover || cover === "bakery" || supporting.has(cover)) &&
@@ -144,8 +163,8 @@ export function artDirect(design: Design, hero: Part, prompt: string) {
         (!topics.length || ["y2k", "orbital", "arcade", "vapor"].includes(design.theme.style))
       )
     )
-      hero.image = heroPick;
-    else if (cover === "bakery") hero.image = "displaycase";
+      setPartImage(hero, heroPick);
+    else if (cover === "bakery") setPartImage(hero, "displaycase");
   }
   if (hero.image) used.add(hero.image);
   for (const part of design.parts) {

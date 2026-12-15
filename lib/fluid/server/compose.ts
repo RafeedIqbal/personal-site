@@ -1,5 +1,7 @@
+import { positionChart } from "../chartPlacement.ts";
+import { setPartImage } from "../pictures.ts";
 import { finishComposition, pageGuidance, subscription } from "./composition.ts";
-import { distributionRequest, setDistribution } from "../distribution.ts";
+import { distributionRequest, mentionsDistribution, setDistribution } from "../distribution.ts";
 import { z } from "../schema.ts";
 import { linkRows, tracksRows } from "../rowKeys.ts";
 import { fieldPatch } from "../taskFields.ts";
@@ -31,6 +33,8 @@ import {
   styleColors,
   componentBrief,
   assignedDirection,
+  canChooseStyle,
+  namedDirection,
   openingIdea,
   shortlist,
   themeCandidates,
@@ -396,9 +400,7 @@ Patch rules
 ${design ? "Change ONLY what was requested. For a different view of the same data edit variant, density, scope, measure, grouping or breakdown in place, rows=[]. Keep existing IDs, copy, style, sections and interactions otherwise. Resolve pronouns using focus. For a transformation add the new subject's actual content." : 'Start with edit target "page", set=["name=Your short original name","style=chosenKey"], rows=[]. Compose purposeful sections. A single-component request gets just that component. Start apps with the working tool. Give sites a strong opening.'}
 ${
   composition
-    ? design &&
-      /\b(vibe|mood|style|theme|feel|aesthetic|look)\b/i.test(prompt) &&
-      !/\b(add|remove|replace|change the text|hero|layout|also|copy|content|images?)\b/i.test(prompt)
+    ? design && canChooseStyle(prompt, design)
       ? `Edit only the page theme. Preserve every section, image and word. Set style=${styles[0]} unless the user asked for another listed style. Clear the old background, ink, accent and pattern to use the new style's defaults unless the request specifies colors.
 ${menu}`
       : `Choose a listed style, starting with ${styles[0]}. ${exact ? "Set style=" + exact + " on the page. This art direction has already been selected." : ""} Give this brief a bespoke palette: include background, high-contrast ink and accent, each #rrggbb. Respect requested colors. ${color ? "For this version build from " + color.colors.join(", ") + " in that order. Adapt for legibility and subject." : ""} Let the chosen style supply fonts and cover layout unless the brief asks otherwise. Balance sections with auto alignment. Use different imagery and structure for each subject.
@@ -578,7 +580,7 @@ function applyPart(
     else if (key === "text") part.text = short(raw, 2400) || undefined;
     else if (key === "image") {
       const id = picture(raw);
-      if (!raw || id) part.image = id;
+      if (!raw || id) setPartImage(part, id);
     } else if (allowed.has(key)) Object.assign(part.settings, { [key]: value(key, raw) });
     else invalid();
   }
@@ -765,7 +767,8 @@ export function applyOperations(
       const part = insert(design, kind);
       // An insertion may include a placement hint. Preserve response order
       // when several additions share the same "after" anchor.
-      if (fields.has("after") || fields.has("before")) {
+      const positioned = fields.has("after") || fields.has("before");
+      if (positioned) {
         if (fields.has("before") && fields.has("after")) invalid();
         const after = fields.has("after");
         const placement = after ? "after" : "before";
@@ -780,6 +783,7 @@ export function applyOperations(
         fields.delete(placement);
       }
       applyPart(part, fields, rows, notes);
+      if (prior && !positioned && !target(prior, part.id)) positionChart(design, part);
       focus = part.id;
       continue;
     }
@@ -826,7 +830,7 @@ export function applyOperations(
       (!prior?.parts.some((q) => q.id === p.id) ||
         checked.data.ops.some((o) => o.op === "edit" && o.target === p.id)),
   );
-  if (histogram.length === 1 && /\b(?:histogram|frequency chart|distribution plot)\b/i.test(prompt)) {
+  if (histogram.length === 1 && mentionsDistribution(prompt)) {
     const spec = distributionRequest(prompt);
     if (spec.simple && spec.data) setDistribution(histogram[0], spec);
   }
@@ -837,6 +841,25 @@ export function applyOperations(
     short([...notes].join(" "), 230) || undefined,
     prior,
   );
+  if (prior && canChooseStyle(prompt, prior)) {
+    // Apply the same theme-only contract to every provider. General models
+    // occasionally decorate an unrelated hero or recolor the old theme
+    // without setting the requested direction. Validate first, then retain
+    // the existing name, content, stable IDs and in-progress controls.
+    const style = namedDirection(prompt);
+    const theme =
+      style && style !== result.design.theme.style
+        ? {
+            style,
+            align: prior.theme.align,
+            mobilealign: prior.theme.mobilealign,
+            motion: prior.theme.motion,
+          }
+        : result.design.theme;
+    const themed = validateEdit({ ...prior, theme }, "page", result.note, prior);
+    if (JSON.stringify(themed.design) === JSON.stringify(prior)) invalid();
+    return themed;
+  }
   if (prior && JSON.stringify(result.design) === JSON.stringify(prior)) invalid();
   return result;
 }

@@ -241,6 +241,17 @@ export const variants = {
   scratch: ["stars", "foil", "coin"],
 } satisfies Partial<Record<Kind, string[]>>;
 
+export const sectionIcons = [
+  "star",
+  "disc",
+  "flower",
+  "waves",
+  "bolt",
+  "heart",
+  "camera",
+  "compass",
+  "none",
+] as const;
 export const settingsSchema = z.strictObject({
   ...colors,
   density: z.enum(["compact", "comfortable", "roomy"]).optional(),
@@ -260,12 +271,15 @@ export const settingsSchema = z.strictObject({
   destination: z.string().min(1).max(22).optional(),
   sticky: z.boolean().optional(),
   side: z.enum(["left", "right"]).optional(),
+  feature: z.enum(["event", "bag"]).optional(),
+  focalX: number(0, 100).optional(),
+  focalY: number(0, 100).optional(),
   crop: z.enum(["wide", "square", "portrait", "original"]).optional(),
   variant: z.string().min(1).max(16).optional(),
   filter: z.boolean().optional(),
   search: z.boolean().optional(),
   motion: z.boolean().optional(),
-  icon: z.enum(["star", "disc", "flower", "waves", "bolt", "heart", "camera", "compass", "none"]).optional(),
+  icon: z.enum(sectionIcons).optional(),
   date: z.iso.date().optional(),
   bins: number(1, 20).optional(),
   unit: z.string().trim().min(1).max(22).optional(),
@@ -320,6 +334,12 @@ export const partSchema = z
     if (kind !== "histogram" && (settings.bins !== undefined || settings.unit !== undefined))
       invalid("These scale settings belong to a histogram.");
     if (settings.date && kind !== "countdown") invalid("Unknown date target.");
+    if (
+      (settings.focalX !== undefined || settings.focalY !== undefined) &&
+      !["hero", "article", "image"].includes(kind)
+    )
+      invalid("Focal points are available for single photos.");
+    if (settings.feature && kind !== "hero") invalid("A live detail belongs in the hero.");
     if (settings.crop && !["hero", "article", "image", "gallery", "cards", "products"].includes(kind))
       invalid("This layout has no crop.");
     if (

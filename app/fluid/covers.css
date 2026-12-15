@@ -125,7 +125,7 @@
 .fd-navbar[data-variant="stitch"] {
   border-bottom: 2px dashed var(--strong);
 }
-.fd-navbar[data-variant="stitch"] .fd-brand::before {
+.fd-navbar[data-variant="stitch"]:not([data-icon]) .fd-brand:not(:has(svg))::before {
   content: "✳";
   font-family: system-ui, sans-serif;
   color: var(--strong);

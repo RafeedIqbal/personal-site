@@ -68,6 +68,20 @@ export function useRowSet() {
   };
 }
 
+// A programme and its optional hero preview render in different sections.
+// Both address the same section lifetime and the same stable row keys.
+export function useBookmarks(part: Part) {
+  const { selectionFor, keysFor } = useInteractions();
+  const selected = selectionFor?.(part);
+  const keys = keysFor?.(part) ?? rowKeys(part.items);
+  return {
+    values: selected?.values.map((key) => keys.indexOf(key)).filter((i) => i >= 0) ?? [],
+    toggle(i: number) {
+      if (keys[i]) selected?.toggle(keys[i]);
+    },
+  };
+}
+
 export function useRowFields<T>(
   part: Part,
   name: string,

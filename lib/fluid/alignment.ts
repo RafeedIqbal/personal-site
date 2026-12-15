@@ -160,13 +160,40 @@ export function alignment(design: Design, part: Part) {
   const desktop = part.settings.align ?? placement(design, part);
   const fixed =
     theme.align && theme.align !== "alternate" && theme.align !== "auto" ? theme.align : undefined;
+  const automatic = narrowPlacement(design, part);
+  const reading = hasEdition(design) && part.kind === "hero" && part.text && automatic === "right";
   const small =
     part.settings.mobilealign ??
     theme.mobilealign ??
     part.settings.align ??
     fixed ??
-    narrowPlacement(design, part);
+    (reading ? "center" : automatic);
   return { desktop, small };
+}
+
+// A single reading edge ties a sequence of section titles together. Keep
+// this independent of the alignment of controls, charts and text within it.
+export function headingAlignment(design: Design, part: Part) {
+  const { theme, parts } = design;
+  if (
+    !hasEdition(design) ||
+    !parts.some((item) => item.kind === "hero") ||
+    (theme.align && theme.align !== "auto") ||
+    part.settings.align
+  )
+    return;
+  const treatment = direction(theme.style)?.treatment;
+  const dense = parts.some(
+    (item) =>
+      analytical.has(item.kind) ||
+      editorial.has(item.kind) ||
+      ["menu", "schedule", "hours"].includes(item.kind),
+  );
+  const desktop =
+    dense || ["signal", "frame", "press", "console", "sport", "raw"].includes(treatment ?? "")
+      ? "left"
+      : "center";
+  return { desktop, small: part.settings.mobilealign ?? theme.mobilealign ?? desktop };
 }
 
 // Explicit element commands bypass inference and still get a fitting starting
