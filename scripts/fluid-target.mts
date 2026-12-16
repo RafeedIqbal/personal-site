@@ -15,7 +15,7 @@ export function crmTarget() {
 }
 
 export function checkRelease(response: Response | null, origin: URL) {
-  assert(response?.ok() && new URL(response.url()).origin === origin.origin);
+  assert(response && response.ok() && new URL(response.url()).origin === origin.origin);
   if (origin.origin !== production) return;
   const revision = process.env.FLUID_COMPARE_REVISION;
   assert(revision && /^[0-9a-f]{40}$/.test(revision), "Set FLUID_COMPARE_REVISION to the deployed commit");
