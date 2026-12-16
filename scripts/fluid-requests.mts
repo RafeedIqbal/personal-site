@@ -164,6 +164,8 @@ const requests: RequestCase[] = [
 ];
 
 const browser = await chromium.launch();
+const ranAt = new Date().toISOString();
+const fixtureDate = "2026-12-16T12:00:00Z";
 const results: { prompt: string; target: string; passed: boolean; attemptedCalls: number }[] = [];
 try {
   for (const [prompt, target, ...checks] of requests) {
@@ -190,7 +192,7 @@ try {
       });
       const page = await context.newPage();
       page.on("pageerror", (e) => errors.push(e.message.slice(0, 160)));
-      await page.clock.setFixedTime(new Date("2026-12-16T12:00:00Z"));
+      await page.clock.setFixedTime(new Date(fixtureDate));
       page.setDefaultTimeout(10000);
       const response = await page.goto(new URL("/fluid/demo", origin).href);
       checkRelease(response, origin);
@@ -226,7 +228,16 @@ try {
   await mkdir(output, { recursive: true });
   await writeFile(
     output + "/results.json",
-    JSON.stringify({ host, revision, browser: browser.version(), passed, safeguards, calls, results }, null, 2) + "\n",
+    JSON.stringify(
+      {
+        host, revision, ranAt, fixtureDate,
+        browser: "Headless Chromium " + browser.version(),
+        method: "Known regression prompts, each with a fresh demo and a fixed date. A guard passes when the action is declined and all records and totals remain intact. API and third-party requests are intercepted and counted.",
+        passed, safeguards, calls, results,
+      },
+      null,
+      2,
+    ) + "\n",
   );
   console.log(
     passed +

@@ -277,12 +277,21 @@ test("the hosted wording study separates tuned requests and independent follow-u
   }
 });
 
-test("published experiment costs reconcile across all five sources without starting paid work", async () => {
+test("all report downloads reconcile with the editor, model choices and pricing without paid work", async () => {
   const { execFileSync } = await import("node:child_process");
-  execFileSync(process.execPath, [
-    "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
-    "scripts/fluid-costs.mts",
-  ]);
+  for (const [name, ...args] of [
+    ["policy"],
+    ["cache"],
+    ["wording", "--verify"],
+    ["compare"],
+    ["costs"],
+  ]) {
+    execFileSync(process.execPath, [
+      "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+      "scripts/fluid-" + name + ".mts",
+      ...args,
+    ]);
+  }
   const { groups, summary } = JSON.parse(readFileSync("public/fluid/benchmarks/costs.json", "utf8"));
   assert.equal(groups.length, 5);
   for (const key of ["attempts", "reported", "input", "output", "unknownOutputs", "nanoUSD"]) {

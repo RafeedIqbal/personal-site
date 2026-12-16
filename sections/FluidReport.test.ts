@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import crm from "../public/fluid/benchmarks/adaptive.json";
 import costsStudy from "../public/fluid/benchmarks/costs.json";
 import extraBuilds from "../public/fluid/benchmarks/builds.json";
 import { dollars } from "../lib/fluid/usage";
@@ -250,7 +251,7 @@ test("compare original captures, navigate revisions and keep the saved demo unti
   await expect(zoom).toContainText("Untimed");
   await page.keyboard.press("ArrowLeft");
   await expect(shot).toHaveAttribute("src", /fluid-3\.jpg/);
-  await expect(zoom).toContainText("822 ms");
+  await expect(zoom).toContainText(time(trials.fluid.steps[2]));
   await zoom.getByRole("button", { name: "Saved demo" }).click();
   await zoom.getByRole("button", { name: "Build", exact: true }).click();
   await expect(shot).toHaveAttribute("src", /club-1\.jpg/);
@@ -596,13 +597,20 @@ test("CRM timings include both clocks and viewport medians without a filter", as
   await expect(grid.locator("tbody tr")).toHaveCount(11);
   await expect(grid.locator("thead")).toContainText("1440 px");
   await expect(grid.locator("thead")).toContainText("390 px");
-  await expect(grid.locator("tbody tr").first().locator(".fr-value")).toHaveText([
-    "69.1 ms",
-    "38.5 ms",
-    "43.0 ms",
-    "36.7 ms",
-    "40.4 ms",
-  ]);
+  for (const [index, command] of crm.commands.entries()) {
+    const observed = crm.observations.filter((r) => r.step === command.id);
+    const rank = (values: number[], p = 0.5) =>
+      values.sort((a, b) => a - b)[Math.ceil(p * values.length) - 1].toFixed(1) + " ms";
+    const submit = observed.map((r) => r.submitMs);
+    const row = grid.locator("tbody tr").nth(index);
+    await expect(row).toContainText(command.text);
+    await expect(row.locator(".fr-value")).toHaveText([
+      rank(observed.map((r) => r.inputMs)),
+      rank(submit),
+      rank(submit, 0.95),
+      ...[1440, 390].map((width) => rank(observed.filter((r) => r.width === width).map((r) => r.submitMs))),
+    ]);
+  }
   await expect(panel.getByRole("link", { name: "Download CRM timings" })).toHaveAttribute(
     "href",
     "/fluid/benchmarks/adaptive.json",

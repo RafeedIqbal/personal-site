@@ -139,7 +139,7 @@ for (const [scope, briefs] of [
         assert(["input", "output", "write", "longWrite", "cached", "reasoning"].includes(key));
         assert(n !== null && Number.isSafeInteger(n) && n >= 0);
       }
-      if (live || publish) assert.equal(run.request, request, "Request changed since capture");
+      assert.equal(run.request, request, "Cache study differs from the current request or reasoning effort");
       if (kind === order[1]) assert.equal(run.request, results.at(-1)!.request);
       const { at, status, ms, tokens, estimated, passed, valid, checks } = run;
       results.push({

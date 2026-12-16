@@ -295,7 +295,7 @@ async function capture() {
         rows.push(entry);
         fs.writeFileSync(
           dir + "run.json",
-          JSON.stringify({ version: 1, revision, fixtureHash, local, rows }, null, 2) + "\n",
+          JSON.stringify({ version: 1, revision, host: url.hostname, fixtureHash, local, rows }, null, 2) + "\n",
         );
         console.log(
           c.kind,

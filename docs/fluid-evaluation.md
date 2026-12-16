@@ -1,6 +1,6 @@
 # Fluid evaluation
 
-Open [**Learn More**](http://localhost:3000/fluid/demo#learn) from the top right of Fluid. The full-page report uses the current design’s colors and typography. Mark a deal won and switch between the board, chart and table. Scroll down for the architecture, timed comparisons, screenshots, models and cost receipts. [Follow a deal in Relay](http://localhost:3000/fluid/demo#tour) to change a working interface. The [task planner](http://localhost:3000/fluid/demo/tasks) offers a second example.
+Open [**Learn More**](https://www.rafeed.dev/fluid/demo#learn) from the top right of Fluid. The full-page report uses the current design’s colors and typography. Mark a deal won and switch between the board, chart and table. Scroll down for the architecture, timed comparisons, screenshots, models and cost receipts. [Follow a deal in Relay](https://www.rafeed.dev/fluid/demo#tour) to change a working interface. The [task planner](https://www.rafeed.dev/fluid/demo/tasks) offers a second example.
 
 ## Changing a working CRM
 
@@ -29,11 +29,11 @@ The strongest result is for an edit Fluid can recognize locally. A single hosted
 
 The two local commands were developed with the sample task in mind. We checked how much that mattered with 60 more browser trials. **The median for the 20 fresh requests was 3.491 s.** Eight ran locally. Their median was 53.5 ms. Twelve needed a model and took a median of 5.444 s end to end. All 20 met the automated requirements. A visitor who asks for new copy, a different concept or a more complicated change may wait longer.
 
-[North Loop](http://localhost:3000/fluid/demo/club) is a later generation from the same first prompt. Bookmark a ride, open the first FAQ and try both suggested changes. The editor preserves the saved ride and the open question while the page changes. On 16 December we rendered that saved site plan again with updated layout rules and the [generated cycling asset](fluid-assets.md#generated-cycling-image). Its generation receipt measures the site plan. The built-in artwork is separate and the new render is untimed. The timed screenshots below preserve the original output, including its poor crop.
+[North Loop](https://www.rafeed.dev/fluid/demo/club) is a later generation from the same first prompt. Bookmark a ride, open the first FAQ and try both suggested changes. The editor preserves the saved ride and the open question while the page changes. On 16 December we rendered that saved site plan again with updated layout rules and the [generated cycling asset](fluid-assets.md#generated-cycling-image). Its generation receipt measures the site plan. The built-in artwork is separate and the new render is untimed. The timed screenshots below preserve the original output, including its poor crop.
 
 ## One brief across seven tools
 
-[See all the builds](http://localhost:3000/fluid/demo/club#compare/all/build), [compare headline changes](http://localhost:3000/fluid/demo/club#compare/all/headline) or [compare histograms](http://localhost:3000/fluid/demo/club#compare/all/histogram). Choose **Copy link** to share the selected tool and step. The link opens the report over the public North Loop example and includes no draft, seed, prompt log or session data.
+[See all the builds](https://www.rafeed.dev/fluid/demo/club#compare/all/build), [compare headline changes](https://www.rafeed.dev/fluid/demo/club#compare/all/headline) or [compare histograms](https://www.rafeed.dev/fluid/demo/club#compare/all/histogram). Choose **Copy link** to share the selected tool and step. The link opens the report over the public North Loop example and includes no draft, seed, prompt log or session data.
 
 Select a tool in **Builder comparison** to open its screenshots. In **Screenshots**, each of the three prompts has all seven captures and notes about the results. Choose **Compare with Fluid** to bring two outputs together. In the viewer, the left and right arrow keys move between tools. When zoomed in, use the arrow keys to pan. Escape returns you to the same place in the report.
 
@@ -81,13 +81,13 @@ The [literal text parser](../lib/fluid/literal.ts) and [distribution parser](../
 
 ## Picking a model
 
-The [main study](../public/fluid/benchmarks/providers.json) used four briefs per task and three rounds. Each brief went to GPT-6 Luna with three reasoning settings and Claude Haiku 5.5. Jev chose among existing styles on the four restyle briefs. The runner sent one request at a time with no automatic fallback. Of 252 attempts, 238 returned a valid change and 203 passed every requirement in the [task definitions](../scripts/fluid-cases.mts).
+On 16 December 2026 the [main study](../public/fluid/benchmarks/providers.json) used four briefs per task and three rounds. Each brief went to GPT-6 Luna with three reasoning settings and Claude Haiku 5.5. Jev chose among existing styles on the four restyle briefs. The runner sent one request at a time with no automatic fallback. Of 252 attempts, 238 returned a valid change and 232 passed every requirement in the [task definitions](../scripts/fluid-cases.mts).
 
 We count a pass only if the response validates and all requested details pass their checks. For example, a page can render successfully and still omit a requested control. Pass rates include failures. Latency percentiles in the provider table use the nearest rank among passing requests and exclude the browser. The estimated cost per pass includes known charges for failed attempts. These checks measure brief coverage. Use the screenshots to judge visual quality.
 
-Two settings passed all twelve initial build trials. On [six more briefs](../public/fluid/benchmarks/builds.json), each repeated three times, low effort returned 18 valid changes and passed 9. With reasoning off the results were 13 valid changes and 6 passes. Even the stronger setting met every requirement only half the time on this harder set.
+Low and medium reasoning each passed all 12 initial build trials. Low had the shorter median among passes (5.066 s against 9.289 s). On [six additional briefs](../public/fluid/benchmarks/builds.json) repeated three times, low effort returned 18 valid changes and passed 9. With reasoning off the results were 16 valid changes and 8 passes. Both settings missed every attempt on three of these harder briefs. The follow-up only breaks a primary tie between low and no reasoning. Here it did not alter the selection.
 
-The [routing table](../lib/fluid/server/policy.ts) uses low effort for new builds and photo briefs and medium for data and edits. Restyles can use Jev for an eligible palette choice. Available credentials, budget and the balance of quality, cost and latency affect the actual provider choice. The report shows the unfiltered trials so a reader can check that tradeoff.
+The [routing table](../lib/fluid/server/policy.ts) uses low effort for new builds, photo briefs and data, medium for edits, and no extra reasoning for an OpenAI restyle. Jev can pick a theme on eligible requests. Each provider’s starting estimates come from that setting’s 12 primary trials. Available credentials, budget, recent success, cost and latency affect the actual provider choice. The provider tests call the same generator directly. They exclude the website, browser and production relay.
 
 ## Which instructions are worth caching?
 
@@ -95,16 +95,16 @@ We ran [26 paired comparisons](../public/fluid/benchmarks/cache.json), alternati
 
 | Task and strategy | Cache hits | Passed | Median request | Estimated model cost |
 | --- | ---: | ---: | ---: | ---: |
-| New pages, original | 0/18 | 14/18 | 5.436 s | $0.012454525 |
-| New pages, shared prefix | 16/18 | 15/18 | 4.743 s | $0.008023700 |
-| Changes, original | 0/8 | 8/8 | 2.295 s | $0.003507150 |
-| Changes, shared prefix | 8/8 | 7/8 | 2.688 s | $0.002819800 |
+| New pages, original | 0/18 | 13/18 | 5.1585 s | $0.011699275 |
+| New pages, shared prefix | 18/18 | 15/18 | 5.7375 s | $0.006726140 |
+| Changes, original | 8/8 | 8/8 | 2.2700 s | $0.000857400 |
+| Changes, shared prefix | 8/8 | 8/8 | 1.8045 s | $0.001173340 |
 
-The new-page pairs saved 35.6% in aggregate. Seventeen of eighteen were cheaper. We enabled the shared prefix for new pages only. On changes the median rose and one Y2K request reached the output limit. This small sample cannot separate model variability from the cache effect. A busy sequence of test requests also gives the cache more opportunities to hit than occasional visits.
+Fluid uses the shared prefix for new pages and the default policy for edits. The runner used the selected reasoning effort in each matched pair and timed all attempts. Cache hit rates use responses with usage receipts. A single pair per brief cannot separate model variability from the cache effect. A busy sequence of test requests also gives the cache more opportunities to hit than occasional visits.
 
 ## How much did it cost?
 
-The [cost ledger](../public/fluid/benchmarks/costs.json) adds the five published files above using integer billionths of a US dollar. Across 376 Fluid model attempts we received 368 receipts for 1,213,603 input tokens, including cached input, and 213,531 output tokens. Their estimated cost was **$0.229253022**. Eight attempts have unknown cost. This is a subtotal for the published experiments. Development, the [Claude Code reviews](fluid-cli-review.md), hosting, subscriptions, other verification requests and third-party tools are separate.
+The [cost ledger](../public/fluid/benchmarks/costs.json) reconciles the published experiments in integer billionths of a US dollar. Across 376 model attempts we received 373 receipts for 1,376,962 input tokens, including cached input, and 209,539 output tokens. Their estimated cost was **$0.201821577**. Another 3 attempts have unknown cost. Development, [Claude Code reviews](fluid-cli-review.md), hosting, subscriptions, other verification requests and third-party tools are separate.
 
 The timed Fluid page cost an estimated $0.00067205 for 3,413 input and 491 output tokens. Both edits ran on the device. The Lovable Free run used 3 credits. A separate pilot used 3.1. Figma Make showed 29, 6 and 22 credits for the three stages. We kept vendor units separate because a credit buys different things across plans. An unavailable meter is recorded as unknown.
 
@@ -115,6 +115,7 @@ Use Node 24 and run `npm ci` from the repository root. The following commands ch
 ```bash
 npm run eval:fluid
 npm run eval:fluid -- --builds
+npm run eval:fluid:policy
 npm run eval:fluid:cache
 npm run eval:fluid:wording
 npm run eval:fluid:wording -- --holdout
@@ -132,6 +133,9 @@ The next commands spend provider credits. Use an unused output folder per run. T
 ```bash
 OUT=output/fluid/recheck-models node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-provider-bench.mts --live
 OUT=output/fluid/recheck-builds node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-provider-bench.mts --live --builds
+OUT=output/fluid/recheck-models npm run eval:fluid -- --replay --export
+OUT=output/fluid/recheck-builds npm run eval:fluid -- --builds --replay --export
+npm run eval:fluid:policy -- --export
 OUT=output/fluid/recheck-cache node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-cache.mts --live
 ```
 
@@ -139,6 +143,6 @@ Keep raw responses private. With the same `OUT` directory, replace `--live` with
 
 For browser runs, set `FLUID_COMPARE_URL` to the app origin and `FLUID_COMPARE_REVISION` to its full Git commit hash. For a protected preview, `FLUID_COMPARE_ACCESS_FILE` may point to a private local file with a temporary access URL for that exact HTTPS origin. Browser measurements may also use credits.
 
-- `npm run eval:fluid:builders -- --capture` runs the three steps against Fluid. Repeat those steps by hand in each external product, preserving plan details and the timing uncertainty. Check screenshots for account information before inclusion. Update [the observations](../lib/fluid/report/builders.ts) and run `npm run eval:fluid:builders -- --export`.
+- `npm run eval:fluid:builders -- --capture` runs the three steps against Fluid. For a public run, review the captures and use `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-record.mts output/fluid/comparisons/run-XXXXX --export`. Update the picture descriptions and chart crop, then run `npm run eval:fluid:builders -- --export`. A new date for Fluid leaves the other tools’ dates and credits unchanged. Check screenshots for account information before inclusion. Update [the observations](../lib/fluid/report/builders.ts) and run `npm run eval:fluid:builders -- --export`.
 - `npm run eval:fluid:wording -- --capture` checks the first twenty requests. Add `--holdout` for the other twenty. Each run writes an independent `output/fluid/wording/run-*/run.json`. To regenerate the hosted study, pass three reviewed files in order to `npm run eval:fluid:wording -- --export` for the original run, retest and held-out set.
 - `npm run eval:fluid:costs -- --export` rebuilds the ledger from the published studies. Run the offline checks again and review the changes in the report, including at phone width.

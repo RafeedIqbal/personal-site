@@ -1,7 +1,7 @@
 // One real browser session with exactly the three public prompts. Invoking
 // --capture can spend API credits. The default only checks published evidence.
 import assert from "node:assert/strict";
-import { checkRelease } from "./fluid-target.mts";
+import { checkRelease, crmTarget } from "./fluid-target.mts";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { policy } from "../lib/fluid/server/policy.ts";
@@ -158,11 +158,10 @@ async function savePicture(page: Page, path: string) {
   });
 }
 
-// The later example starts from a saved generation of the same build brief.
+// The separate example starts from a saved generation of the same build brief.
 // Keep it separate from timed runs. Both follow-ups must run offline.
 async function example() {
-  const url = new URL(process.env.FLUID_COMPARE_URL ?? "http://127.0.0.1:3048");
-  assert(["127.0.0.1", "localhost"].includes(url.hostname));
+  const { origin: url } = crmTarget();
   const dir = "output/fluid/comparisons/example/";
   fs.mkdirSync(dir, { recursive: true });
   const browser = await chromium.launch();
@@ -174,7 +173,7 @@ async function example() {
       errors.push("Unexpected request");
       return route.abort();
     });
-    await page.goto(url.origin + "/fluid/demo/club");
+    checkRelease(await page.goto(url.origin + "/fluid/demo/club"), url);
     const field = page.locator(".fluid-composer textarea");
     const stage = page.locator(".fluid-stage:not([inert]) .fd-page");
     await expect(field).toBeEditable();
