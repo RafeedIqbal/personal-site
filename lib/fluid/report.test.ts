@@ -8,11 +8,7 @@ import {
   prompts,
   services,
   trials,
-  tableInstructions,
-  tableTrial,
   clubExample,
-  tableRecords,
-  observedFirst,
   captureType,
   time,
   type Service,
@@ -151,22 +147,20 @@ test("passing-only nearest rank timing and observed cost include different denom
   assert.equal(results.p90, 300);
   assert.equal(results.perSuccess, Math.round((3 * m.nanoUSD!) / 2));
   assert.equal(percentile([], 0.9), null);
-  assert.equal(time({ outcome: "observed", ms: 198746, bound: "upper", note: "" }), "≤ 3.4 min");
-  assert.equal(time({ outcome: "partial", ms: 150065, bound: "lower", note: "" }), "≥ 2.5 min");
+  assert.equal(time({ outcome: "observed", ms: 198746, bound: "upper", note: "" }), "≤ 198.8 s");
+  assert.equal(time({ outcome: "partial", ms: 150065, bound: "lower", note: "" }), "≥ 150.0 s");
   assert.equal(time(), "—");
-  assert.equal(time({ outcome: "observed", ms: 42123, bound: "upper", note: "" }), "≤ 43 s");
+  assert.equal(time({ outcome: "observed", ms: 42123, bound: "upper", note: "" }), "≤ 42.2 s");
+  assert.equal(time(trials.lovable.steps[0]), "111.0–149.7 s");
+  assert.equal(time(trials.bolt.steps[0]), "66.4–105.9 s");
+  assert.equal(time(trials.bolt.steps[1]), "48.6–65.3 s");
+  assert.equal(time(trials.v0.steps[1]), "13.5–66.5 s");
+  assert.equal(time(trials.claude.steps[0]), "≤ 546.3 s");
   assert.equal(captureType(trials.fluid?.steps[0]), "Full page");
-  assert.equal(captureType(tableTrial.steps[1]), "Partial view");
-  for (const step of [0, 1, 2] as const) {
-    const rows = observedFirst(step).map((id) => trials[id]?.steps[step].ms ?? Infinity);
-    assert.deepEqual(
-      rows,
-      [...rows].sort((a, b) => a - b),
-    );
-  }
+  assert.equal(captureType(trials.gemini.steps[1]), "Partial view");
 });
 
-test("the public comparisons match the exact prompts, captures and separately labeled Omni test", () => {
+test("public comparisons include only completed trials and separate plan labels from model settings", () => {
   const folder = "public/fluid/benchmarks/";
   const text = readFileSync(folder + "builders.json", "utf8");
   assert(!/@|__lovable_|x-vercel|bypass|bearer |access_token|\.vercel\.app|127\.0\.0\.1/i.test(text));
@@ -177,24 +171,31 @@ test("the public comparisons match the exact prompts, captures and separately la
     report.standalone.map((r: { id: string }) => r.id),
     Object.keys(services),
   );
-  assert.deepEqual(report.supplemental.prompts, [tableInstructions + " " + prompts[0], ...prompts.slice(1)]);
-  assert.deepEqual(report.supplemental.records, tableRecords);
+  assert.equal(report.version, 2);
+  assert.deepEqual(
+    report.standalone.map((row: { plan: string }) => row.plan),
+    ["Hosted preview", "Free", "Free", "Free", "Free", "Ultra", "Work Pro"],
+  );
+  assert.equal(trials.claude.planChecked, "16 Dec 2026");
+  assert.equal(trials.gemini.planChecked, "16 Dec 2026");
+  assert.equal(trials.v0.mode, "v0 Max");
   const captures = new Set<string>();
-  for (const item of [...report.standalone, report.supplemental]) {
-    const trial = item === report.supplemental ? tableTrial : trials[item.id as Service];
-    assert(trial);
+  for (const item of report.standalone) {
+    const trial = trials[item.id as Service];
+    assert.equal(item.plan, trial.plan);
+    assert.equal(item.mode, trial.mode);
+    assert.equal(item.usage, trial.usage);
+    assert.equal(item.planChecked, trial.planChecked);
     assert.equal(item.steps.length, prompts.length);
     assert.equal(item.note, trial.note);
     for (const [i, raw] of item.steps.entries()) {
       const { submitted, step, ...info } = raw;
       assert.equal(step, i + 1);
       assert.deepEqual(info, trial.steps[i]);
-      if (info.outcome === "observed")
-        assert(info.ms && info.ms > 0 && info.image && info.cost && Date.parse(submitted) > 0);
-      if (info.outcome === "blocked") assert.equal(info.ms, undefined);
-      if (!info.image) continue;
+      assert.equal(info.outcome, "observed");
+      assert(info.ms && info.ms > 0 && info.image && info.cost && Date.parse(submitted) > 0);
       assert(info.alt?.length);
-      assert.equal(info.image, (item === report.supplemental ? "omni-table" : item.id) + "-" + step + ".jpg");
+      assert.equal(info.image, item.id + "-" + step + ".jpg");
       assert(!captures.has(info.image));
       captures.add(info.image);
       const jpeg = readFileSync(folder + info.image);
@@ -202,7 +203,7 @@ test("the public comparisons match the exact prompts, captures and separately la
       assert.equal(jpeg.readUInt16BE(jpeg.length - 2), 0xffd9);
     }
   }
-  assert.equal(captures.size, 26);
+  assert.equal(captures.size, 21);
   const later = report.laterExample;
   assert.equal(later.browserTimings, null);
   assert.deepEqual(later.steps, clubExample.steps);

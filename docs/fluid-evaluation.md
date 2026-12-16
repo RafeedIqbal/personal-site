@@ -1,6 +1,6 @@
 # Fluid evaluation
 
-Open **How it works** at the top right of [Fluid](http://localhost:3000/fluid). The report borrows the current design’s colors and type. It includes an interactive example, the architecture, measured model results, screenshots and cost receipts. In the report, mark a deal won and switch between the board, chart and table. In [Relay](http://localhost:3000/fluid/demo), change a deal while editing the interface. The [task planner](http://localhost:3000/fluid/demo/tasks) offers a second example.
+Open [**Learn More**](http://localhost:3000/fluid/demo#learn) from the top right of Fluid. The full-page report uses the current design’s colors and typography. Mark a deal won and switch between the board, chart and table. Scroll down for the architecture, timed comparisons, screenshots, models and cost receipts. [Follow a deal in Relay](http://localhost:3000/fluid/demo#tour) to change a working interface. The [task planner](http://localhost:3000/fluid/demo/tasks) offers a second example.
 
 ## Changing a working CRM
 
@@ -31,11 +31,11 @@ The two local commands were developed with the sample task in mind. We checked h
 
 [North Loop](http://localhost:3000/fluid/demo/club) is a later generation from the same first prompt. Bookmark a ride, open the first FAQ and try both suggested changes. The editor preserves the saved ride and the open question while the page changes. On 16 December we rendered that saved site plan again with updated layout rules and the [generated cycling asset](fluid-assets.md#generated-cycling-image). Its generation receipt measures the site plan. The built-in artwork is separate and the new render is untimed. The timed screenshots below preserve the original output, including its poor crop.
 
-## One brief across nine tools
+## One brief across seven tools
 
 [See all the builds](http://localhost:3000/fluid/demo/club#compare/all/build), [compare headline changes](http://localhost:3000/fluid/demo/club#compare/all/headline) or [compare histograms](http://localhost:3000/fluid/demo/club#compare/all/histogram). Choose **Copy link** to share the selected tool and step. The link opens the report over the public North Loop example and includes no draft, seed, prompt log or session data.
 
-In **Comparisons**, use **All outputs** to see every tool on the current step. Open a screenshot and use the left and right arrows to cycle through the completed previews. The controls below the image switch between the original build, the headline edit and the chart. Select **Compare with Fluid** below a thumbnail to read both sets of observations.
+Select a tool in **Builder comparison** to open its screenshots. In **Screenshots**, each of the three prompts has all seven captures and notes about the results. Choose **Compare with Fluid** to bring two outputs together. In the viewer, the left and right arrow keys move between tools. When zoomed in, use the arrow keys to pan. Escape returns you to the same place in the report.
 
 To repeat the test, start an empty project. Submit the first prompt. Wait for a rendered preview, try the FAQ, then submit the second and third prompts in order. Capture each output and keep the app open between changes. The [recorded prompts and observations](../public/fluid/benchmarks/builders.json) include exact wording, timestamps, plans, costs, screenshot references and notes about interactions outside a crop.
 
@@ -43,25 +43,25 @@ To repeat the test, start an empty project. Submit the first prompt. Wait for a 
 2. Change the hero headline to “Weekend riders”.
 3. Add a histogram titled “Ride lengths” with these distances in km: 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35. Use 5 bins.
 
-Each measured time links to its actual capture. A ≤ means the result was visible by the next check. The first render may have happened earlier. A dash indicates no comparable result.
+Each time links to the actual capture. A range brackets the last check without the requested result and the first check showing it. The earlier v0 check was recorded to a tenth of a second. A ≤ means the result was visible by that check and may have been ready earlier. The in-app report rounds ranges and upper bounds outwards to a tenth of a second.
 
-| Tool | First preview | Headline | Histogram | Observations |
-| --- | ---: | ---: | ---: | --- |
-| Fluid | [11.426 s](../public/fluid/benchmarks/fluid-1.jpg) | [0.192 s](../public/fluid/benchmarks/fluid-2.jpg) | [0.822 s](../public/fluid/benchmarks/fluid-3.jpg) | Three rides. The photo clipped heads. Both edits kept the FAQ functional. |
-| Lovable Free | [≤149.642 s](../public/fluid/benchmarks/lovable-1.jpg) | [15.379 s](../public/fluid/benchmarks/lovable-2.jpg) | [38.850 s](../public/fluid/benchmarks/lovable-3.jpg) | Five rides and a group photo. Contiguous bins matched the expected counts. |
-| Vercel v0 Max | [92.591 s](../public/fluid/benchmarks/v0-1.jpg) | [≤66.401 s](../public/fluid/benchmarks/v0-2.jpg) | [26.379 s](../public/fluid/benchmarks/v0-3.jpg) | Five rides, sticky navigation. The preview appeared while checks continued. |
-| Bolt.new | [≤105.819 s](../public/fluid/benchmarks/bolt-1.jpg) | [≤65.216 s](../public/fluid/benchmarks/bolt-2.jpg) | [50.844 s](../public/fluid/benchmarks/bolt-3.jpg) | The first answer reopened on edit. Correct counts with gaps between bars. |
-| Figma Make | [≤116.992 s](../public/fluid/benchmarks/figma-1.jpg) | [8.630 s](../public/fluid/benchmarks/figma-2.jpg) | [22.130 s](../public/fluid/benchmarks/figma-3.jpg) | The initial calendar used past dates. The chart included a screen-reader description. |
-| Claude Artifacts | [≤546.202 s](../public/fluid/benchmarks/claude-1.jpg) | [37.263 s](../public/fluid/benchmarks/claude-2.jpg) | [≤337.359 s](../public/fluid/benchmarks/claude-3.jpg) | Illustrated route and a chart with a text summary and table. |
-| Gemini Canvas | [≤42.363 s](../public/fluid/benchmarks/gemini-1.jpg) | [9.275 s](../public/fluid/benchmarks/gemini-2.jpg) | [11.590 s](../public/fluid/benchmarks/gemini-3.jpg) | Filtered rides, joined one locally and reversed the action. |
-| Replit Agent | [Limit notice](../public/fluid/benchmarks/replit-1.jpg) | — | — | Starter asked for an upgrade at the first submission. |
-| Airtable Omni | [Table request](../public/fluid/benchmarks/omni-1.jpg) | — | — | Omni needed a relevant table to build an interface. |
+| Tool | Plan | Model or mode | First preview | Headline | Histogram | Observations |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| Fluid | Hosted preview | GPT-6 Luna · Low | [11.426 s](../public/fluid/benchmarks/fluid-1.jpg) | [0.192 s](../public/fluid/benchmarks/fluid-2.jpg) | [0.822 s](../public/fluid/benchmarks/fluid-3.jpg) | Three rides. The photo clipped heads. Both edits kept the FAQ functional. |
+| Lovable | Free | Unrecorded | [111.006–149.642 s](../public/fluid/benchmarks/lovable-1.jpg) | [15.379 s](../public/fluid/benchmarks/lovable-2.jpg) | [38.850 s](../public/fluid/benchmarks/lovable-3.jpg) | Five rides and a group photo. Contiguous bins matched the expected counts. |
+| Vercel v0 | Free | v0 Max | [92.591 s](../public/fluid/benchmarks/v0-1.jpg) | [13.5–66.401 s](../public/fluid/benchmarks/v0-2.jpg) | [26.379 s](../public/fluid/benchmarks/v0-3.jpg) | Five rides, sticky navigation. The preview appeared while checks continued. |
+| Bolt.new | Free | Standard | [66.433–105.819 s](../public/fluid/benchmarks/bolt-1.jpg) | [48.600–65.216 s](../public/fluid/benchmarks/bolt-2.jpg) | [50.844 s](../public/fluid/benchmarks/bolt-3.jpg) | The first answer reopened on edit. Correct counts with gaps between bars. |
+| Figma Make | Free | Auto | [≤116.992 s](../public/fluid/benchmarks/figma-1.jpg) | [8.630 s](../public/fluid/benchmarks/figma-2.jpg) | [22.130 s](../public/fluid/benchmarks/figma-3.jpg) | The initial calendar used past dates. The chart included a screen-reader description. |
+| Claude Artifacts | Ultra* | Fable 5.2 · Extra | [≤546.202 s](../public/fluid/benchmarks/claude-1.jpg) | [37.263 s](../public/fluid/benchmarks/claude-2.jpg) | [≤337.359 s](../public/fluid/benchmarks/claude-3.jpg) | Illustrated route and a chart with a text summary and table. |
+| Gemini Canvas | Work Pro* | Canvas · Hydrogen | [≤42.363 s](../public/fluid/benchmarks/gemini-1.jpg) | [9.275 s](../public/fluid/benchmarks/gemini-2.jpg) | [11.590 s](../public/fluid/benchmarks/gemini-3.jpg) | Filtered rides, joined one locally and reversed the action. |
 
-A separate Omni run supplied a synthetic three-row table and instructions to use it. The [initial interface](../public/fluid/benchmarks/omni-table-1.jpg) appeared within 82.676 s, the [headline](../public/fluid/benchmarks/omni-table-2.jpg) within 18.928 s and the [chart](../public/fluid/benchmarks/omni-table-3.jpg) in 20.978 s. The export includes the table, changed first prompt and all three results. Also see the later Fluid [build](../public/fluid/benchmarks/club-1.jpg), [headline](../public/fluid/benchmarks/club-2.jpg) and [chart](../public/fluid/benchmarks/club-3.jpg).
+\* The tests ran on 15 December 2026. We checked the Ultra and Work Pro plan labels on the accounts with the saved projects on 16 December. We recorded the other plan labels during the runs. The model or mode column shows the selection we could identify separately from account access.
+
+Also see the later Fluid [build](../public/fluid/benchmarks/club-1.jpg), [headline](../public/fluid/benchmarks/club-2.jpg) and [chart](../public/fluid/benchmarks/club-3.jpg).
 
 The expected five equal-width intervals span 5–35 km. Lower boundaries belong to each interval. The last interval includes 35. The expected counts are **5, 4, 2, 3, 2** with a median ride of 13 km. Other defensible binning conventions exist. Only a working preview counted. Suggestions, code and a progress indicator were insufficient. Screenshots capture full pages or relevant portions. We kept the projects private.
 
-Each tool had one run. Fluid used scripted observation of a hosted preview at `144f07b`. The other tools used browser checks. Time includes any prompts to choose defaults, opening a generated view and delays between observations. Accounts, models, networks, preview sizes and cache warmth differed. Lovable and Bolt overlapped with each other and part of the follow-up API study. Figma overlapped with Gemini, and Claude overlapped with the separate Omni trial. v0 ran separately. This sample cannot establish a universal speed ranking or equal visual quality.
+Each tool had one run. Fluid used scripted observation of a hosted preview at `144f07b`. The other tools used browser checks. Time includes any prompts to choose defaults, opening a generated view and delays between observations. Accounts, models, networks, preview sizes and cache warmth differed. Lovable and Bolt overlapped with each other and part of the follow-up API study. Figma and Gemini also overlapped. Claude ran during other browser activity. v0 ran separately. This sample cannot establish a universal speed ranking or equal visual quality.
 
 Fluid is a single-page interface demonstration. It can change existing interactions using registered components. It cannot publish an independent app, write arbitrary code, add authentication or a database to a generated site, send real form submissions, or complete purchases. The test gives builders capable of shipping full applications little opportunity to show those strengths.
 

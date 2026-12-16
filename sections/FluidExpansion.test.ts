@@ -562,7 +562,7 @@ test("minimizing the prompt leaves controls clear and keeps their visible labels
   }
   for (const width of [1440, 320, 390, 768]) {
     await fits(page, width);
-    const report = button(page, "How it works");
+    const report = button(page, "Learn More");
     await expect(edit).toBeInViewport({ ratio: 1 });
     await expect(report).toBeInViewport({ ratio: 1 });
     const bar = await edit.boundingBox();

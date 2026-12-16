@@ -61,7 +61,7 @@ import { isExtra, transactionNotice } from "@/lib/fluid/elements";
 import Extra from "./extra/Extra";
 import Interactions, { type ShowMode } from "./Interactions";
 import { kinds, type Design, type Part } from "@/lib/fluid/design";
-import { pattern, sectionSurface, tokens } from "./theme";
+import { pattern, sectionSurface, sectionTokens, tokens } from "./theme";
 import { Collection, DataTable, Panels, Picture } from "./Collections";
 import { Calculator, Countdown, Dashboard, LocalForm, Plans, Playlist, Poll, Tasks, Ticker } from "./Widgets";
 import Dialog from "./Dialog";
@@ -263,7 +263,7 @@ function Navigation({ part }: { part: Part }) {
       data-part={part.kind}
       data-variant={variant}
       className={side ? "fd-sidebar" : "fd-navbar"}
-      style={tokens(design.theme, part)}
+      style={sectionTokens(design.theme, part)}
     >
       <div className="fd-nav-content">
         {side ? (
@@ -706,7 +706,7 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
     part.text === transactionNotice;
   return (
     <Tag
-      style={tokens(design.theme, surface ?? part)}
+      style={sectionTokens(design.theme, surface ?? part)}
       data-surface={surface ? "band" : undefined}
       data-heading-ink={!!design.theme.headingColor || undefined}
       data-low-key={

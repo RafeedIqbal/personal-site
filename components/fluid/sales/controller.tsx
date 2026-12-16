@@ -22,7 +22,7 @@ import {
   type Slice,
   type SliceSource,
 } from "@/lib/fluid/sales/metrics";
-import { highlightChange } from "@/lib/fluid/sales/dashboard";
+import { dashboard, highlightChange } from "@/lib/fluid/sales/dashboard";
 import { type ScenarioRequest, simulationRequest } from "@/lib/fluid/sales/simulation";
 import { applyRecordField } from "@/lib/fluid/sales/recordFields";
 import { salesAction, type SalesAction } from "@/lib/fluid/sales/actions";
@@ -148,10 +148,18 @@ export function useSales(part: Part, mode: SalesMode, scrollToView: () => void) 
   const [warning, warn] = useState("");
   // Following an id is a session affordance. No fields are copied into
   // the editor, the gallery preview, history, or a shared design.
-  const [following, follow] = useState<string | null>();
-  const guided =
-    history?.tourEnabled && (following === undefined ? (history.tourLink ? "deal-1" : null) : following);
+  const [following, follow] = useState<string | null>(null);
+  const [tourPaused, pauseTour] = useState(false);
+  function endTour() {
+    pauseTour(false);
+    follow(null);
+    history?.closeLinkedTour?.();
+  }
+  const guided = history?.tourEnabled && (following ?? (history.closeLinkedTour ? "deal-1" : null));
   const subject = guided ? deals.find((d) => d.id === guided) : undefined;
+  // Override the visible page or lane only while guiding. Pausing or
+  // leaving reveals the visitor's own navigation and selection again.
+  const focusDeal = tourPaused ? undefined : subject;
   function startTour() {
     const options = records.filter(live);
     const chosen =
@@ -161,9 +169,15 @@ export function useSales(part: Part, mode: SalesMode, scrollToView: () => void) 
       records[0] ??
       deals[0];
     if (!chosen || !history?.tourEnabled) return;
+    pauseTour(false);
     follow(chosen.id);
     close();
-    scrollToView();
+    if (
+      ["accounts", "calendar", "followups"].includes(mode) ||
+      (mode === "overview" && !dashboard(config).includes("deals"))
+    )
+      go("table");
+    else scrollToView();
   }
 
   const config = part.settings.sales ?? starter;
@@ -280,7 +294,9 @@ export function useSales(part: Part, mode: SalesMode, scrollToView: () => void) 
   function pagination(total: number, step: number, order: string) {
     const key = order + "/" + step;
     const prior = state.pages?.[mode];
-    const index = prior?.key === key ? Math.min(prior.index, Math.max(0, Math.ceil(total / step) - 1)) : 0;
+    const row = focusDeal && mode !== "accounts" ? records.findIndex((d) => d.id === focusDeal.id) : -1;
+    const initial = prior?.key === key ? Math.min(prior.index, Math.max(0, Math.ceil(total / step) - 1)) : 0;
+    const index = row < 0 ? initial : Math.floor(row / step);
     return {
       total,
       step,
@@ -695,7 +711,7 @@ export function useSales(part: Part, mode: SalesMode, scrollToView: () => void) 
         startTour();
         return;
       case "endTour":
-        follow(null);
+        endTour();
         return;
       case "help":
         dialog("ideas");
@@ -926,7 +942,10 @@ export function useSales(part: Part, mode: SalesMode, scrollToView: () => void) 
     changeTeam,
     startTour: history?.tourEnabled && deals.length ? startTour : undefined,
     subject,
-    follow,
+    focusDeal,
+    tourPaused,
+    pauseTour,
+    endTour,
     runExample: history?.request,
     applyQuery,
     rememberColumns,

@@ -1,8 +1,14 @@
 import { useState } from "react";
+import { ReportTable } from "./ReportTable";
 import { Download } from "lucide-react";
 import source from "@/public/fluid/benchmarks/wording.json";
 import { dollars } from "@/lib/fluid/usage";
-import { wordingSummary, type WordingStudy, type WordingStage } from "@/lib/fluid/report/wording";
+import {
+  wordingStages,
+  wordingSummary,
+  type WordingStudy,
+  type WordingStage,
+} from "@/lib/fluid/report/wording";
 
 const study = source as WordingStudy;
 const stages: Record<WordingStage, string> = {
@@ -28,15 +34,43 @@ export default function Wording() {
   const one = wordingSummary([sample]);
   return (
     <section className="fr-wording" aria-label="Wording study">
-      <p className="fr-kicker">Separate Fluid test</p>
       <h3>How much does phrasing matter?</h3>
       <p>
-        We asked for two edits ten different ways each. All {fresh.passed} fresh requests worked. Fluid
-        handled {fresh.direct} in the browser and sent {fresh.model} to a model. The median across both paths
-        was <strong>{duration(fresh.elapsed)}</strong>.
+        The headline and histogram commands were developed with the club brief in mind. We tried 20 new
+        phrasings on a version built before seeing them. All {fresh.passed} worked. The {fresh.direct} local
+        edits took a median of <strong>{duration(fresh.localElapsed)}</strong>. The {fresh.model} that needed
+        a model took <strong>{duration(fresh.modelElapsed)}</strong> including rendering and network time.
       </p>
+      <ReportTable
+        title="Wording results"
+        subject="Prompt set"
+        columns={["Passed", "Local edits", "Model calls", "Median", "API cost"]}
+        rows={wordingStages.map((key) => {
+          const r = wordingSummary(study[key].rows);
+          return {
+            id: key,
+            heading: stages[key],
+            current: key === "holdout",
+            values: [
+              r.passed + "/" + r.samples,
+              r.direct,
+              r.calls,
+              duration(r.elapsed),
+              dollars(r.nanoUSD),
+            ] as const,
+          };
+        })}
+      />
+      <p className="fr-caption">
+        We used the first set to improve local commands, then repeated it. The fresh set changed the wording,
+        headline and units. Each test kept a saved ride and an open FAQ. These samples cover two kinds of
+        edit.
+      </p>
+      <a href="/fluid/benchmarks/wording.json" download className="fr-ref">
+        <Download size={16} aria-hidden /> Download prompts, checks, timings and tokens
+      </a>
       <details>
-        <summary>Explore all 60 edits and their costs</summary>
+        <summary>Inspect individual edit receipts</summary>
         <div role="group" aria-label="Prompt set" className="fr-switch">
           {(Object.keys(stages) as WordingStage[]).map((key) => (
             <button type="button" key={key} aria-pressed={key === stage} onClick={() => choose(key)}>
@@ -142,9 +176,6 @@ export default function Wording() {
           frame after the edited section was ready, excluding page load. The browser cache warmed during each
           set. These examples cover two tasks and don’t predict how often real requests will run locally.
         </p>
-        <a href="/fluid/benchmarks/wording.json" download className="fr-ref">
-          <Download size={16} aria-hidden /> Download prompts, checks, timings and tokens
-        </a>
       </details>
     </section>
   );

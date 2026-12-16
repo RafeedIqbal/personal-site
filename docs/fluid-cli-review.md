@@ -1,5 +1,13 @@
 # Fluid in Claude Code
 
+## December 16, 2026 · Learn More and Relay walkthrough
+
+A follow-up review ran in the signed-in Claude Code CLI with `claude-fable-5-2` at maximum effort. It exercised the local app with Playwright and reviewed the code. The reviewer checked seven tools, all 21 timed captures, five screen sizes, links, keyboard controls and a $91,000 deal that yielded $7,280 commission. Development continued during the review, so we retested the findings on the resulting build.
+
+The report now pairs the account plan with the mode used in each run, explains gaps between timing checks, and links tool names directly to screenshots. The zoomed viewer supports arrow-key panning. The tour handles a prior commission rule, a fresh example in another tab and repeated Undo and Redo. The editor and its CRM no longer compete for one view transition name.
+
+The CLI reported 30 uncached input tokens, 1,144,578 cache reads, 149,228 cache writes and 54,662 output tokens. Its $4.803284 list-price equivalent belongs to development and is excluded from the Fluid app’s study costs.
+
 ## December 15–16, 2026 · Editor, output quality and measurement
 
 Ten further sessions used the signed-in Claude Code CLI with `claude-fable-5-2` and maximum effort. The hands-on sessions could read the checkout, run checks and interact with the local production app. The wording sessions supplied two sets of synthetic requests. One earlier attempt encountered a network interruption before an answer or usage receipt arrived. No other model took over. The Claude Artifacts comparison in the [public evaluation](fluid-evaluation.md) used the web product separately.

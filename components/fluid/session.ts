@@ -133,6 +133,9 @@ export function revealWorkspace(root: HTMLElement | null, before: Design | null,
         const frame = scrollStage(root);
         const section = root.querySelector('[data-id="' + next.id + '"]');
         if (frame && section) {
+          // A guided step places its own live target in view. Resetting the
+          // stage here would pull that target back behind the prompt.
+          if (section.querySelector(".rs-tour[data-guiding]")) return true;
           const old = previous.settings.sales?.panels,
             newPanels = next.settings.sales?.panels;
           const inserted = newPanels?.find((k) => !(old ?? ["charts", "deals", "kpis"]).includes(k));

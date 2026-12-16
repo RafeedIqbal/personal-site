@@ -1812,41 +1812,142 @@ test("Prompt edits to custom fields recalculate a live report and remain private
   expect(await privateStorage(page)).not.toMatch(/9942|Northstar|Demo Person/);
 });
 
-for (const width of [1440, 320])
+async function spotlight(page: Page, selector: string) {
+  const workspace = app(page);
+  const guide = workspace.locator(".rs-tour");
+  const target = workspace.locator(selector + "[data-tour-focus]");
+  await expect(target).toBeVisible();
+  await expect(guide.locator("h3")).toBeFocused();
+  await expect(guide).toHaveAttribute("data-guiding", "");
+  await expect
+    .poll(() =>
+      guide.evaluate((el) => {
+        const within = (selector: string) => el.querySelector<HTMLElement>(selector)!;
+        const stage = el.closest(".fluid-stage")!.getBoundingClientRect();
+        const frame = within(".rs-tour-frame");
+        const veil = getComputedStyle(within(".rs-tour-veil"));
+        const ring = within(".rs-spotlight").getBoundingClientRect();
+        const note = within(".rs-coach");
+        const card = note.getBoundingClientRect();
+        const inside = (b: DOMRect) =>
+          b.width > 0 &&
+          b.height > 0 &&
+          b.left >= stage.left - 1 &&
+          b.top >= stage.top - 1 &&
+          b.right <= stage.right + 1 &&
+          b.bottom <= stage.bottom + 1;
+        const middle = document.elementFromPoint(ring.left + ring.width / 2, ring.top + ring.height / 2);
+        return {
+          visible: inside(card) && inside(ring) && frame.dataset.side !== "center",
+          separate:
+            ring.bottom <= card.top ||
+            card.bottom <= ring.top ||
+            ring.right <= card.left ||
+            card.right <= ring.left,
+          fits: note.scrollHeight <= note.clientHeight + 1 && note.scrollWidth <= note.clientWidth + 1,
+          live: !!middle?.closest("[data-tour-focus]"),
+          cutout: veil.clipPath !== "none",
+          blurred:
+            !CSS.supports("backdrop-filter", "blur(1px)") ||
+            matchMedia("(prefers-reduced-transparency: reduce)").matches ||
+            veil.backdropFilter.includes("blur"),
+        };
+      }),
+    )
+    .toEqual({ visible: true, separate: true, fits: true, live: true, cutout: true, blurred: true });
+}
+
+test("The walkthrough keeps a pending amount through pause, report, rotation and Escape", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/fluid/demo?from=check#tour");
+  const guide = app(page).locator(".rs-tour");
+  await spotlight(page, "tr");
+  const amount = guide.getByRole("spinbutton");
+  await amount.fill("53750");
+  await btn(page, "Pause walkthrough").click();
+  await expect(btn(page, "Resume tour")).toBeFocused();
+  await expect(guide.locator(".rs-tour-veil")).toHaveCount(0);
+  await expect(app(page).locator("[data-tour-focus]")).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await spotlight(page, "tr");
+  await expect(amount).toHaveValue("53750");
+  await btn(page, "Learn More").click();
+  await expect(page.getByRole("dialog", { name: "Learn More about Fluid" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await spotlight(page, "tr");
+  await expect(amount).toHaveValue("53750");
+  await page.setViewportSize({ width: 812, height: 375 });
+  await spotlight(page, "tr");
+  await amount.press("Enter");
+  await spotlight(page, '.rs-kpi[data-stat="open"]');
+  await expect(guide).toContainText("$53,750");
+  await expect(app(page).locator("[data-tour-focus]")).toContainText("$492,750");
+  await app(page).locator("[data-tour-focus]").click();
+  await expect(page.getByRole("dialog")).toContainText("Open pipeline");
+  await page.keyboard.press("Escape");
+  await spotlight(page, ".rs-kpi");
+  await page.keyboard.press("Escape");
+  await expect(guide).toHaveCount(0);
+  await expect(page).toHaveURL(/\/fluid\/demo\?from=check$/);
+  await expect(app(page).locator(".rs-records")).toContainText("$53,750");
+});
+
+for (const [width, height] of [
+  [1440, 900],
+  [320, 568],
+  [812, 375],
+])
   test(
     "Live walkthrough follows a real deal through commission, reporting and finance at " + width,
     async ({ page }) => {
-      await page.setViewportSize({ width, height: width === 320 ? 630 : 900 });
+      await page.setViewportSize({ width, height });
       const calls: string[] = [];
       await page.route("**/api/fluid/**", (route) => {
         calls.push(route.request().url());
         return route.abort();
       });
+      const conflicts: string[] = [];
+      page.on("console", (message) => {
+        if (message.text().includes("duplicate view-transition-name")) conflicts.push(message.text());
+      });
       await page.goto("/fluid/demo#tour");
       const guide = app(page).getByRole("region", { name: "Live walkthrough" });
       const run = async (name: string) => guide.getByRole("button", { name, exact: true }).click();
       await expect(guide).toContainText("Change a deal value");
+      await spotlight(page, "tr[data-tour-record]");
       await expect(guide).toContainText("$48,000");
       await expect(guide.getByRole("button", { name: "Update value" })).toBeInViewport({ ratio: 0.95 });
       await run("Update value");
       await expect(guide).toContainText("$60,000");
+      await spotlight(page, '.rs-kpi[data-stat="open"]');
       await expect(app(page).locator(".rs-kpis")).toContainText("$499,000");
       if (width === 320) await submit(page, "Group deals by owner");
       else await run("Group deals by owner");
       await mode(page, "pipeline");
       await expect(guide).toContainText("Add a calculation");
+      await spotlight(page, ".rs-card[data-tour-record]");
       await run("Calculate 8% commission");
       await mode(page, "table");
       await expect(guide).toContainText("$4,800 at 8%");
+      await spotlight(page, "tr[data-tour-record]");
       await run("Chart commission by owner");
       await mode(page, "forecast");
-      await expect(guide).toContainText("Switch to a different job");
+      await expect(guide).toContainText("Switch to Finance");
+      await spotlight(page, ".rs-reports .rs-panel");
+      await expect(app(page).locator("[data-tour-focus] [data-tour-owner]")).toHaveCount(1);
       await expect(app(page).locator(".rs-reports")).toContainText("Commission by owner");
       await run("Show the finance view");
       await expect(guide).toContainText("Your changes are still here");
+      await expect(guide).toContainText("At 80% probability, this deal adds $48,000 to the forecast");
+      await spotlight(page, ".rs-goal");
       await checkA11y(page);
       await run("Finish walkthrough");
       await expect(guide).toHaveCount(0);
+      expect(conflicts).toEqual([]);
       await submit(page, "Find Northstar");
       const row = app(page).locator(".rs-table tbody tr").filter({ hasText: "Enterprise expansion" });
       await expect(row).toContainText("$60,000");
@@ -1855,6 +1956,102 @@ for (const width of [1440, 320])
       expect(await privateStorage(page)).not.toContain("Northstar");
     },
   );
+
+test("The walkthrough tracks Undo, Redo and a repeat visit without erasing the first run", async ({
+  page,
+  browserName,
+}) => {
+  await page.goto("/fluid/demo#tour");
+  const guide = app(page).locator(".rs-tour");
+  const run = async (name: string) => guide.getByRole("button", { name, exact: true }).click();
+  await spotlight(page, "tr");
+  await guide.getByRole("spinbutton").fill("91000");
+  await run("Update value");
+  await run("Group deals by owner");
+  await run("Calculate 8% commission");
+  await expect(guide).toContainText("$7,280 at 8%");
+  await btn(page, "Undo").click();
+  await expect(guide).toContainText("Add a calculation");
+  await spotlight(page, ".rs-card");
+  await btn(page, "Redo").click();
+  await spotlight(page, "tr");
+  await run("Chart commission by owner");
+  await run("Show the finance view");
+  await expect(guide).toContainText("adds $72,800 to the forecast");
+  await btn(page, "Undo").click();
+  await expect(guide).toContainText("Switch to Finance");
+  await btn(page, "Redo").click();
+  await expect(guide).toContainText("Your changes are still here");
+  await run("Finish walkthrough");
+  await btn(page, "Start tour").click();
+  await expect(guide).toContainText("Your 8% commission is already set");
+  const fresh = guide.getByRole("link", { name: "Fresh tour in a new tab" });
+  const tab = page.waitForEvent("popup");
+  await fresh.click();
+  const other = await tab;
+  try {
+    // Firefox can leave a cached tab's navigation pending after the guide paints.
+    // Read the visible step so the check follows what the visitor actually sees.
+    await other.waitForLoadState("domcontentloaded");
+    const step = app(other).locator(".rs-tour:visible");
+    await expect.poll(() => step.allInnerTexts()).toEqual([expect.stringContaining("$48,000")]);
+  } finally {
+    await other.close();
+  }
+  await expect(guide).toContainText("$91,000");
+  await run("Keep $91,000");
+  await run("Group deals by owner");
+  await expect(guide).toContainText("Your existing 8% rule gives $7,280");
+  await run("Chart commission by owner");
+  await expect(guide).toContainText("Switch to Finance");
+  await run("Show the finance view");
+  await spotlight(page, ".rs-goal");
+  await guide.getByRole("button", { name: "Finish walkthrough" }).focus();
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(btn(page, "Pause walkthrough")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(btn(page, "Resume tour")).toBeFocused();
+});
+
+test("The walkthrough finds a chosen deal on another page without overwriting navigation", async ({
+  page,
+}) => {
+  await start(page);
+  await btn(page, "Next deals").click();
+  await btn(page, "Next deals").click();
+  const chosen = field(page, /^Select Portico · Company rollout/);
+  await chosen.check();
+  await btn(page, "Previous deals").click();
+  const pager = app(page).locator(".rs-pager");
+  await expect(pager).toContainText("6–10 of 48 deals");
+  await btn(page, "Start tour").click();
+  await spotlight(page, "tr[data-tour-record]");
+  await expect(app(page).locator("[data-tour-focus]")).toContainText("Portico");
+  await expect(chosen).toBeChecked();
+  await btn(page, "Pause walkthrough").click();
+  await expect(pager).toContainText("6–10 of 48 deals");
+  await btn(page, "Resume tour").click();
+  await spotlight(page, "tr[data-tour-record]");
+  await expect(chosen).toBeChecked();
+  await btn(page, "Close walkthrough").click();
+  await expect(pager).toContainText("6–10 of 48 deals");
+  await btn(page, "Next deals").click();
+  await expect(chosen).toBeChecked();
+  await page.goto("/fluid/demo#tour");
+  await spotlight(page, "tr[data-tour-record]");
+  await expect(app(page).locator("[data-tour-focus]")).toContainText("Northstar");
+  // Follow a deep link again in the same browser tab without reloading.
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/fluid\/demo$/);
+  await expect(btn(page, "Start tour")).toBeFocused();
+  await expect(chosen).toBeChecked();
+  await page.goto("/fluid/demo#tour");
+  await spotlight(page, "tr[data-tour-record]");
+  await page.mouse.move(21, 235);
+  await page.mouse.wheel(0, 700);
+  await expect(btn(page, "Resume tour")).toBeVisible();
+  await expect(app(page).locator(".rs-spotlight")).toHaveCount(0);
+});
 
 test("A tour can follow a selection and leave a different commission rate intact", async ({ page }) => {
   await start(page);

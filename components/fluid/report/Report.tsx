@@ -1,15 +1,51 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Waves } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowUp, Waves } from "lucide-react";
 import { styleNames } from "@/lib/fluid/directions";
+import { workspaceLooks } from "@/lib/fluid/sales/appearance";
 import type { Design } from "@/lib/fluid/design";
 import type { Receipt } from "@/lib/fluid/usage";
 import { comparisonPath, initialComparison, type Comparison } from "@/lib/fluid/report/links";
+import Adaptive from "./Adaptive";
 import Architecture from "./Architecture";
-import Builders from "./Builders";
-import Models from "./Models";
+import { Builders, Screenshots } from "./Builders";
+import Models, { Costs } from "./Models";
 import Overview from "./Overview";
 
-const chapters = ["Overview", "Architecture", "Models & costs", "Comparisons"];
+const chapters = {
+  overview: "Overview",
+  crm: "CRM timings",
+  architecture: "Architecture",
+  comparison: "Builder comparison",
+  screenshots: "Screenshots",
+  models: "AI models",
+  costs: "Costs & tokens",
+};
+type Chapter = keyof typeof chapters;
+const keys = Object.keys(chapters) as Chapter[];
+
+function themeName(design: Design | null) {
+  if (!design) return "Canvas";
+  const { parts, theme } = design;
+  // The CRM palettes share the same underlying Studio layout.
+  if (parts.length === 1 && parts[0].kind === "crm" && theme.style === "studio") {
+    const palette = workspaceLooks.find(
+      (look) => look.background === theme.background && look.ink === theme.ink && look.accent === theme.accent,
+    );
+    if (palette) return palette.name;
+  }
+  return styleNames[theme.style];
+}
+
+// Keep chapter navigation local to this dialog. Navigating a report must
+// never replace a draft, its tour fragment or the browser's Back history.
+function readFrom(target: HTMLElement) {
+  const pane = target.closest<HTMLElement>(".fr-content");
+  if (!pane) return;
+  const inset = parseFloat(getComputedStyle(pane).scrollPaddingTop) || 0;
+  const top = target.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - inset;
+  pane.scrollTo({ top, behavior: "instant" });
+  target.focus({ preventScroll: true });
+}
 
 export default function Report({
   design,
@@ -20,76 +56,130 @@ export default function Report({
   comparison: Comparison | null;
   receipts?: (Receipt | null)[];
 }) {
-  const [chapter, select] = useState(comparison ? 3 : 0);
-  const [selection, setSelection] = useState(comparison ?? initialComparison);
+  const [selection, setSelection] = useState<Comparison>(comparison ?? { ...initialComparison, all: true });
+  const [active, setActive] = useState<Chapter>(comparison ? "screenshots" : "overview");
+  const pane = useRef<HTMLDivElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  const progress = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (comparison && window.location.pathname === "/fluid/demo/club") {
       const hash = new URL(comparisonPath(selection), location.origin).hash;
       if (hash !== location.hash) window.history.replaceState(window.history.state, "", hash);
     }
   }, [comparison, selection]);
-  const pane = useRef<HTMLDivElement>(null);
-  const tabs = useRef<HTMLDivElement>(null);
-  const prefix = useId();
-  function jump(i: number) {
-    select(i);
-    tabs.current?.querySelectorAll("button")[i]?.focus({ preventScroll: true });
-    pane.current?.scrollTo(0, 0);
+
+  useLayoutEffect(() => {
+    const el = pane.current!;
+    const sections = Array.from(el.querySelectorAll<HTMLElement>("[data-chapter]"));
+    const measure = () => {
+      const range = el.scrollHeight - el.clientHeight;
+      const threshold = el.getBoundingClientRect().top + Math.min(140, el.clientHeight / 4);
+      let current: Chapter = "overview";
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top > threshold) break;
+        current = section.dataset.chapter as Chapter;
+      }
+      setActive(el.scrollTop >= range - 1 ? "costs" : current);
+      progress.current?.style.setProperty(
+        "--read",
+        String(Math.max(0, Math.min(el.scrollTop / (range || 1), 1))),
+      );
+    };
+    // The dialog enters the top layer after its children mount. Start at a
+    // shared screenshot only once it has real geometry.
+    const frame = requestAnimationFrame(() => {
+      const target = comparison && el.querySelector<HTMLElement>('[data-revision="' + comparison.step + '"]');
+      if (target) readFrom(target);
+      else if (document.activeElement === el.closest("dialog")?.querySelector(".fd-close")) {
+        // Page Down and Space should work as soon as reading can begin.
+        el.focus({ preventScroll: true });
+      }
+      measure();
+    });
+    el.addEventListener("scroll", measure, { passive: true });
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    observer.observe(el.firstElementChild!);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener("scroll", measure);
+      observer.disconnect();
+    };
+  }, [comparison]);
+
+  useLayoutEffect(() => {
+    const rail = nav.current!;
+    const showChapter = () => {
+      const link = rail.querySelector<HTMLElement>('[aria-current="location"]');
+      if (link && rail.scrollWidth > rail.clientWidth && !rail.contains(document.activeElement)) {
+        rail.scrollLeft = link.offsetLeft - (rail.clientWidth - link.offsetWidth) / 2;
+      }
+    };
+    showChapter();
+    const observer = new ResizeObserver(showChapter);
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, [active]);
+
+  function jump(id: Chapter) {
+    const section = pane.current?.querySelector<HTMLElement>('[data-chapter="' + id + '"]');
+    if (section) readFrom(section);
   }
-  function navigate(e: KeyboardEvent) {
-    const next = (
-      { ArrowLeft: chapter - 1, ArrowRight: chapter + 1, Home: 0, End: chapters.length - 1 } as Record<
-        string,
-        number
-      >
-    )[e.key];
-    if (typeof next !== "number" || e.altKey || e.metaKey || e.ctrlKey) return;
-    e.preventDefault();
-    jump((next + chapters.length) % chapters.length);
-  }
+  const content = {
+    overview: <Overview />,
+    crm: <Adaptive />,
+    architecture: <Architecture />,
+    comparison: <Builders />,
+    screenshots: <Screenshots readFrom={readFrom} selection={selection} change={setSelection} />,
+    models: <Models />,
+    costs: <Costs receipts={receipts} />,
+  };
   return (
     <>
-      <div className="fr-head">
+      <header className="fr-head">
         <span>
-          <Waves aria-hidden size={21} />
-          How Fluid works
+          <Waves aria-hidden size={21} /> Fluid <span className="fr-head-title">Learn More</span>
         </span>
         <span className="fr-theme" title="Current theme">
           <i />
           <i />
           <i />
-          {design ? styleNames[design.theme.style] : "Canvas"}
+          {themeName(design)}
         </span>
-      </div>
-      <div className="fr-tabs" role="tablist" aria-label="Report sections" ref={tabs} onKeyDown={navigate}>
-        {chapters.map((item, i) => (
-          <button
-            role="tab"
-            aria-selected={i === chapter}
-            tabIndex={i === chapter ? 0 : -1}
-            id={prefix + "-" + i}
-            aria-controls={prefix}
-            key={item}
-            onClick={() => jump(i)}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
-      <div
-        className="fr-content"
-        ref={pane}
-        tabIndex={0}
-        id={prefix}
-        role="tabpanel"
-        aria-labelledby={prefix + "-" + chapter}
-      >
-        <div hidden={chapter !== 0}>
-          <Overview jump={jump} />
+        <div className="fr-read-progress" ref={progress} aria-hidden />
+      </header>
+      <div className="fr-content" ref={pane} tabIndex={0} role="region" aria-label="Fluid report">
+        <div className="fr-book">
+          <div className="fr-index">
+            <nav ref={nav} aria-label="In this report" className="fr-contents">
+              <p aria-hidden>In this report</p>
+              {keys.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-current={active === key ? "location" : undefined}
+                  aria-controls={"fr-" + key}
+                  onClick={() => jump(key)}
+                >
+                  {chapters[key]}
+                </button>
+              ))}
+            </nav>
+          </div>
+          <div className="fr-page">
+            <article className="fr-article">
+              {keys.map((id) => (
+                <section key={id} id={"fr-" + id} data-chapter={id} aria-label={chapters[id]} tabIndex={-1}>
+                  {content[id]}
+                </section>
+              ))}
+              <button className="fr-return fr-ref" onClick={() => jump("overview")} type="button">
+                <ArrowUp size={16} aria-hidden /> Back to top
+              </button>
+            </article>
+          </div>
         </div>
-        {chapter === 1 && <Architecture />}
-        {chapter === 2 && <Models receipts={receipts} />}
-        {chapter === 3 && <Builders selection={selection} change={setSelection} />}
       </div>
     </>
   );

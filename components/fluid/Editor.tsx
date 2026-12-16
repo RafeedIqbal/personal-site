@@ -146,6 +146,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   const [modal, setModal] = useState<
     "history" | "share" | "unsaved" | "explore" | "usage" | "copy" | "report" | null
   >(null);
+  const [linkedTour, setLinkedTour] = useState(false);
   const [linkedComparison, setLinkedComparison] = useState<Comparison | null>(null);
   const [exploreQuery, setExploreQuery] = useState("");
   const [pending, setPending] = useState<Draft | null>(null);
@@ -406,24 +407,34 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   }, [shared, attempt]);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
-    if (demo?.id !== "club-v1") return;
-    const visit = () => {
+    if (shared) return;
+    const visit = (event?: HashChangeEvent) => {
       const link = readComparison(window.location);
-      if (!link || !root.current || root.current.hasAttribute("data-visual")) return;
+      const hash = window.location.hash;
+      setLinkedTour(demo?.id === "relay-v1" && hash === "#tour");
+      if (!link && hash !== "#learn") {
+        // Back from a report fragment should show the current editor.
+        if (event) {
+          setLinkedComparison(null);
+          setModal((current) => (current === "report" ? null : current));
+        }
+        return;
+      }
+      if (!root.current || root.current.hasAttribute("data-visual")) return;
       const trigger = root.current.querySelector<HTMLButtonElement>(".fr-learn");
       if (!trigger || document.querySelector("dialog[open]:not(.fr-dialog)")) return;
-      // Closing a linked report should return to the demo's report button.
+      // A direct link still needs a focus target in the underlying editor.
       trigger.focus({ preventScroll: true });
       setLinkedComparison(link);
       setModal("report");
     };
-    const frame = requestAnimationFrame(visit);
+    const frame = requestAnimationFrame(() => visit());
     window.addEventListener("hashchange", visit);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("hashchange", visit);
     };
-  }, [demo?.id]);
+  }, [demo?.id, shared]);
   useLayoutEffect(() => {
     const el = field.current;
     if (!el) return;
@@ -1283,7 +1294,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
           comparison={linkedComparison}
           show={() => setModal("report")}
           close={() => {
-            if (linkedComparison && readComparison(window.location))
+            if (window.location.hash === "#learn" || (linkedComparison && readComparison(window.location)))
               window.history.replaceState(window.history.state, "", location.pathname + location.search);
             setLinkedComparison(null);
             setModal(null);
@@ -1313,7 +1324,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
             applyOnUse(e.target);
             const node = (e.target as Element).closest("h1,h2,h3,p,figcaption,blockquote");
             if (!picking) {
-              if (!node || node.closest("a,button,summary,form,dialog,[role=button]")) return;
+              if (!node || node.closest("a,button,summary,form,dialog,[role=button],.rs-tour")) return;
               // A drag also fires click. Let visitors copy text from a picked
               // section without opening a dialog and clearing their selection.
               const selection = window.getSelection();
@@ -1331,15 +1342,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
         >
           {demo?.id === "relay-v1" && instance === 0 && draft?.revision === 0 && (
             <ContinueWorkspace
-              hidden={
-                busy ||
-                previewing ||
-                visual ||
-                activity ||
-                !!text ||
-                !!modal ||
-                (hydrated && window.location.hash === "#tour")
-              }
+              hidden={busy || previewing || visual || activity || !!text || !!modal || linkedTour}
               resume={change}
               fallback={() => setModal("history")}
             />
@@ -1350,12 +1353,18 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
                 last: timeline.past.at(-1)?.record,
                 notify: recordEvent,
                 tourEnabled: salesOnly && !visual,
-                tourLink: !!(
-                  hydrated &&
-                  instance === 0 &&
-                  demo?.id === "relay-v1" &&
-                  window.location.hash === "#tour"
-                ),
+                closeLinkedTour:
+                  linkedTour && instance === 0
+                    ? () => {
+                        setLinkedTour(false);
+                        if (window.location.hash === "#tour")
+                          window.history.replaceState(
+                            window.history.state,
+                            "",
+                            location.pathname + location.search,
+                          );
+                      }
+                    : undefined,
                 request:
                   salesOnly && !visual && !busy && !text && !modal && !picking ? tourRequest : undefined,
               }}

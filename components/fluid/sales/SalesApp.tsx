@@ -430,7 +430,6 @@ function Workspace({ part, mode, theme }: ViewProps) {
         <Navigation />
         <div className="rs-main">
           <Header />
-          {crm.subject && <Walkthrough key={crm.subject.id} deal={crm.subject} />}
           <Notice />
           {crm.filters.scenario && <ScenarioCard scenario={crm.filters.scenario} />}
           {crm.filters.question && <Answer question={crm.filters.question} />}
@@ -450,6 +449,7 @@ function Workspace({ part, mode, theme }: ViewProps) {
             <Experiment />
           </div>
         </div>
+        {crm.subject && <Walkthrough key={crm.subject.id} deal={crm.subject} />}
         <SalesPanel />
       </div>
     </SalesContext.Provider>

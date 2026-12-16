@@ -36,11 +36,13 @@ function Lane({
   over: string;
   hover: (name: string) => void;
 }) {
-  const { config: s, records, move, edit, today } = useCrm();
+  const { config: s, records, move, edit, today, focusDeal } = useCrm();
   const key = s.group ?? "stage";
   const [limit, show] = useState(4);
   const label = key === "stage" ? stageLabel(name, s) : name;
   const rows = records.filter((d) => groupValue(d, key, s) === name);
+  // Include the followed record even in a lane that initially shows only four cards.
+  const shown = focusDeal ? Math.max(limit, rows.findIndex((row) => row.id === focusDeal.id) + 1) : limit;
   function create() {
     if (key === "stage") edit(undefined, newOpportunity("new", today, s, stageFor(name, s)));
     else if (isFieldKey(key)) {
@@ -98,9 +100,10 @@ function Lane({
           Add a deal
         </button>
       )}
-      {rows.slice(0, limit).map((d) => (
+      {rows.slice(0, shown).map((d) => (
         <article
           className="rs-card"
+          data-tour-record={d.id === focusDeal?.id ? "" : undefined}
           draggable
           key={d.id}
           data-drag={d.id === drag}
@@ -131,16 +134,16 @@ function Lane({
           </div>
         </article>
       ))}
-      {rows.length > limit && (
-        <button className="rs-link" onClick={() => show((l) => l + 6)}>
-          Show {Math.min(6, rows.length - limit)} more
+      {rows.length > shown && (
+        <button className="rs-link" onClick={() => show(shown + 6)}>
+          Show {Math.min(6, rows.length - shown)} more
         </button>
       )}
     </section>
   );
 }
 export function Board() {
-  const { config: s, records, update, state, patch, dialog, team } = useCrm();
+  const { config: s, records, update, state, patch, dialog, team, focusDeal } = useCrm();
   const [drag, start] = useState("");
   const [over, hover] = useState("");
   const key = s.group ?? "stage";
@@ -148,10 +151,13 @@ export function Board() {
   const values = key === "owner" ? team : groups(records, key, s, true);
   if (isFieldKey(key) && s.fields?.find((f) => f.key === key)?.type === "choice" && !values.includes("Unset"))
     values.push("Unset");
+  const focusedLane = focusDeal && groupValue(focusDeal, key, s);
   const active =
-    state.lane?.key === key && values.includes(state.lane.name)
-      ? state.lane.name
-      : (values.find((v) => records.some((d) => groupValue(d, key, s) === v)) ?? values[0]);
+    focusedLane && values.includes(focusedLane)
+      ? focusedLane
+      : state.lane?.key === key && values.includes(state.lane.name)
+        ? state.lane.name
+        : (values.find((v) => records.some((d) => groupValue(d, key, s) === v)) ?? values[0]);
   // Keep every column reachable in the single-lane mobile layout. Long
   // names or many stages would push the active deals below the fold.
   const columns = values.map((name) => ({

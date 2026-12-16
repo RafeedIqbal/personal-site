@@ -141,6 +141,11 @@
   text-overflow: ellipsis;
   overflow: hidden;
 }
+@container rs-plot (max-width: 378px) {
+  .rs .rs-point .rs-surname {
+    display: none;
+  }
+}
 .rs .rs-point > i {
   position: absolute;
   left: 50%;

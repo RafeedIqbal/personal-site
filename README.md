@@ -12,7 +12,7 @@ You can also start with a blank prompt and build a single-page website. This rou
 
 Try “What if Northstar closes?” to test a discount against current deals, or “Compare this quarter to last quarter” to drill into the records behind a chart. Use **Switch role** to change how you work without changing the data.
 
-Open **How it works** for an interactive system diagram, model costs and a side-by-side comparison of the same brief across nine tools. Try `/fluid/demo/club` to run the follow-up edits on a second version of the cycling club. The [evaluation guide](docs/fluid-evaluation.md) includes screenshots, prompts, results and reproduction steps.
+Select [**Learn More**](http://localhost:3000/fluid/demo#learn) for the CRM walkthrough, a look inside the renderer, model costs and a comparison of seven tools. The [evaluation guide](docs/fluid-evaluation.md) includes the prompts, results and instructions for repeating the tests. Try both follow-up edits on [a later version of the cycling club](http://localhost:3000/fluid/demo/club).
 
 See [the interactive catalog](docs/fluid-catalog.md) for examples and design references. [Development and deployment](docs/fluid.md) covers generation, private drafts, fixed snapshots and the preview service.
 

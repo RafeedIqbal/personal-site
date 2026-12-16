@@ -87,9 +87,13 @@ export function tokens(theme: Theme, part?: Part): Variables {
     "--body-size": (theme.size ?? (theme.style === "journal" ? 19 : 16)) + "px",
     fontFamily: "var(--copy)",
     color: fg,
-    viewTransitionName: part ? "fd-" + part.id : undefined,
     backgroundColor: isButton || (part && !s?.background) ? undefined : bg,
   };
+}
+// Only the canvas section owns the transition name. Other surfaces
+// reuse its theme (including the editor shell around a standalone CRM).
+export function sectionTokens(theme: Theme, part: Part): Variables {
+  return { ...tokens(theme, part), viewTransitionName: "fd-" + part.id };
 }
 export const pattern = (theme: Theme) => theme.pattern ?? palette(theme)[5];
 

@@ -67,8 +67,8 @@ export default function ReportEntry({
       <button
         type="button"
         className="fr-learn"
-        title="How it works"
-        aria-label="How it works"
+        title="Learn More"
+        aria-label="Learn More"
         aria-haspopup="dialog"
         onClick={(event) => {
           // WebKit doesn't focus buttons on a pointer click. Give the native
@@ -78,10 +78,10 @@ export default function ReportEntry({
         }}
       >
         <BookOpen size={16} aria-hidden />
-        How it works
+        Learn More
       </button>
       {open && (
-        <Dialog name="How Fluid works" className="fr-dialog" onClose={close}>
+        <Dialog name="Learn More about Fluid" className="fr-dialog" onClose={close}>
           <Report
             key={comparison && comparisonPath(comparison)}
             comparison={comparison}

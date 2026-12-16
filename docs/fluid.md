@@ -2,13 +2,13 @@
 
 Open [the local editor](http://localhost:3000/fluid). The canvas starts blank. Type an idea, press ↓ in the empty prompt, click **Fluid**, or type `/` to explore. The browser offers completions locally. ↑ and ↓ move through results. Highlight a theme, palette or cover to preview it on the canvas. Enter applies a visible preview or sends an unselected prompt. Tab fills in the text for further editing. Shift + Enter inserts a line break. Escape closes the list and cancels the preview. Choosing a card in Explore puts an editable prompt in the composer. Try `/piano` to find the playable instrument, a photo and starter themes together. Enter chooses a unique exact match. Selecting a category restricts the search.
 
-After the first edit, minimize the floating prompt to use the full canvas. The **Edit** button stays above the page beside **How it works**. A shared design shows **Remix** in the same spot.
+After the first edit, minimize the floating prompt to use the full canvas. The **Visual Edits** button stays above the page beside **Learn More**. A shared design shows **Remix** in the same spot.
 
 ## Change the interface while you work
 
 Choose **Try live demo** or visit [Relay CRM](http://localhost:3000/fluid/demo). It opens a sales workspace with 48 sample deals across 24 companies. Opening the demo runs locally. Visiting its tabs leaves History alone. Changing the interface saves a personal design. Reloading the presentation starts a fresh sample book and offers the latest saved layout. **Start fresh** dismisses that offer. **History** can still reopen any saved layout.
 
-The [guided walkthrough](http://localhost:3000/fluid/demo#tour) follows one real row through the board, a calculation, a chart and a finance view. The suggested $60,000 value is editable. Click **Update value**, keep the existing amount or type your own instruction. A checked open deal takes priority when starting from **More ideas → Start walkthrough**. The tour uses the same controls, local prompt interpreter and undo history as free exploration. Exit at any time to keep working.
+The [guided walkthrough](http://localhost:3000/fluid/demo#tour) highlights a live deal, the open pipeline, the owner’s card, a commission, a chart and a Finance projection. Each step explains how the next view uses the same records. Try the suggested $60,000, enter a different amount or keep the starting value. You can also start a tour of a selected open deal from the workspace. The guide uses the same commands and undo history as the prompt. Pause to explore or scroll away, then choose **Resume tour** to pick up where you left off. Closing with Escape or finishing leaves your changes in place. Starting again uses the existing layout and any commission rule you already have. Choose **Fresh tour** from a configured tour to open the original examples in a new tab.
 
 1. Select Northstar, then type “Set Northstar value to $60k”. Its contribution to open pipeline goes up by $12,000. Open the deal, start a note and choose **Keep draft**.
 2. Enter “Group deals by owner”, then “Add a priority field”. Give the deal high priority. Ask for “Calculate 8% commission” and “Chart commission by owner”. Try a chart bar to filter the same records. Tap it again to clear the selection.
@@ -51,9 +51,9 @@ Choose **Visual edits** to pick a section or an item on the canvas. Double-click
 
 Switch between the phone and desktop previews before applying. For a photograph, position its focal point on the face or subject and check both crops. The inspector shows the visible portion of the actual image as the canvas changes. **Apply changes** commits the staged edits together. Exit and discard to restore the original design. Private task values remain in the current session.
 
-## How it works
+## Learn More
 
-Choose **How it works** at the top right of `/fluid` to explore the architecture, use the interactive example, compare models and see the screenshots, costs and timing notes for nine products. The report follows the current theme. The [evaluation guide](fluid-evaluation.md) includes the exact prompts, click-through captures and an offline way to check the measurements.
+Open [**Learn More**](http://localhost:3000/fluid/demo#learn) at the top right of the editor to read the full-page report in your current theme. Scroll from the interactive CRM example through the timings, architecture, builder comparison, screenshots, AI models and costs. Use the table of contents to jump to any section. Press Escape to return to the same canvas. The [evaluation guide](fluid-evaluation.md) includes the exact prompts, linked captures and an offline way to check the measurements.
 
 The [North Loop example](http://localhost:3000/fluid/demo/club) uses a later generation of the cycling brief. Bookmark Park Loop, expand an answer, then use the two suggested commands. Inspect the five bars, pin a bin, try the table and return to the rides. The example demonstrates which state belongs to the visitor and which belongs to the design. Opening it does not generate a new page or spend credits.
 

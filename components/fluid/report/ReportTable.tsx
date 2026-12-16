@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 type Row<Labels extends readonly string[]> = {
   id: string;
@@ -15,15 +15,14 @@ export function ReportTable<const Labels extends readonly string[]>({
   columns,
   rows,
   total,
-  narrative = false,
 }: {
   title: string;
   subject: string;
   columns: Labels;
   rows: Row<NoInfer<Labels>>[];
   total?: Row<NoInfer<Labels>>;
-  narrative?: boolean;
 }) {
+  const width = columns.length > 5 ? Math.ceil(columns.length / 2) : columns.length;
   const render = ({ id, heading, current, values }: Row<Labels>) => (
     <tr role="row" key={id} data-current={current}>
       <th scope="row" role="rowheader">
@@ -41,7 +40,7 @@ export function ReportTable<const Labels extends readonly string[]>({
   );
   return (
     <div className="fr-scroll" role="region" aria-label={title}>
-      <table role="table" data-narrative={narrative} aria-label={title}>
+      <table role="table" aria-label={title} style={{ "--fr-columns": width } as CSSProperties}>
         <thead role="rowgroup">
           <tr role="row">
             {[subject, ...columns].map((label) => (

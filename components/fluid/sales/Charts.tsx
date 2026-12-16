@@ -105,6 +105,7 @@ export function Kpis() {
         <button
           key={name}
           className="rs-kpi"
+          data-stat={type}
           type="button"
           aria-haspopup="dialog"
           onClick={() => {
@@ -229,6 +230,7 @@ function Trend({
   type: "line" | "bars";
 }) {
   const uid = useId();
+  const { subject } = useCrm();
   const { slice, selectSlice } = useDrill(origin);
   const [hover, highlight] = useState<string | null>(null);
   const max = Math.max(0, ...items.map((i) => i.total));
@@ -257,6 +259,10 @@ function Trend({
     (i.count === 1 ? " deal" : " deals");
   const tooMany = items.length > 18;
   const step = Math.ceil(items.length / 6);
+  // A short axis can show first names if they identify owners uniquely.
+  // Keep the full label on the targets and in the tooltip.
+  const firstNames = keyName === "owner" ? items.map((item) => item.label.split(" ")[0]) : [];
+  const shortNames = new Set(firstNames).size === items.length;
   return (
     <div
       className="rs-chart"
@@ -315,6 +321,7 @@ function Trend({
           <div
             key={items[i].id}
             className="rs-point"
+            data-tour-owner={keyName === "owner" && subject?.owner === items[i].name ? "" : undefined}
             data-bars={mode === "bars"}
             data-end={i === items.length - 1}
             data-active={marker === i}
@@ -333,7 +340,14 @@ function Trend({
               <i style={{ top: cy + "%" }} />
             )}
             <span data-minor={i % step !== Math.floor(step / 2)} data-i={i % 2} title={items[i].name}>
-              {items[i].label}
+              {shortNames ? (
+                <>
+                  {firstNames[i]}
+                  <span className="rs-surname">{items[i].label.slice(firstNames[i].length)}</span>
+                </>
+              ) : (
+                items[i].label
+              )}
             </span>
           </div>
         ))}
@@ -344,7 +358,10 @@ function Trend({
               aria-label={label(d)}
               aria-pressed={slice?.key === keyName && slice.name === d.id}
               type="button"
-              onMouseEnter={() => highlight(d.id)}
+              // A guided view can move the plot under a stationary pointer.
+              onMouseMove={(event) => {
+                if (!subject || event.movementX || event.movementY) highlight(d.id);
+              }}
               onFocus={() => highlight(d.id)}
               onBlur={() => highlight(null)}
               onClick={() => selectSlice(d.slice)}

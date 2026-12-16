@@ -37,8 +37,8 @@ const cost = (v: number, partial: boolean) => (partial ? "≥ " : "") + dollars(
 function ReceiptSummary({ receipts }: { receipts?: (Receipt | null)[] }) {
   const r = totals(receipts ?? []);
   return (
-    <details className="fr-receipt">
-      <summary>
+    <div className="fr-receipt">
+      <h3>
         This design{" "}
         <span>
           {receipts?.length
@@ -47,7 +47,7 @@ function ReceiptSummary({ receipts }: { receipts?: (Receipt | null)[] }) {
               : cost(r.nanoUSD, r.missing)
             : "No local receipts"}
         </span>
-      </summary>
+      </h3>
       {receipts?.length ? (
         <>
           <dl className="fr-figures">
@@ -84,7 +84,7 @@ function ReceiptSummary({ receipts }: { receipts?: (Receipt | null)[] }) {
           private history.
         </p>
       )}
-    </details>
+    </div>
   );
 }
 function ExperimentCosts() {
@@ -92,8 +92,9 @@ function ExperimentCosts() {
   const values = (r: typeof summary) =>
     [r.reported + "/" + r.attempts, num(r.input), num(r.output), dollars(r.nanoUSD)] as const;
   return (
-    <details>
-      <summary>What did all the Fluid experiments cost?</summary>
+    <>
+      <p className="fr-kicker">Costs &amp; tokens</p>
+      <h2>What the experiments cost</h2>
       <p>
         {num(summary.reported)} of {num(summary.attempts)} API calls reported usage. Those calls cost an
         estimated {dollars(summary.nanoUSD)} at list prices. The remaining{" "}
@@ -124,13 +125,13 @@ function ExperimentCosts() {
         <a href="/fluid/benchmarks/adaptive.json" download>
           CRM benchmark
         </a>{" "}
-        in Overview ran {adaptive.observations.length} changes with {adaptive.apiRequests} API calls,{" "}
+        ran {adaptive.observations.length} changes with {adaptive.apiRequests} API calls,{" "}
         {adaptive.modelTokens} model tokens and {"$" + adaptive.modelCostUSD} in model usage.
       </p>
       <a className="fr-ref" href="/fluid/benchmarks/costs.json" download>
         <Download size={15} aria-hidden /> Download estimated costs and token counts
       </a>
-    </details>
+    </>
   );
 }
 
@@ -138,8 +139,8 @@ function CacheComparison() {
   const [before, after] = cache;
   const saving = Math.round(100 * (1 - after.nanoUSD / before.nanoUSD));
   return (
-    <details>
-      <summary>Which instructions are worth caching?</summary>
+    <>
+      <h3>When caching paid off</h3>
       <p>
         We tried the same 26 requests twice with GPT-6 Luna. In one version the provider chose what to cache.
         In the other we marked only the shared instructions for reuse, leaving the changing brief and design
@@ -198,14 +199,14 @@ function CacheComparison() {
       <a className="fr-ref" href="/fluid/benchmarks/cache.json" download>
         <Download size={15} aria-hidden /> Download all 52 cache trials
       </a>
-    </details>
+    </>
   );
 }
 
 function Rates() {
   return (
-    <details>
-      <summary>How much does a token cost?</summary>
+    <>
+      <h3>Prices used for the study</h3>
       <p>
         Standard US dollars per million tokens for short requests. Each row links to the provider’s price
         list. A credit can cover an API charge, so these estimates don’t measure cash spent.
@@ -262,15 +263,15 @@ function Rates() {
         tokens once within output. These are API prices, separate from subscriptions, hosting and builder
         credits.
       </p>
-    </details>
+    </>
   );
 }
 const extension = builds as Study;
 const extra = metrics(extension.runs);
 function TieBreak() {
   return (
-    <details>
-      <summary>Why Fluid uses low effort for new sites</summary>
+    <>
+      <h3>Why new sites start on low effort</h3>
       <p>
         Low and no reasoning tied at 12/12 on the first four briefs. Turning reasoning off was faster. A
         second test used six new builds and three rounds on the revised planner. All 18 low-effort responses
@@ -300,104 +301,120 @@ function TieBreak() {
         A product grid with its own bag missed the separate checkout check. The original scores stand so
         readers can see what the test measured.
       </p>
-      <a className="fr-button" href="/fluid/benchmarks/builds.json" download="fluid-build-runs.json">
+      <a className="fr-ref" href="/fluid/benchmarks/builds.json" download="fluid-build-runs.json">
         <Download size={15} aria-hidden />
         Download the {extra.count} extra runs
       </a>
-    </details>
+    </>
   );
 }
 function Results({ study }: { study: Study }) {
   const [task, set] = useState<Test["task"]>("build");
   const order = ranked(study, task);
   const rows = [...order, ...breakdown(study, task).filter((row) => !row.passed)];
-  const winner = order[0];
-  const choice = task === "build" ? ranked(extension, task)[0]?.lane : winner?.lane;
+  const choice = task === "build" ? ranked(extension, task)[0]?.lane : order[0]?.lane;
   const totals = metrics(study.runs);
   const complete = metrics([...study.runs, ...extension.runs]);
   const cases = study.cases.filter((c) => c.task === task);
   return (
     <>
-      <p className="fr-kicker">API study · {study.started.slice(0, 10)} UTC</p>
-      <h2>Which model for which job?</h2>
       <p className="fr-intro">
-        {totals.count} API attempts on {study.cases.length} briefs, plus {extra.count} follow-ups. We recorded{" "}
-        {dollars(complete.nanoUSD)} in estimated usage for {complete.known} of {complete.count} calls.{" "}
-        {complete.count - complete.known} had no receipt. Model time excludes the browser and hosted relay.
+        Fluid tries local commands first. When it needs AI, it favors models that finish the job, then
+        considers speed and cost. We tested {totals.count} API calls on {study.cases.length} briefs and ran{" "}
+        {extra.count} extra build trials.
       </p>
-      <div className="fr-switch fr-filters" role="group" aria-label="Provider task">
-        {tasks.map((t) => (
-          <button key={t} aria-pressed={task === t} onClick={() => set(t)}>
-            {taskNames[t]}
-          </button>
-        ))}
-      </div>
-      <p aria-live="polite" className="fr-verdict">
-        {winner ? (
-          <>
-            <strong>{laneName[winner.lane]}</strong> led on {taskNames[task].toLowerCase()} with{" "}
-            {winner.passed}/{winner.count} passes and a median of {seconds(winner.p50)}.
-          </>
-        ) : (
-          "No run passed all the checks."
-        )}{" "}
-        {task === "build" &&
-          "On six new briefs, low effort gave 18 valid pages and passed 9/18. With reasoning off, 13 were valid and 6/18 passed. Fluid starts new builds on low."}
-        {task === "data" && "Faster settings missed checks. Fluid gives priority to a complete result."}
-        {task === "photo" && "This was the only setting that passed every photography check."}
-        {task === "edit" && "Haiku also passed every check. Median time broke the tie."}
-        {task === "restyle" &&
-          "Jev only selects a style. Fluid can now handle many named themes locally. This test forced API calls."}
+      <ReportTable
+        title="Model results by task"
+        subject="Task"
+        columns={["First study leader", "Passed", "Median", "Cost per pass"]}
+        rows={tasks.map((t) => {
+          const best = ranked(study, t)[0];
+          return {
+            id: t,
+            heading: taskNames[t],
+            values: best
+              ? ([
+                  laneName[best.lane],
+                  best.passed + "/" + best.count,
+                  seconds(best.p50),
+                  cost(Math.round(best.nanoUSD / best.passed), best.missing),
+                ] as const)
+              : (["—", "—", "—", "—"] as const),
+          };
+        })}
+      />
+      <p>
+        A pass requires a valid page and every check for the brief. Median times cover passes only, from
+        preparing the request through applying the edit. Costs include reported failures. Jev picks a theme.
+        Luna’s settings control reasoning effort.
       </p>
-      <div className="fr-bench">
-        <div className="fr-labels" aria-hidden>
-          <span>Model · reasoning</span>
-          <span>Pass</span>
-          <span>Median</span>
-          <span>Slowest</span>
-          <span>Cost / pass</span>
+      <p className="fr-caption">
+        Started {study.started.slice(0, 10)} UTC. Both studies together recorded {dollars(complete.nanoUSD)}{" "}
+        in estimated usage from {complete.known} of {complete.count} calls. A ≥ marks a lower bound where
+        receipts were missing. Browser and hosted relay time are excluded.
+      </p>
+      <a className="fr-ref" href={source} download="fluid-provider-runs.json">
+        <Download size={15} aria-hidden /> Download all {totals.count} runs
+      </a>
+      <TieBreak />
+      <CacheComparison />
+      <details>
+        <summary>Inspect the models, prompts and checks for each task</summary>
+        <div className="fr-switch fr-filters" role="group" aria-label="Provider task">
+          {tasks.map((t) => (
+            <button key={t} aria-pressed={task === t} onClick={() => set(t)}>
+              {taskNames[t]}
+            </button>
+          ))}
         </div>
-        {rows.map((row) => (
-          <div
-            className="fr-result"
-            key={row.lane}
-            data-choice={choice === row.lane}
-            data-weak={row.passed * 2 < row.count}
-          >
-            <div>
-              <b>{laneName[row.lane]}</b>
-              {choice === row.lane && <span className="fr-choice">Initial pick</span>}
-              <span className="fr-meter" aria-hidden>
-                <i style={{ width: (row.passed * 100) / row.count + "%" }} />
+        <div className="fr-bench">
+          <div className="fr-labels" aria-hidden>
+            <span>Model · reasoning</span>
+            <span>Pass</span>
+            <span>Median</span>
+            <span>Slowest</span>
+            <span>Cost / pass</span>
+          </div>
+          {rows.map((row) => (
+            <div
+              className="fr-result"
+              key={row.lane}
+              data-choice={choice === row.lane}
+              data-weak={row.passed * 2 < row.count}
+            >
+              <div>
+                <b>{laneName[row.lane]}</b>
+                {choice === row.lane && <span className="fr-choice">Initial pick</span>}
+                <span className="fr-meter" aria-hidden>
+                  <i style={{ width: (row.passed * 100) / row.count + "%" }} />
+                </span>
+              </div>
+              <span>
+                <small>Pass</small>
+                {row.passed}/{row.count}
+              </span>
+              <span>
+                <small>Median</small>
+                {seconds(row.p50)}
+              </span>
+              <span>
+                <small>Slowest</small>
+                {seconds(row.slowest)}
+              </span>
+              <span>
+                <small>Cost / pass</small>
+                {row.passed ? cost(Math.round(row.nanoUSD / row.passed), row.missing) : "—"}
               </span>
             </div>
-            <span>
-              <small>Pass</small>
-              {row.passed}/{row.count}
-            </span>
-            <span>
-              <small>Median</small>
-              {seconds(row.p50)}
-            </span>
-            <span>
-              <small>Slowest</small>
-              {seconds(row.slowest)}
-            </span>
-            <span>
-              <small>Cost / pass</small>
-              {row.passed ? cost(Math.round(row.nanoUSD / row.passed), row.missing) : "—"}
-            </span>
-          </div>
-        ))}
-      </div>
-      <p className="fr-caption">
-        Bars show the share that passed. Muted bars passed fewer than half. Times cover passes only. Costs
-        include metered failures. A ≥ marks incomplete billing. The same small samples informed the initial
-        picks. Reliability comes first, then median time, then cost.
-      </p>
-      {task === "build" && <TieBreak />}
-      <details key={task}>
-        <summary>Prompts and checks for {taskNames[task].toLowerCase()}</summary>
+          ))}
+        </div>
+        <p className="fr-caption">
+          Bars show the share that passed. Muted bars passed fewer than half. Times cover passes only. Costs
+          include metered failures. A ≥ marks incomplete billing. The same small samples informed the initial
+          picks. Reliability comes first, then median time, then cost.
+        </p>
+
+        <h4>Prompts and checks for {taskNames[task].toLowerCase()}</h4>
         {cases.map((c) => (
           <article key={c.id} className="fr-case">
             <blockquote>{c.prompt}</blockquote>
@@ -421,9 +438,7 @@ function Results({ study }: { study: Study }) {
             </div>
           </article>
         ))}
-      </details>
-      <details key={task + "usage"}>
-        <summary>Tokens, cost and failures for this task</summary>
+        <h4>Tokens, cost and failures</h4>
         <ReportTable
           title="Provider usage table"
           subject="Model"
@@ -462,65 +477,31 @@ function Results({ study }: { study: Study }) {
             ))}
         </ul>
       </details>
-      <details>
-        <summary>Method and full study cost</summary>
-        <dl className="fr-figures">
-          <div>
-            <dt>All known costs</dt>
-            <dd>{cost(totals.nanoUSD, totals.missing)}</dd>
-          </div>
-          <div>
-            <dt>Metered calls</dt>
-            <dd>
-              {totals.known}/{totals.count}
-            </dd>
-          </div>
-          <div>
-            <dt>Input tokens</dt>
-            <dd>{num(totals.input)}</dd>
-          </div>
-          <div>
-            <dt>Output tokens</dt>
-            <dd>
-              {num(totals.output)}
-              {totals.missingOutput && "+"}
-            </dd>
-          </div>
-        </dl>
-        <p>
-          These figures cover the first study. Including the separate {extra.count} build trials,{" "}
-          {totals.known + extra.known} of {totals.count + extra.count} attempts returned usage worth{" "}
-          {dollars(totals.nanoUSD + extra.nanoUSD)} at list prices. The remaining attempts had no token
-          receipt. We did not assign them a cost.
-        </p>
-        <p>
-          We ran one request at a time from a single test machine, rotated provider order, and matched the
-          prompt, starting design and variation within a round. Edits start with a radio page with navigation,
-          a hero and a guestbook. Each run gets one attempt. The usual direct commands and provider fallbacks
-          are disabled. General models have a 22-second timeout. Jev’s selector also has a 5-second client
-          timeout.
-        </p>
-        <p>
-          Timing includes assembling the request, network time and applying a valid edit. Times are nearest
-          ranks from passing samples. Luna’s labels refer to reasoning effort. The checks cover structure,
-          data, copy or preserved content as listed. They can miss visual defects or reject a useful
-          alternative. The downloads include each result’s component types and row counts. The app can choose
-          differently as success rates, wait times and available credits change.
-        </p>
-        <p>
-          Provider configurations differed. Haiku used its standard prompt without an explicit cache. Luna
-          reported no cache reads on new pages, despite cache writes. It did reuse prompts on edits and
-          restyles. Both input length and caching affect the price comparison.
-        </p>
-        <a className="fr-button" href={source} download="fluid-provider-runs.json">
-          <Download size={15} aria-hidden />
-          Download all {totals.count} runs
-        </a>
-      </details>
+      <h3>How we tested</h3>
+      <p>
+        We rotated providers, using the same prompt, design and variation in each round. We ran one request at
+        a time with local commands and fallbacks off. General models had 22 seconds. Jev’s selector also had a
+        five-second client timeout. Caching and input length varied by provider.
+      </p>
+      <p>
+        Automated checks measured structure, data, copy and preservation of existing content. They can miss
+        visual defects or reject a useful alternative. The same small samples informed the starting choices.
+        Success rates, wait times and available credits can change which model runs.
+      </p>
     </>
   );
 }
-export default function Models({ receipts }: { receipts?: (Receipt | null)[] }) {
+export function Costs({ receipts }: { receipts?: (Receipt | null)[] }) {
+  return (
+    <>
+      <ExperimentCosts />
+      <ReceiptSummary receipts={receipts} />
+      <Rates />
+    </>
+  );
+}
+
+export default function Models() {
   const [study, set] = useState<Study | null>();
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -539,6 +520,8 @@ export default function Models({ receipts }: { receipts?: (Receipt | null)[] }) 
   }, [attempt]);
   return (
     <>
+      <p className="fr-kicker">Model selection</p>
+      <h2>Which model for which job?</h2>
       {study ? (
         <Results study={study} />
       ) : study === null ? (
@@ -557,10 +540,6 @@ export default function Models({ receipts }: { receipts?: (Receipt | null)[] }) 
       ) : (
         <p role="status">Loading measured results…</p>
       )}
-      <ExperimentCosts />
-      <CacheComparison />
-      <ReceiptSummary receipts={receipts} />
-      <Rates />
     </>
   );
 }

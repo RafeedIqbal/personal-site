@@ -29,12 +29,6 @@ export const services = {
       "Can build a working app, connect a database and publish it. Its token budget covers work far beyond a single UI patch.",
     url: "https://support.bolt.new/building/quickstart",
   },
-  replit: {
-    name: "Replit Agent",
-    scope:
-      "An agent for planning, building and testing software, with backend and publishing tools. This brief uses only a small part of that workflow.",
-    url: "https://docs.replit.com/features/agent/overview",
-  },
   figma: {
     name: "Figma Make",
     scope:
@@ -53,18 +47,13 @@ export const services = {
       "The conversation can build and revise an app in Canvas. Readers can copy a shared canvas to continue working.",
     url: "https://support.google.com/gemini/answer/16047321?hl=en",
   },
-  omni: {
-    name: "Airtable Omni",
-    scope:
-      "Generates interface elements, layouts and visualizations around Airtable data. An empty website brief gives it less context than a real base.",
-    url: "https://support.airtable.com/articles/6845086569-AI-generated-interface-elements-in-Airtable",
-  },
 };
 export type Service = keyof typeof services;
 export type Step = 0 | 1 | 2;
 export type Observation = {
   ms?: number;
   bound?: "upper" | "lower";
+  lastPendingMs?: number;
   note: string;
   cost?: string;
   image?: string;
@@ -74,17 +63,22 @@ export type Observation = {
 export type Trial = {
   date: string;
   plan: string;
+  mode?: string;
+  planChecked?: string;
+  usage: string;
   note: string;
   steps: Observation[];
 };
-export const trials: Partial<Record<Service, Trial>> = {
+export const trials: Record<Service, Trial> = {
   lovable: {
     date: "15 Dec 2026",
     plan: "Free",
+    usage: "3 credits",
     note: "Three credits total. I skipped an optional question, then kept the default. The live preview appeared before Lovable finished its own checks.",
     steps: [
       {
         ms: 149642,
+        lastPendingMs: 111006,
         bound: "upper",
         image: "lovable-1.jpg",
         alt: "Lovable’s cream page pairs a serif headline with an arched cycling photo above a green ride list.",
@@ -112,11 +106,14 @@ export const trials: Partial<Record<Service, Trial>> = {
   },
   bolt: {
     date: "15 Dec 2026",
-    plan: "Free · Standard",
+    plan: "Free",
+    mode: "Standard",
+    usage: "Unreported",
     note: "Bolt showed account-wide usage only. No project token count was available. A first-run survey overlapped the build.",
     steps: [
       {
         ms: 105819,
+        lastPendingMs: 66433,
         bound: "upper",
         image: "bolt-1.jpg",
         alt: "Bolt’s cycling site uses light type over a dark green photo, five rows of rides and a stacked FAQ.",
@@ -126,6 +123,7 @@ export const trials: Partial<Record<Service, Trial>> = {
       },
       {
         ms: 65216,
+        lastPendingMs: 48600,
         bound: "upper",
         image: "bolt-2.jpg",
         alt: "Weekend riders replaces the headline on Bolt’s full-width photo.",
@@ -146,6 +144,8 @@ export const trials: Partial<Record<Service, Trial>> = {
   fluid: {
     date: "15 Dec 2026",
     plan: "Hosted preview",
+    mode: "GPT-6 Luna · Low",
+    usage: "$0.000672",
     note: "One GPT-6 Luna call with 3,413 input and 491 output tokens. Both changes ran in the browser. The screenshots omit the editor controls.",
     steps: [
       {
@@ -174,30 +174,11 @@ export const trials: Partial<Record<Service, Trial>> = {
       },
     ],
   },
-  replit: {
-    date: "15 Dec 2026",
-    plan: "Starter · Free mode",
-    note: "The account had reached its monthly Starter limit before this test. No page was created and no upgrade was made.",
-    steps: [
-      {
-        image: "replit-1.jpg",
-        alt: "Replit’s upgrade dialog reports that the Starter monthly limit was reached.",
-        outcome: "blocked",
-        note: "Replit asked for an upgrade when the first prompt was submitted.",
-      },
-      {
-        outcome: "blocked",
-        note: "No project was available to edit.",
-      },
-      {
-        outcome: "blocked",
-        note: "No project was available to edit.",
-      },
-    ],
-  },
   figma: {
     date: "15 Dec 2026",
-    plan: "Free · Auto",
+    plan: "Free",
+    mode: "Auto",
+    usage: "57 AI credits",
     note: "57 AI credits in total. Captures show the relevant part of the preview. The connection paused during the initial build, so its time is an upper bound.",
     steps: [
       {
@@ -229,7 +210,10 @@ export const trials: Partial<Record<Service, Trial>> = {
   },
   gemini: {
     date: "15 Dec 2026",
-    plan: "Canvas · Hydrogen",
+    plan: "Work Pro",
+    mode: "Canvas · Hydrogen",
+    planChecked: "16 Dec 2026",
+    usage: "Unreported",
     note: "No token or per-request price was shown. Images show the corresponding part of the fullscreen preview.",
     steps: [
       {
@@ -261,7 +245,10 @@ export const trials: Partial<Record<Service, Trial>> = {
   },
   claude: {
     date: "15 Dec 2026",
-    plan: "Fable 5.2 · Extra",
+    plan: "Ultra",
+    mode: "Fable 5.2 · Extra",
+    planChecked: "16 Dec 2026",
+    usage: "Unreported",
     note: "The web app didn’t show a price or token count for each change. Gaps between preview checks make the first and last times upper bounds.",
     steps: [
       {
@@ -292,31 +279,12 @@ export const trials: Partial<Record<Service, Trial>> = {
       },
     ],
   },
-  omni: {
-    date: "15 Dec 2026",
-    plan: "Team trial",
-    note: "Omni needed a named table. The separate test below gave it three sample records and an explicit instruction to use them.",
-    steps: [
-      {
-        image: "omni-1.jpg",
-        alt: "Airtable Omni says it couldn’t determine which tables were relevant.",
-        outcome: "blocked",
-        note: "Omni could not select a relevant table for the standalone brief.",
-      },
-      {
-        outcome: "blocked",
-        note: "No element to revise from the standalone brief.",
-      },
-      {
-        outcome: "blocked",
-        note: "No element to revise from the standalone brief.",
-      },
-    ],
-  },
   v0: {
     date: "15 Dec 2026",
-    plan: "Free · v0 Max",
-    note: "The one-time credit meter ended $1.54 below the free grant. The opening meter was rounded. The balance fell by $0.36 while the last turn finished. These are account readings, not itemized costs. No token counts were shown.",
+    plan: "Free",
+    mode: "v0 Max",
+    usage: "≈ $1.54 balance drop",
+    note: "The credit meter ended $1.54 below the free grant. The starting balance was rounded and the last $0.36 changed while the final turn finished. There was no itemized bill or token count.",
     steps: [
       {
         ms: 92591,
@@ -328,12 +296,13 @@ export const trials: Partial<Record<Service, Trial>> = {
       },
       {
         ms: 66401,
+        lastPendingMs: 13500,
         bound: "upper",
         image: "v0-2.jpg",
         alt: "Weekend riders spans two lines above the same street photo, ride list and six FAQ entries.",
         outcome: "observed",
         cost: "Unreported",
-        note: "The title changed between checks at 13.5 and 66.4 seconds. The photo and ride list stayed in place.",
+        note: "The earlier check still showed the old title. The photo and ride list stayed in place.",
       },
       {
         ms: 26379,
@@ -348,67 +317,26 @@ export const trials: Partial<Record<Service, Trial>> = {
 };
 export function time(observation?: Observation) {
   if (!observation || observation.ms === undefined) return "—";
-  const { ms, bound } = observation;
+  const { ms, bound, lastPendingMs } = observation;
   const round = bound === "upper" ? Math.ceil : bound === "lower" ? Math.floor : Math.round;
   const prefix = bound === "upper" ? "≤ " : bound === "lower" ? "≥ " : "";
   // An observer returning to a browser tab gives a bound, not a stopwatch
   // reading. Round bounds outwards and preserve the raw ms in the download.
-  if (ms >= 90_000) return prefix + (round(ms / 6000) / 10).toFixed(1) + " min";
-  if (bound && ms >= 1000) return prefix + round(ms / 1000) + " s";
   if (ms < 1000) return prefix + ms + " ms";
-  const scale = ms < 10000 ? 10 : 100;
-  const rounded = Math.round(ms / scale) * scale;
-  return prefix + (rounded / 1000).toFixed(rounded < 10000 ? 2 : 1) + " s";
+  const end = (round(ms / 100) / 10).toFixed(1) + " s";
+  if (bound === "upper" && lastPendingMs != null) {
+    return (Math.floor(lastPendingMs / 100) / 10).toFixed(1) + "–" + end;
+  }
+  return prefix + end;
 }
-
-// This is a separate experiment. Omni needs a concrete data source.
-// Never substitute its timings for the stand-alone prompt.
-export const tableInstructions =
-  "Use the existing “Upcoming rides” table in this base. The ride names are in Name and the dates, distances and pace are in Notes. Render this as a custom interface element.";
-export const tableRecords = [
-  { name: "River Path", notes: "Saturday, Dec 19, 2026 · 8 am · 12 km · Social" },
-  { name: "Hill Loop", notes: "Sunday, Dec 20, 2026 · 9 am · 24 km · Tempo" },
-  { name: "Cafe Spin", notes: "Saturday, Dec 26, 2026 · 10 am · 8 km · Easy" },
-];
-export const tableTrial: Trial = {
-  date: "15 Dec 2026",
-  plan: "Team trial · with table",
-  note: "This is an interface inside a private Airtable base. The shared credit meter didn’t give a price per request.",
-  steps: [
-    {
-      ms: 82676,
-      bound: "upper",
-      image: "omni-table-1.jpg",
-      alt: "Airtable’s green Ride together interface with three dated rows and a collapsed FAQ.",
-      cost: "Unreported",
-      outcome: "observed",
-      note: "Omni used all three records. I expanded the pace question. Time includes opening the generated interface.",
-    },
-    {
-      ms: 18928,
-      bound: "upper",
-      image: "omni-table-2.jpg",
-      alt: "The Weekend riders headline above the same three Airtable records.",
-      cost: "Unreported",
-      outcome: "observed",
-      note: "The heading changed. I refreshed the preview to see the result.",
-    },
-    {
-      ms: 20978,
-      image: "omni-table-3.jpg",
-      alt: "Airtable’s five green bars with counts and lower and upper distance limits on a cream background.",
-      cost: "Unreported",
-      outcome: "observed",
-      note: "Omni plotted the supplied 16 distances with the correct five counts and labeled both axes.",
-    },
-  ],
-};
 
 // The demo was generated separately from the timed builder workflow.
 // Its provider receipt covers one generation, not a browser timing.
 export const clubExample: Trial = {
   date: "15 Dec 2026",
   plan: "Separate generation",
+  mode: "GPT-6 Luna · Low",
+  usage: "$0.000747",
   note: "We re-rendered a separate generation with the new layout rules and a built-in AI-generated cycling image. The token estimate covers the site plan. Both follow-ups ran locally.",
   steps: [
     {
@@ -448,11 +376,4 @@ export function chartPosition(id: Service, step: Step) {
 export function captureType(item?: Observation) {
   if (item?.outcome === "blocked") return item.image ? "Notice" : undefined;
   if (item?.image) return /^(?:fluid|lovable|bolt|v0|club)-/.test(item.image) ? "Full page" : "Partial view";
-}
-export function observedFirst(step: Step) {
-  return (Object.keys(services) as Service[]).sort((a, b) => {
-    const x = trials[a]?.steps[step].ms;
-    const y = trials[b]?.steps[step].ms;
-    return x === undefined ? Number(y !== undefined) : y === undefined ? -1 : x - y;
-  });
 }

@@ -31,7 +31,7 @@ export type SalesHandlers = Map<
 export type RecordEvent = "commit" | "undo" | "redo";
 export const SalesChanges = createContext<{
   last?: string;
-  tourLink?: boolean;
+  closeLinkedTour?: () => void;
   tourEnabled?: boolean;
   request?: (prompt: string) => void;
   notify: (section: string, stamp: string, event: RecordEvent) => void;

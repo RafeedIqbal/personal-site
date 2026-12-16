@@ -173,7 +173,19 @@ function header(s: Sales, key: SortKey) {
   return describe(s, key);
 }
 export function Records({ overview = false }: { overview?: boolean }) {
-  const { records, config: s, selected, patch, pagination, replace, go, sort, dialog, update } = useCrm();
+  const {
+    records,
+    config: s,
+    selected,
+    patch,
+    pagination,
+    replace,
+    go,
+    sort,
+    dialog,
+    update,
+    subject,
+  } = useCrm();
   const visible = visibleColumns(s);
   const fields = s.fields ?? [];
   const keys: SortKey[] = ["company", ...visible, ...fields.map((f) => f.key)];
@@ -345,7 +357,11 @@ export function Records({ overview = false }: { overview?: boolean }) {
                 {rows.map((d) => {
                   const active = selected.includes(d.id);
                   return (
-                    <tr key={d.id} data-active={active}>
+                    <tr
+                      key={d.id}
+                      data-active={active}
+                      data-tour-record={d.id === subject?.id ? "" : undefined}
+                    >
                       <td>
                         <input
                           type="checkbox"

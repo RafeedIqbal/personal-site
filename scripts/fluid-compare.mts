@@ -9,10 +9,7 @@ import {
   services,
   trials,
   time,
-  tableTrial,
   clubExample,
-  tableRecords,
-  tableInstructions,
   fluidVersion,
   type Service,
 } from "../lib/fluid/report/builders.ts";
@@ -22,7 +19,7 @@ const tools = Object.keys(services) as Service[];
 
 // Submission timestamps for this run only. Never export login, account,
 // project, browser or preview URLs from the private capture log.
-const timestamps: Partial<Record<Service | "table", number[]>> = {
+const timestamps: Record<Service, number[]> = {
   fluid: ["2026-12-15T16:52:59.072Z", "2026-12-15T16:53:11.395Z", "2026-12-15T16:53:12.443Z"].map(Date.parse),
   v0: [1797358457343, 1797359772477, 1797359873446],
   lovable: [1797352422204, 1797352762346, 1797352891541],
@@ -30,22 +27,24 @@ const timestamps: Partial<Record<Service | "table", number[]>> = {
   figma: [1797353745289, 1797354000959, 1797354055179],
   claude: [1797354464304, 1797355336530, 1797355390230],
   gemini: [1797354000029, 1797354175191, 1797354220605],
-  table: [1797354873815, 1797355137050, 1797355186757],
 };
 function inspect() {
   const evidenceDir = "public/fluid/benchmarks/";
-  const rows = [...tools, "table" as const].map((key) => {
-    const id = key === "table" ? "omni" : key;
-    const trial = key === "table" ? tableTrial : trials[id];
-    assert(trial);
+  const standalone = tools.map((id) => {
+    const trial = trials[id];
+    assert(trial.plan && trial.usage);
     assert.equal(trial.steps.length, prompts.length);
     const steps = trial.steps.map((row, i) => {
-      const start = timestamps[key]?.[i];
+      const start = timestamps[id][i];
       if (row.ms !== undefined) assert(Number.isSafeInteger(row.ms) && row.ms > 0);
-      if (row.outcome === "observed") assert(row.image && row.ms && row.cost && start);
-      if (row.outcome === "blocked") assert(!row.ms && !row.bound);
+      if (row.lastPendingMs != null) {
+        assert.equal(row.bound, "upper");
+        assert(Number.isSafeInteger(row.lastPendingMs) && row.lastPendingMs > 0 && row.lastPendingMs < row.ms!);
+      }
+      assert.equal(row.outcome, "observed");
+      assert(row.image && row.ms && row.cost && start);
       if (row.image) {
-        assert.equal(row.image, (key === "table" ? "omni-table" : id) + "-" + (i + 1) + ".jpg");
+        assert.equal(row.image, id + "-" + (i + 1) + ".jpg");
         assert(row.alt?.trim());
         const raw = fs.readFileSync(evidenceDir + row.image);
         assert(
@@ -56,11 +55,10 @@ function inspect() {
     });
     return { id, ...services[id], ...trial, steps };
   });
-  const standalone = rows.slice(0, -1);
-  const supplemental = rows.at(-1)!;
   console.table(
-    rows.map(({ name, steps }, index) => ({
-      tool: name + (index === rows.length - 1 ? " (with table)" : ""),
+    standalone.map(({ name, plan, steps }) => ({
+      tool: name,
+      tier: plan,
       build: time(steps[0]),
       edit: time(steps[1]),
       histogram: time(steps[2]),
@@ -68,9 +66,9 @@ function inspect() {
     })),
   );
   const evidence = {
-    version: 1,
+    version: 2,
     method:
-      "One run per tool, three sequential prompts if the initial build succeeded. Times in ms from submission to observation of the requested rendered heading or chart. An upper bound includes the gap between checks. Missing times are unmeasured. Different models, account plans, credit units and network conditions. Screenshots are original full pages or visible portions of a preview. A blocked step may show the blocking message.",
+      "One run per tool, three sequential prompts. Plan labels were recorded during testing unless a later planChecked date is supplied. Mode names are separate from subscription tiers. Times in ms from submission to observation of the requested rendered heading or chart. An upper bound includes the gap between checks. Where available, lastPendingMs is the previous check with no result (v0 recorded to 0.1 seconds). Different models, account plans, credit units and network conditions. Screenshots are original full pages or visible portions of a preview.",
     costs:
       "Token-based API estimate for Fluid. Credit amounts for other products are what their own interfaces displayed. Unreported usage is unknown. No currency conversion between credits.",
     assetBase: "/fluid/benchmarks/",
@@ -98,12 +96,6 @@ function inspect() {
       outputTokens: 578,
       estimatedNanoUSD: 747425,
       browserTimings: null,
-    },
-    supplemental: {
-      ...supplemental,
-      table: "Upcoming rides",
-      records: tableRecords,
-      prompts: [tableInstructions + " " + prompts[0], ...prompts.slice(1)],
     },
   };
   const output = evidenceDir + "builders.json";

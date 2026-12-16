@@ -1,6 +1,5 @@
-import Adaptive from "./Adaptive";
 import { useState } from "react";
-import { ArrowRight, ArrowUpRight, ChartNoAxesColumn, Columns2, Table2 } from "lucide-react";
+import { ArrowUpRight, ChartNoAxesColumn, Columns2, Table2 } from "lucide-react";
 import { changeStage, starterDeals } from "@/lib/fluid/sales/data";
 import { money, summarize } from "@/lib/fluid/sales/metrics";
 
@@ -47,7 +46,9 @@ function SwitchViews() {
     <div className="fr-live">
       <div className="fr-row">
         <strong>Relay CRM</strong>
-        <span role="status">{money(total.revenue)} won</span>
+        <span role="status" aria-label="Won revenue">
+          {money(total.revenue)} won
+        </span>
       </div>
       <div className="fr-switch" role="group" aria-label="Deal view">
         {views.map(([label, Icon], i) => (
@@ -93,17 +94,16 @@ function SwitchViews() {
   );
 }
 
-export default function Overview({ jump }: { jump: (i: number) => void }) {
+export default function Overview() {
   return (
     <>
       <div className="fr-lead">
         <div>
           <p className="fr-kicker">Adaptive software</p>
-          <h2>Change the interface. Keep your work.</h2>
+          <h1>Change the interface. Keep your work.</h1>
           <p>
-            Mark Northstar won, then switch to the board or chart. Each view uses the same deals. In the full
-            CRM, ask for an 8% commission column or a dashboard for your team. Your records and unfinished
-            edits stay with you.
+            Fluid lets you describe a change to an app while you use it. Try marking Northstar won. Switch to
+            the board, then the chart. All three views read the same deals.
           </p>
           <a className="fr-button" href="/fluid/demo#tour" target="_blank" rel="noopener noreferrer">
             Try the CRM walkthrough <ArrowUpRight size={16} aria-hidden />
@@ -111,12 +111,12 @@ export default function Overview({ jump }: { jump: (i: number) => void }) {
         </div>
         <SwitchViews />
       </div>
-      <Adaptive />
       <div className="fr-pair">
-        <article>
-          <h3>Make it yours</h3>
+        <div>
+          <h2>Try it in a workspace</h2>
           <p>
-            Start with the CRM, the{" "}
+            In the CRM, ask “Calculate 8% commission” and then “Chart commission by owner”. Change one deal
+            and both results update. You can also open the{" "}
             <a href="/fluid/demo/tasks" target="_blank" rel="noopener noreferrer">
               task planner
             </a>{" "}
@@ -124,27 +124,17 @@ export default function Overview({ jump }: { jump: (i: number) => void }) {
             <a href="/fluid" target="_blank" rel="noopener noreferrer">
               blank canvas
             </a>
-            . Type <kbd>/</kbd> for examples. Describe a tool or website, then change its layout and behavior
-            in plain language. Use Visual Edits for individual details.
+            . Type <kbd>/</kbd> for ideas or use Visual Edits.
           </p>
-        </article>
-        <article>
-          <h3>What a demo can do</h3>
+        </div>
+        <div>
+          <h2>What stays in the demo</h2>
           <p>
-            This single page runs in your browser. You can export a CSV of deals. Records reset on reload.
-            Shared links freeze the design and start with sample data. Fluid cannot generate a backend, make
-            payments, send forms, export source code or deploy a standalone app.
+            The CRM runs on sample data in this tab. Export a CSV before reloading to keep your deals. Share
+            saves a fixed design with fresh samples. Fluid builds one interactive page. It can’t generate a
+            backend, send forms, process payments, export code or deploy an app.
           </p>
-        </article>
-      </div>
-      <div className="fr-next">
-        {["How the interface adapts", "Provider results and costs", "Compare the same prompts"].map(
-          (label, i) => (
-            <button type="button" key={label} onClick={() => jump(i + 1)}>
-              {label} <ArrowRight size={17} aria-hidden />
-            </button>
-          ),
-        )}
+        </div>
       </div>
     </>
   );

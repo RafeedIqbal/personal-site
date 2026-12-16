@@ -1,14 +1,12 @@
 import { ReportTable } from "./ReportTable";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   ArrowLeft,
   ArrowRight,
   Columns2,
-  LayoutGrid,
   Link2,
   Check,
-  ChevronDown,
   Copy,
   Expand,
   Download,
@@ -17,16 +15,12 @@ import {
 } from "lucide-react";
 import {
   prompts,
-  observedFirst,
   captureType,
   services,
   trials,
   time,
   chartPosition,
-  tableTrial,
   clubExample,
-  tableInstructions,
-  tableRecords,
   fluidVersion,
   type Service,
   type Step,
@@ -37,60 +31,10 @@ import { comparisonPath, type Comparison } from "@/lib/fluid/report/links";
 
 const labels = ["Build", "Change headline", "Add histogram"];
 const tools = Object.keys(services) as Service[];
-// Keep positions stable as the reader steps through revisions. Notices belong
-// after the actual previews, independent of how quickly each was observed.
-const outputOrder = [...tools].sort(
-  (a, b) =>
-    Number(trials[a]?.steps[0].outcome !== "observed") - Number(trials[b]?.steps[0].outcome !== "observed"),
-);
-function Prompt({ step, withTable = false }: { step: Step; withTable?: boolean }) {
-  const [open, expand] = useState(withTable);
-  const [copied, set] = useState<boolean>();
-  const content = (withTable && step === 0 ? tableInstructions + " " : "") + prompts[step];
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(content);
-      set(true);
-    } catch {
-      expand(true);
-      set(false);
-    }
-  }
-  return (
-    <div className="fr-brief" data-open={open}>
-      {!withTable && (
-        <button
-          type="button"
-          className="fr-read"
-          aria-expanded={open}
-          aria-controls="fr-exact"
-          onClick={() => expand(!open)}
-        >
-          Prompt <ChevronDown size={15} aria-hidden />
-        </button>
-      )}
-      <blockquote id={withTable ? undefined : "fr-exact"}>{content}</blockquote>
-      <button
-        type="button"
-        onClick={copy}
-        aria-label={withTable ? "Copy Airtable prompt" : "Copy comparison prompt"}
-        title="Copy prompt"
-        className="fr-copy"
-      >
-        {copied ? <Check size={17} /> : <Copy size={17} />}
-      </button>
-      {copied !== undefined && (
-        <span role="status" className={copied ? "sr-only" : ""}>
-          {copied ? "Prompt copied." : "Select the prompt to copy it."}
-        </span>
-      )}
-    </div>
-  );
-}
-type View = Service | "table" | "club";
-const record = (id: View) => (id === "table" ? tableTrial : id === "club" ? clubExample : trials[id]);
-const titleOf = (id: View) =>
-  id === "table" ? "Omni with data" : id === "club" ? "Later demo" : services[id].name;
+const revisions = [0, 1, 2] as const;
+type View = Service | "club";
+const record = (id: View) => (id === "club" ? clubExample : trials[id]);
+const titleOf = (id: View) => (id === "club" ? "Later demo" : services[id].name);
 
 function Gallery({
   initial,
@@ -108,30 +52,35 @@ function Gallery({
   const [id, choose] = useState(initial);
   const [stage, show] = useState(step);
   const [large, scale] = useState(false);
-  const item = record(id)?.steps[stage];
+  const photograph = useRef<HTMLDivElement>(null);
+  const item = record(id).steps[stage];
   const second = initial === "club" ? "club" : other;
-  // Keep the tools in the same order as the image grid, including when the
-  // reader switches revisions. A blocked submission has no screenshot to cycle to.
-  const shown: View[] = all
-    ? outputOrder.filter((key) => trials[key]?.steps[stage].outcome === "observed")
-    : initial === "table"
-      ? ["table"]
-      : ["fluid", second];
+  const shown: View[] = all ? tools : ["fluid", second];
   function advance(direction: number) {
     choose(shown[(shown.indexOf(id) + direction + shown.length) % shown.length]);
   }
-  const canSwitch =
-    shown.length > 1 && shown.every((key) => record(key)?.steps[stage].outcome === "observed");
-  const canRevise = record(id)?.steps.every((entry) => entry.outcome === "observed" && entry.image);
   const name = titleOf(id) + " · " + labels[stage];
   const url = "/fluid/benchmarks/" + item?.image;
-  const y = id === "club" ? (stage === 2 ? 70 : 0) : chartPosition(id === "table" ? "omni" : id, stage);
+  const y = id === "club" ? (stage === 2 ? 70 : 0) : chartPosition(id, stage);
+  // Position a newly selected capture once it has dimensions. Zooming
+  // keeps the same image node, so a late load cannot cancel keyboard panning.
+  useLayoutEffect(() => {
+    const box = photograph.current!;
+    const image = box.querySelector("img")!;
+    const align = () => {
+      box.scrollTop = ((box.scrollHeight - box.clientHeight) * y) / 100;
+    };
+    box.scrollLeft = 0;
+    if (image.complete) align();
+    else image.addEventListener("load", align);
+    return () => image.removeEventListener("load", align);
+  }, [url, y, large]);
   return (
     <Dialog
       name="Comparison viewer"
       className="fr-zoom"
       onClose={close}
-      onArrow={canSwitch && !large ? advance : undefined}
+      onArrow={!large ? advance : undefined}
     >
       <div className="fr-view-head">
         {all ? (
@@ -149,7 +98,7 @@ function Gallery({
               <ArrowRight size={17} aria-hidden />
             </button>
           </div>
-        ) : canSwitch ? (
+        ) : (
           <div role="group" className="fr-switch" aria-label="Switch screenshot">
             {shown.map((key) => (
               <button type="button" key={key} aria-pressed={id === key} onClick={() => choose(key)}>
@@ -157,49 +106,54 @@ function Gallery({
               </button>
             ))}
           </div>
-        ) : (
-          <strong>{titleOf(id)}</strong>
         )}
         <span aria-live="polite">
           <span className="sr-only">{name} </span>
           {id === "club" ? "Untimed" : time(item)} · {captureType(item)}
         </span>
-        {canSwitch && !large && <span className="fr-key-hint">← → switch images</span>}
+        <span className="fr-key-hint">{large ? "Arrow keys pan the image" : "← → switch images"}</span>
       </div>
-      <div className="fr-photograph" data-large={large} role="region" aria-label={name} tabIndex={0}>
+      <div
+        className="fr-photograph"
+        ref={photograph}
+        data-large={large}
+        onKeyDown={(event) => {
+          if (!large || event.metaKey || event.ctrlKey || event.altKey) return;
+          const offset = { ArrowRight: [96, 0], ArrowLeft: [-96, 0], ArrowDown: [0, 96], ArrowUp: [0, -96] };
+          if (!Object.hasOwn(offset, event.key)) return;
+          const [left, top] = offset[event.key as keyof typeof offset];
+          event.preventDefault();
+          event.currentTarget.scrollBy({ left, top, behavior: "instant" });
+        }}
+        role="region"
+        aria-label={name}
+        tabIndex={0}
+      >
         {/* Serve the unmodified local JPEG, including the rest of long pages. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          key={url + large}
-          src={url}
-          alt={item?.alt}
-          onLoad={(e) => {
-            const box = e.currentTarget.parentElement!;
-            box.scrollTop = ((box.scrollHeight - box.clientHeight) * y) / 100;
-            box.scrollLeft = 0;
-          }}
-        />
+        <img key={url} src={url} alt={item?.alt} />
       </div>
       <div className="fr-view-foot">
-        {canRevise && (
-          <div role="group" className="fr-switch" aria-label="View revision">
-            {["Build", "Headline", "Histogram"].map((label, index) => (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={stage === index}
-                onClick={() => show(index as Step)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
+        <div role="group" className="fr-switch" aria-label="View revision">
+          {["Build", "Headline", "Histogram"].map((label, index) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={stage === index}
+              onClick={() => show(index as Step)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <button
           aria-label={large ? "Fit to width" : "Zoom in"}
           title={large ? "Fit to width" : "Zoom in"}
           type="button"
-          onClick={() => scale(!large)}
+          onClick={() => {
+            scale(!large);
+            photograph.current?.focus({ preventScroll: true });
+          }}
         >
           {large ? <ZoomOut size={19} /> : <ZoomIn size={19} />}
         </button>
@@ -210,340 +164,346 @@ function Gallery({
     </Dialog>
   );
 }
-type ExampleProps = {
-  id: Service;
-  step: Step;
-  withTable?: boolean;
-};
 
-function Example({ id, step, withTable, view }: ExampleProps & { view: (id: View) => void }) {
-  const tool = services[id];
-  const trial = withTable ? tableTrial : trials[id];
-  const item = trial?.steps[step];
-  const title = titleOf(withTable ? "table" : id) + " · " + labels[step];
-  return (
-    <article className="fr-example">
-      <div className="fr-row">
-        <h3>{withTable ? "Omni with data" : tool.name}</h3>
-        <b>{time(item)}</b>
-      </div>
-      {item?.outcome === "observed" && item.image && item.alt ? (
-        <button
-          type="button"
-          className="fr-shot"
-          data-outcome={item.outcome}
-          aria-label={"Enlarge " + title}
-          onClick={(event) => {
-            event.currentTarget.focus({ preventScroll: true });
-            view(withTable ? "table" : id);
-          }}
-        >
-          {/* Keep the original captures. Signed preview links never leave the browser. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={"/fluid/benchmarks/" + item.image}
-            alt={item.alt}
-            style={{ objectPosition: "center " + chartPosition(id, step) + "%" }}
-          />
-          <span>
-            <Expand size={17} aria-hidden />
-          </span>
-        </button>
-      ) : (
-        <div className="fr-no-shot">
-          <div>
-            {item?.note ?? "No recorded preview."}
-            {item?.image && (
-              <a href={"/fluid/benchmarks/" + item.image} className="fr-ref" target="_blank" rel="noreferrer">
-                View notice <ArrowUpRight size={14} aria-hidden />
-              </a>
-            )}
-          </div>
-        </div>
-      )}
-      <p className="fr-caption">
-        {trial?.plan ?? "Reference only"}
-        {item?.cost ? " · " + item.cost : ""}
-        {item?.outcome === "observed" && " · " + captureType(item)}
-      </p>
-      {withTable && <Observations id={id} step={step} withTable />}
-    </article>
-  );
-}
-function Observations({ id, step, withTable, showDemo }: ExampleProps & { showDemo?: () => void }) {
-  const tool = services[id];
-  const trial = withTable ? tableTrial : trials[id];
-  const item = trial?.steps[step];
-  return (
-    <div className="fr-notes">
-      {!withTable && <strong>{tool.name}</strong>}
-      {item?.outcome === "observed" && (
-        <p className="fr-observation">
-          {captureType(item) === "Partial view" && "During testing, including outside the crop — "}
-          {item.note}
-        </p>
-      )}
-      {trial?.note && <p>{trial.note}</p>}
-      {!withTable && <p>{tool.scope}</p>}
-      {showDemo && (
-        <button
-          className="fr-ref"
-          type="button"
-          aria-haspopup="dialog"
-          onClick={(event) => {
-            event.currentTarget.focus({ preventScroll: true });
-            showDemo();
-          }}
-        >
-          Compare with the later demo <Expand size={14} aria-hidden />
-        </button>
-      )}
-      {!withTable && (
-        <a
-          className="fr-ref"
-          href={id === "fluid" ? "/fluid/demo/club" : tool.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {id === "fluid" ? "Try both edits on a newer example" : tool.name + " documentation"}{" "}
-          <ArrowUpRight size={13} aria-hidden />
-        </a>
-      )}
-    </div>
-  );
-}
-function CopyLink({ path }: { path: string }) {
-  const [copied, set] = useState<boolean>();
+function CopyButton({ path, prompt }: { path: string; prompt?: never } | { prompt: string; path?: never }) {
+  const [copied, setCopied] = useState<boolean>();
+  const link = path !== undefined;
+  const label = link ? "Copy link" : "Copy prompt";
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(undefined), 2600);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(new URL(path, location.origin).href);
-      set(true);
+      await navigator.clipboard.writeText(link ? new URL(path, location.origin).href : prompt);
+      setCopied(true);
     } catch {
-      set(false);
+      setCopied(false);
     }
   }
   return (
     <>
-      <button type="button" className="fr-view-mode" onClick={copy} title="Copy a link to this comparison">
-        {copied ? <Check size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}
-        {copied ? "Copied" : "Copy link"}
+      <button type="button" className="fr-view-mode" onClick={copy}>
+        {copied ? (
+          <Check size={15} aria-hidden />
+        ) : link ? (
+          <Link2 size={15} aria-hidden />
+        ) : (
+          <Copy size={15} aria-hidden />
+        )}
+        {copied ? (link ? "Link copied" : "Prompt copied") : label}
       </button>
-      <span className="sr-only" role="status">
-        {copied === undefined ? "" : copied ? "Comparison link copied" : "Use the link to copy the address"}
-      </span>
-      {copied === false && (
-        <a className="fr-ref" href={path} target="_blank" rel="noreferrer">
-          Open this comparison to copy its address <ArrowUpRight size={14} aria-hidden />
-        </a>
+      {copied === true && (
+        <span className="sr-only" role="status">
+          {link ? "Comparison link" : "Prompt"} copied
+        </span>
       )}
+      {copied === false &&
+        (link ? (
+          <a className="fr-ref" href={path} target="_blank" rel="noreferrer">
+            Open this comparison to copy its address <ArrowUpRight size={14} aria-hidden />
+          </a>
+        ) : (
+          <span role="status">Select the prompt to copy it.</span>
+        ))}
     </>
   );
 }
 
-export default function Builders({
-  selection,
-  change,
-}: {
-  selection: Comparison;
-  change: (selection: Comparison) => void;
-}) {
-  const { step, other, all } = selection;
-  const [viewer, view] = useState<View>();
-  const path = comparisonPath(selection);
-  function pair(id: Service) {
-    if (id === "fluid") return;
-    change({ other: id, all: false, step });
-    document.getElementById("fr-vs")?.focus();
-  }
+export function Builders() {
+  const [viewer, view] = useState<Service>();
   return (
     <>
-      <div className="fr-line fr-bench-title">
-        <h2>Time to visible change</h2>
-        <div className="fr-selector">
-          <label htmlFor="fr-vs">Compare Fluid with</label>
-          <select id="fr-vs" value={all ? "" : other} onChange={(e) => pair(e.target.value as Service)}>
-            {all && (
-              <option value="" disabled>
-                Choose a tool
-              </option>
-            )}
-            {tools
-              .filter((id) => id !== "fluid")
-              .map((id) => (
-                <option key={id} value={id}>
-                  {services[id].name}
-                </option>
-              ))}
-          </select>
-        </div>
-      </div>
-      <div className="fr-evidence" data-grid={all}>
-        <div className="fr-switch fr-stage" role="group" aria-label="Comparison step">
-          {labels.map((label, i) => (
-            <button
-              type="button"
-              key={label}
-              aria-pressed={step === i}
-              onClick={() => change({ ...selection, step: i as Step })}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <Prompt step={step} key={step} />
-        <div className="fr-display">
-          <p className="fr-caption">
-            North Loop cycling club · {trials.fluid?.date} · One run per tool. ≤ means ready by that time. A
-            dash means no timing.
-          </p>
-          <button type="button" className="fr-view-mode" onClick={() => change({ ...selection, all: !all })}>
-            {all ? <Columns2 size={16} aria-hidden /> : <LayoutGrid size={16} aria-hidden />}
-            {all ? "Compare two" : "All outputs"}
-          </button>
-          <CopyLink key={path} path={path} />
-        </div>
-        {all ? (
-          <section className="fr-grid" aria-label="All outputs for the same prompt">
-            {outputOrder.map((id) => (
-              <div key={id}>
-                <Example id={id} step={step} view={view} />
-                {id !== "fluid" ? (
-                  <button
-                    className="fr-ref"
-                    type="button"
-                    onClick={() => pair(id)}
-                    aria-label={"Compare with Fluid · " + services[id].name}
-                  >
-                    Compare with Fluid <ArrowUpRight size={14} aria-hidden />
-                  </button>
-                ) : (
-                  <a className="fr-ref" href="/fluid/demo/club" target="_blank" rel="noreferrer">
-                    Try a later example <ArrowUpRight size={14} aria-hidden />
-                  </a>
-                )}
-              </div>
-            ))}
-          </section>
-        ) : (
-          <>
-            <div className="fr-compare fr-captures">
-              <Example id="fluid" step={step} view={view} />
-              <Example key={other} id={other} step={step} view={view} />
-            </div>
-            <div className="fr-compare fr-findings">
-              <Observations id="fluid" step={step} showDemo={() => view("club")} />
-              <Observations id={other} step={step} />
-            </div>
-            {other === "omni" && (
-              <section className="fr-compare fr-table-base" aria-label="Separate Airtable test">
-                <div>
-                  <p className="fr-kicker">Separate test</p>
-                  <h3>What if Omni starts with data?</h3>
-                  <p>
-                    We named an existing table and added three sample rides before the first request. This
-                    changes the task, so these times sit outside the comparison.
-                  </p>
-                  <details>
-                    <summary>Table and initial prompt</summary>
-                    <ul>
-                      {tableRecords.map((r) => (
-                        <li key={r.name}>
-                          <strong>{r.name}</strong> · {r.notes}
-                        </li>
-                      ))}
-                    </ul>
-                    <Prompt step={0} withTable />
-                  </details>
-                </div>
-                <Example id="omni" step={step} withTable view={view} />
-              </section>
-            )}
-          </>
-        )}
-      </div>
-      {viewer && (
-        <Gallery initial={viewer} other={other} step={step} all={all} close={() => view(undefined)} />
-      )}
-      <Wording />
-      <h3 className="fr-standings">All tools · {labels[step]}</h3>
+      <p className="fr-kicker">Builder comparison · {trials.fluid.date}</p>
+      <h2>One brief, seven tools</h2>
+      <p className="fr-intro">
+        We asked each tool to build a cycling club site, change its headline and add a histogram. Fluid used
+        one model call for the build. Both edits ran locally in under a second.
+      </p>
+      <p>
+        We timed one run per tool from submission to a visible change. A range shows the last check without a
+        result and the first check with one. <strong>≤ means visible by that time.</strong> Gaps between
+        checks were especially long for Claude. Select a tool to see its screenshots.
+      </p>
       <ReportTable
         title="All comparison results"
-        narrative
         subject="Tool"
-        columns={["Time · n = 1", "Reported usage", "Observation"]}
-        rows={observedFirst(step).map((id) => {
-          const row = trials[id]?.steps[step];
+        columns={["Plan", "Build", "Headline", "Histogram", "Total usage"]}
+        rows={tools.map((id) => {
+          const trial = trials[id];
+          const tool = services[id];
           return {
             id,
-            current: (!all && id === other) || id === "fluid",
-            heading:
-              id === "fluid" ? (
-                "Fluid"
-              ) : (
-                <button aria-pressed={!all && other === id} onClick={() => pair(id)}>
-                  {services[id].name}
+            current: id === "fluid",
+            heading: (
+              <>
+                <button
+                  type="button"
+                  className="fr-tool"
+                  aria-label={tool.name + " screenshots"}
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    event.currentTarget.focus({ preventScroll: true });
+                    view(id);
+                  }}
+                >
+                  {tool.name} <Expand size={13} aria-hidden />
                 </button>
-              ),
+                <span className="fr-path">{trial.mode ? "Mode · " + trial.mode : "Mode unrecorded"}</span>
+              </>
+            ),
             values: [
-              <span key="timing">
-                {time(row)}
-                {id === "fluid" && (
-                  <span className="fr-path">{step ? "Local command" : "Model + render"}</span>
-                )}
+              trial.plan + (trial.planChecked ? "*" : ""),
+              time(trial.steps[0]),
+              time(trial.steps[1]),
+              time(trial.steps[2]),
+              <span className="fr-usage" key={id}>
+                {trial.usage}
               </span>,
-              row?.cost ?? "—",
-              row?.note ?? trials[id]?.note ?? "Documentation only",
             ] as const,
           };
         })}
       />
       <p className="fr-caption">
-        Times are shown in order of observation. Checks overlapped and some previews may have been ready
-        earlier. Credits have different values in different products. “Unreported” leaves the price unknown.
+        * We checked Ultra and Work Pro on {trials.claude.planChecked}, one day after the runs, on the
+        accounts with the saved projects. Other plans and available model settings were recorded during
+        testing. The v0 headline’s first check was logged to a tenth of a second.
       </p>
-      <a className="fr-ref fr-download" href="/fluid/benchmarks/builders.json" download>
-        <Download size={16} aria-hidden />
-        Download the prompts, times, usage and image references
+      <div className="fr-pair">
+        <div>
+          <h3>What the numbers mean</h3>
+          <p>
+            Fluid’s estimate covers 3,413 input and 491 output tokens. The v0 figure is a rounded change in
+            account balance. Each product sets its own credit value. Unreported usage has an unknown price.
+          </p>
+        </div>
+        <div>
+          <h3>What the test missed</h3>
+          <p>
+            Fluid’s first image cut off riders’ heads. Lovable framed the group in an arch. Claude drew an
+            animated route. The test didn’t measure code quality, databases or deployment, all beyond Fluid’s
+            scope.
+          </p>
+        </div>
+      </div>
+      <p className="fr-caption">
+        A script watched Fluid at revision <code>{fluidVersion.slice(0, 7)}</code>. The first build included
+        7.56 s in the model call and 3.86 s elsewhere. Other previews were checked in browser tabs. Times
+        include time spent choosing defaults. Models, account plans and network conditions varied. Some runs
+        overlapped. This sample can’t establish a general speed ranking.
+      </p>
+      <a className="fr-ref" href="/fluid/benchmarks/builders.json" download>
+        <Download size={16} aria-hidden /> Download the prompts, times, usage and image references
       </a>
-      <details>
-        <summary>Method, costs and limits</summary>
-        <p>
-          Each completed run used the same three prompts in a new project, in order. The clock starts at
-          submission and ends when the requested change appears in the rendered preview. A streamed reply or
-          code listing alone doesn’t count. We check the FAQ and look for the revised heading and five bins.
-          We don’t deploy or connect a backend.
-        </p>
-        <p>
-          Fluid ran on a hosted preview of revision <code>{fluidVersion.slice(0, 7)}</code>. The initial 11.4
-          seconds include 7.56 seconds in the model call and 3.86 seconds for everything else, including
-          transport, validation, rendering and observation. The first run didn’t time those pieces separately.
-          We added the local histogram and headline commands on the same day as this test, using this brief
-          during development. They skip the model. A new phrasing or creative edit may still require a call.
-          The original captures include a crop that led us to improve photo framing. The later demo shows a
-          separate generation from the same brief. It used 3,668 input and 578 output tokens (about $0.000747)
-          for the site plan. We re-rendered it with the updated layout and a built-in AI-generated image of four riders. Both edits ran locally. This example has no browser timing.
-        </p>
-        <p>
-          For the histogram, equal intervals over 5–35 km give counts of 5, 4, 2, 3 and 2. The last bin
-          includes the maximum. A different binning rule can be valid. Screenshots show the actual output at a
-          given stage and may show only the relevant part of a longer page.
-        </p>
-        <p>
-          These timings describe one observed workflow. Accounts, credits, optional questions, network, render
-          area and model defaults differ. A script watched Fluid in its own browser run. The other tools were
-          checked in browser tabs. Lovable and Bolt ran together while the follow-up API study was finishing.
-          Parts of the Figma and Gemini runs overlapped, as did Claude and the second Omni test. We tested v0
-          separately after sign-in. Timings include default choices and any gaps between checks. The result
-          can’t establish a speed ranking across products. We opened standalone previews separately to capture
-          images. A ≤ is the time by which a preview was observed. A ≥ means it was still waiting at that
-          point. A dash means no comparable measurement.
-        </p>
-        <p>
-          Fluid reports token-based API cost. Other tools may report proprietary credits or subscription
-          usage. Unknown charges stay unpriced. A credit has a different value in each product. Trial results
-          cover this particular brief. No result here measures long-term maintainability or backend quality.
-        </p>
-      </details>
+      <Wording />
+      {viewer && <Gallery initial={viewer} other={viewer} step={0} all close={() => view(undefined)} />}
+    </>
+  );
+}
+
+type Browse = {
+  selection: Comparison;
+  change: (selection: Comparison) => void;
+  readFrom: (el: HTMLElement) => void;
+};
+
+function Revision({ step, selection, change, readFrom }: Browse & { step: Step }) {
+  const root = useRef<HTMLElement>(null);
+  const [viewer, view] = useState<View>();
+  const paired = selection.step === step && !selection.all;
+  const path = comparisonPath({ ...selection, step, all: !paired });
+  const next = step === 2 ? "AI models" : labels[step + 1];
+  const pair = (id?: Exclude<Service, "fluid">) => {
+    change({ other: id ?? selection.other, step, all: !id });
+    requestAnimationFrame(() => {
+      if (root.current) readFrom(root.current);
+    });
+  };
+  const featured: Service[] = paired ? ["fluid", selection.other] : ["fluid"];
+
+  function example(id: Service) {
+    const trial = trials[id];
+    const item = trial.steps[step];
+    const name = services[id].name;
+    const isPaired = paired && id === selection.other;
+    return (
+      <figure key={id} className="fr-example">
+        <div className="fr-row">
+          <strong>{name}</strong>
+          <span>{time(item)}</span>
+        </div>
+        <button
+          type="button"
+          className="fr-shot"
+          aria-label={"Enlarge " + name + " · " + labels[step]}
+          aria-haspopup="dialog"
+          onClick={(e) => {
+            e.currentTarget.focus({ preventScroll: true });
+            view(id);
+          }}
+        >
+          {/* The exact capture is also available at full size in the viewer. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            loading="lazy"
+            decoding="async"
+            src={"/fluid/benchmarks/" + item.image}
+            alt={item.alt}
+            style={{ objectPosition: "center " + chartPosition(id, step) + "%" }}
+          />
+          <span>
+            <Expand size={16} aria-hidden />
+          </span>
+        </button>
+        <figcaption>
+          <span className="fr-meta">
+            {trial.plan}
+            {trial.planChecked && "*"} · {trial.mode ?? "Mode unrecorded"}
+            <br />
+            {item.cost} · {captureType(item)}
+          </span>
+          {item.note}
+          {(step === 0 || isPaired || (paired && id === "fluid")) && <p>{trial.note}</p>}
+          {paired && (isPaired || id === "fluid") && <p>{services[id].scope}</p>}
+          {step === 0 && id !== "fluid" && (
+            <a href={services[id].url} className="fr-ref" target="_blank" rel="noreferrer">
+              {name} guide <ArrowUpRight size={14} aria-hidden />
+            </a>
+          )}
+        </figcaption>
+        {id === "fluid" ? (
+          <button
+            className="fr-ref"
+            type="button"
+            aria-haspopup="dialog"
+            onClick={(e) => {
+              e.currentTarget.focus({ preventScroll: true });
+              view("club");
+            }}
+          >
+            Compare with the later demo <Expand size={14} aria-hidden />
+          </button>
+        ) : (
+          !isPaired && (
+            <button
+              type="button"
+              className="fr-ref"
+              aria-label={"Compare with Fluid · " + name}
+              onClick={() => pair(id)}
+            >
+              <Columns2 size={14} aria-hidden /> Compare with Fluid
+            </button>
+          )
+        )}
+      </figure>
+    );
+  }
+
+  return (
+    <section
+      className="fr-revision"
+      ref={root}
+      id={"fr-revision-" + step}
+      data-revision={step}
+      tabIndex={-1}
+      aria-label={labels[step] + " screenshots"}
+    >
+      <div className="fr-line">
+        <h3>
+          {step + 1}. {labels[step]}
+        </h3>
+        <a
+          className="fr-skip fr-ref"
+          href={step === 2 ? "#fr-models" : "#fr-revision-" + (step + 1)}
+          onClick={(event) => {
+            event.preventDefault();
+            const target = event.currentTarget
+              .closest(".fr-article")
+              ?.querySelector<HTMLElement>(event.currentTarget.hash);
+            if (target) readFrom(target);
+          }}
+        >
+          Skip to {next}
+        </a>
+        <div className="fr-actions">
+          {paired && (
+            <button className="fr-view-mode" type="button" onClick={() => pair()}>
+              All outputs
+            </button>
+          )}
+          <CopyButton prompt={prompts[step]} />
+          <CopyButton path={path} key={path} />
+        </div>
+      </div>
+      <div className="fr-featured" data-paired={paired}>
+        <div className="fr-brief">
+          <blockquote>{prompts[step]}</blockquote>
+          <p>
+            {
+              [
+                "We looked for a rendered page, upcoming rides and a working FAQ. We kept the same project open for both edits.",
+                "The headline should change while the layout, ride list and FAQ stay in place.",
+                "Equal intervals from 5 to 35 km give counts of 5, 4, 2, 3 and 2. The last bin includes the maximum. Other binning rules can also work.",
+              ][step]
+            }
+          </p>
+        </div>
+        {featured.map(example)}
+      </div>
+      <div className="fr-grid">{tools.filter((id) => !featured.includes(id)).map(example)}</div>
+      {viewer && (
+        <Gallery
+          initial={viewer}
+          other={selection.other}
+          step={step}
+          all={viewer !== "club" && !(paired && featured.includes(viewer))}
+          close={() => view(undefined)}
+        />
+      )}
+    </section>
+  );
+}
+
+export function Screenshots(props: Browse) {
+  return (
+    <>
+      <p className="fr-kicker">North Loop cycling club</p>
+      <h2>Compare the actual previews</h2>
+      <p className="fr-intro">
+        These are the original screenshots. Some capture part of the page. Open any image to zoom or use the
+        arrow keys to switch tools. Choose “Compare with Fluid” for a closer look at two results.
+      </p>
+      <p className="fr-caption">* Claude and Gemini plans were checked the day after testing.</p>
+      <div className="fr-jumps" role="group" aria-label="Jump to screenshots">
+        {revisions.map((step) => (
+          <button
+            className="fr-ref"
+            type="button"
+            key={step}
+            onClick={(event) => {
+              const target = event.currentTarget
+                .closest("#fr-screenshots")
+                ?.querySelector<HTMLElement>('[data-revision="' + step + '"]');
+              if (target) props.readFrom(target);
+            }}
+          >
+            {step + 1}. {labels[step]}
+          </button>
+        ))}
+      </div>
+      {revisions.map((step) => (
+        <Revision key={step} step={step} {...props} />
+      ))}
+      <h3>A later Fluid example</h3>
+      <p>
+        We kept the timed results intact and built a separate{" "}
+        <a href="/fluid/demo/club" target="_blank" rel="noreferrer">
+          North Loop demo
+        </a>{" "}
+        with updated layouts and a built-in AI-generated cycling image. Its plan used 3,668 input and 578
+        output tokens (about {clubExample.usage}). Both edits ran locally. This example has no browser timing.
+      </p>
     </>
   );
 }
