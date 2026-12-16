@@ -4,6 +4,8 @@ Open [Fluid](https://www.rafeed.dev/fluid). The canvas starts blank. Type an ide
 
 After the first edit, minimize the floating prompt to use the full canvas. The **Visual Edits** button stays above the page beside **Learn More**. A shared design shows **Remix** in the same spot.
 
+The [stock request experiment](https://www.rafeed.dev/fluid/demo#learn/stock) in Learn More replays Jev’s choice of actions with fictional data. Read inventory, save twice, then try approving an outdated copy. Refresh and approve again. [See the test and its limits](fluid-evaluation.md#can-a-generated-screen-protect-a-draft).
+
 ## Change the interface while you work
 
 Choose **Try live demo** or visit [Relay CRM](https://www.rafeed.dev/fluid/demo). It opens a sales workspace with 48 sample deals across 24 companies. Opening the demo runs locally. Visiting its tabs leaves History alone. Changing the interface saves a personal design. Reloading the presentation starts a fresh sample book and offers the latest saved layout. **Start fresh** dismisses that offer. **History** can still reopen any saved layout.

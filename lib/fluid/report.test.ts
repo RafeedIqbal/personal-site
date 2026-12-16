@@ -297,6 +297,7 @@ test("all report downloads reconcile with the editor, model choices and pricing 
     ["cache"],
     ["wording", "--verify"],
     ["compare"],
+    ["stock"],
     ["costs"],
   ]) {
     execFileSync(process.execPath, [
@@ -306,7 +307,7 @@ test("all report downloads reconcile with the editor, model choices and pricing 
     ]);
   }
   const { groups, summary } = JSON.parse(readFileSync("public/fluid/benchmarks/costs.json", "utf8"));
-  assert.equal(groups.length, 7);
+  assert.equal(groups.length, 8);
   const costs = JSON.parse(readFileSync("public/fluid/benchmarks/costs.json", "utf8"));
   assert.equal(costs.production.revision, fluidSession.commit);
   assert.equal(costs.production.prompts, 43);
