@@ -47,20 +47,20 @@
       "file": "builders.json",
       "attempts": 1,
       "reported": 1,
-      "input": 3671,
-      "output": 567,
+      "input": 3664,
+      "output": 610,
       "unknownOutputs": 0,
-      "nanoUSD": 704925
+      "nanoUSD": 725725
     },
     {
       "label": "Live · wording tests",
       "file": "wording.json",
-      "attempts": 16,
-      "reported": 16,
-      "input": 49733,
-      "output": 5209,
+      "attempts": 7,
+      "reported": 7,
+      "input": 19835,
+      "output": 406,
       "unknownOutputs": 0,
-      "nanoUSD": 8819925
+      "nanoUSD": 2681850
     },
     {
       "label": "Preview · wording tests",
@@ -84,21 +84,21 @@
     }
   ],
   "production": {
-    "revision": "0d536eef242765311c6212865ae4998afb58c33f",
+    "revision": "521598927f95e284e0504f19be67408e7c36e113",
     "prompts": 43,
-    "attempts": 17,
-    "reported": 17,
-    "input": 53404,
-    "output": 5776,
+    "attempts": 8,
+    "reported": 8,
+    "input": 23499,
+    "output": 1016,
     "unknownOutputs": 0,
-    "nanoUSD": 9524850
+    "nanoUSD": 3407575
   },
   "summary": {
-    "attempts": 432,
-    "reported": 428,
-    "input": 1464662,
-    "output": 227152,
+    "attempts": 423,
+    "reported": 419,
+    "input": 1434757,
+    "output": 222392,
     "unknownOutputs": 0,
-    "nanoUSD": 214537928
+    "nanoUSD": 208420653
   }
 }

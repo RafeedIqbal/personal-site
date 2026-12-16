@@ -25,6 +25,7 @@ function duration(ms: number | null) {
   return ms == null ? "—" : ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(2) + " s";
 }
 const release = wordingSummary([...study.releaseA.rows, ...study.releaseB.rows]);
+const durationChart = study.releaseB.rows.find((r) => r.kind === "histogram" && r.index === 10);
 const cost = (r: ReturnType<typeof wordingSummary>) => (r.missing ? "≥ " : "") + dollars(r.nanoUSD);
 const date = (key: WordingStage) =>
   new Date(study[key].rows[0].submitted).toLocaleDateString("en-GB", {
@@ -47,15 +48,28 @@ export default function Wording() {
       </h3>
       <p>
         The two fast edits in the comparison use familiar wording. On {date("releaseA")}, we repeated
-        both sets of prompts on the public site. {release.passed} of {release.samples} passed. The{" "}
-        {release.direct} local changes took a median of <strong>{duration(release.localElapsed)}</strong>.
-        The {release.model} that used a model took <strong>{duration(release.modelElapsed)}</strong> including
-        network and rendering time. The saved ride and open answer survived {release.kept} of {release.samples} edits.
+        both sets of prompts on the public site. <strong>{release.passed} of {release.samples} passed.</strong> The{" "}
+        {release.direct} local edits took a median of{" "}
+        <strong className="whitespace-nowrap">{duration(release.localElapsed)}</strong>. The {release.model}{" "}
+        edits that used a model took a median of{" "}
+        <strong className="whitespace-nowrap">{duration(release.modelElapsed)}</strong> including network and
+        rendering time. The saved ride and open answer survived {release.kept} of {release.samples} edits.
       </p>
-      {study.releaseB.rows.some((r) => !r.checks.unit) && (
+      {durationChart?.pass && durationChart.path === "local" && (
         <p>
-          In set B, the chart for “Time in the saddle” showed the right values and bins but failed the
-          check for a unit in minutes. You can inspect the prompt and its receipt below.
+          In the{" "}
+          <a
+            href="https://github.com/RafeedIqbal/personal-site/blob/4519fadebde329f2d3a8d6144b869e3e4c9aaab2/public/fluid/benchmarks/wording.json#L1186-L1223"
+            target="_blank"
+            rel="noreferrer"
+          >
+            previous run
+          </a>
+          , 39 of 40 passed. The last chart in set B took <span className="whitespace-nowrap">11.29 s</span>{" "}
+          and lost its unit. With the same prompt, Fluid now labels “Time in the saddle” in minutes and
+          keeps all 12 values in four bins. The edit took{" "}
+          <strong className="whitespace-nowrap">{duration(durationChart.elapsedMs)}</strong>{" "}
+          in the browser and used no model tokens.
         </p>
       )}
       <ReportTable
@@ -82,7 +96,8 @@ export default function Wording() {
         The live runs used the current club demo at <code>{study.releaseA.revision.slice(0, 7)}</code>.
         Set A asks for distances and a new headline. Set B changes the wording, headline and units.
         The preview rows are the original {date("baseline")} experiments on an earlier design. Only the
-        preview’s last set was unseen when tested. Both live sets are repeats.
+        preview’s last set was unseen when tested. Both live sets are repeats. For even sample sizes
+        we average the two middle times.
       </p>
       <a href="/fluid/benchmarks/wording.json" download className="fr-ref">
         <Download size={16} aria-hidden /> Download prompts, checks, timings and tokens

@@ -229,8 +229,8 @@ export function Builders() {
         Both edits ran locally{quick ? " in under a second" : ""}.
       </p>
       <p>
-        We timed Fluid on {trials.fluid.date} and the other tools on {trials.lovable.date}. Each tool ran the
-        sequence once, timed from submission to a visible change. A range shows the last check without a
+        We timed Fluid on {trials.fluid.date} and the other tools on {trials.lovable.date}. The table shows
+        one run per tool, timed from submission to a visible change. A range shows the last check without a
         result and the first check with one. <strong>≤ means visible by that time.</strong> Gaps between
         checks were especially long for Claude. Select a tool to see its screenshots.
       </p>

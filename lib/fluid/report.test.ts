@@ -266,6 +266,13 @@ test("the hosted wording study separates tuned requests and independent follow-u
     assert.deepEqual(current.rows.map((r) => r.prompt), original.rows.map((r) => r.prompt));
     assert.notEqual(current.fixtureHash, original.fixtureHash);
     assert.equal(current.rows.length, 20);
+    const charts = current.rows.filter((row) => row.kind === "histogram");
+    assert.equal(charts.length, 10);
+    for (const chart of charts) {
+      assert(chart.pass && chart.checks.unit && chart.checks.rendered && chart.checks.continuity);
+      assert.equal(chart.path, "local");
+      assert.deepEqual(chart.calls, []);
+    }
     for (const row of current.rows) {
       assert.equal(row.pass, Object.values(row.checks).every(Boolean));
       assert.equal(row.posted, row.path === "local" ? 0 : 1);
@@ -367,8 +374,18 @@ test("The adaptive benchmark has every typed command and both timing boundaries 
   const data = JSON.parse(readFileSync("public/fluid/benchmarks/adaptive.json", "utf8"));
   assert.equal(data.build, "production");
   assert.equal(data.environment.host, "www.rafeed.dev");
-  // The two CRM studies run together. The cycling study has its own production revision.
-  assert.match(data.environment.revision, /^[a-f0-9]{40}$/);
+  // Only the report and its evidence change after the measured release.
+  assert.equal(data.environment.revision, fluidSession.commit);
+  const earlier = JSON.parse(readFileSync("public/fluid/benchmarks/adaptive-4519fad.json", "utf8"));
+  assert.equal(earlier.environment.revision, "4519fadebde329f2d3a8d6144b869e3e4c9aaab2");
+  assert(Date.parse(data.ranAt) > Date.parse(earlier.ranAt));
+  assert.deepEqual(data.environment.viewports, earlier.environment.viewports);
+  assert.deepEqual(data.commands, earlier.commands);
+  assert.deepEqual(data.method, earlier.method);
+  assert.equal(data.completed, earlier.completed);
+  assert.deepEqual(distribution(earlier.observations), {
+    count: 264, median: 202.6, p95: 327.2, max: 546.8,
+  });
   assert.equal(fluidSession.host, data.environment.host);
   assert.match(fluidSession.commit, /^[a-f0-9]{40}$/);
   const everyday = JSON.parse(readFileSync("public/fluid/benchmarks/requests.json", "utf8"));

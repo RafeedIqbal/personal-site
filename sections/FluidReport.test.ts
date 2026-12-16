@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import crm from "../public/fluid/benchmarks/adaptive.json";
+import previousCRM from "../public/fluid/benchmarks/adaptive-4519fad.json";
 import stockStudy from "../public/fluid/benchmarks/stock.json";
 import phrasing from "../public/fluid/benchmarks/wording.json";
 import { wordingSummary, type WordingStudy } from "../lib/fluid/report/wording";
@@ -425,6 +426,9 @@ test("the wording study exposes every synthetic prompt, latency and receipt with
   const dialog = report(page);
   await chapter(page, "Builder comparison").click();
   const study = dialog.getByRole("region", { name: "Wording study" });
+  const duration = (ms: number) => ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(2) + " s";
+  const live = [...phrasing.releaseA.rows, ...phrasing.releaseB.rows];
+  await expect(study).toContainText(live.filter((row) => row.pass).length + " of " + live.length + " passed.");
   await expect(study.getByRole("table").locator("tbody tr")).toHaveCount(5);
   await study.locator("summary").click();
   await expect(study.getByRole("button", { name: "Live · set B" })).toHaveAttribute("aria-pressed", "true");
@@ -447,8 +451,7 @@ test("the wording study exposes every synthetic prompt, latency and receipt with
     ["Preview · new prompts", "holdout"],
   ] as const) {
     const data = wordingSummary((phrasing as WordingStudy)[key].rows);
-    const ms = data.elapsed!;
-    const time = ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(2) + " s";
+    const time = duration(data.elapsed!);
     const cost = dollars(data.nanoUSD);
     await study.getByRole("button", { name }).click();
     await expect(study.locator("dl")).toContainText(time);
@@ -457,9 +460,16 @@ test("the wording study exposes every synthetic prompt, latency and receipt with
     await expect(study.locator(".fr-record")).toContainText("Histogram 10");
     const last = (phrasing as WordingStudy)[key].rows.at(-1)!;
     await expect(study.locator(".fr-record")).toContainText(last.pass ? "Passed" : "Failed");
-    if (!last.checks.unit) {
-      await expect(study.locator(".fr-record")).toContainText("Checks missed — unit");
-      await expect(study).toContainText("check for a unit in minutes");
+    if (key === "releaseB") {
+      expect(last.checks.unit).toBe(true);
+      expect(last.pass).toBe(true);
+      await expect(study.locator(".fr-record")).toContainText("Browser only · 0 tokens · $0");
+      await expect(study).toContainText("39 of 40 passed. The last chart in set B took 11.29 s");
+      await expect(study).toContainText("in minutes and keeps all 12 values in four bins");
+      await expect(study).toContainText("The edit took " + duration(last.elapsedMs) + " in the browser");
+      await expect(study.getByRole("link", { name: "previous run" })).toHaveAttribute(
+        "href", /\/wording\.json#L1186-L1223$/,
+      );
     }
     await fits(page);
   }
@@ -703,14 +713,26 @@ test("CRM timings include both clocks and viewport medians without a filter", as
   await opener(page).click();
   const panel = report(page).getByRole("region", { name: "CRM timings" });
   await expect(panel).toContainText("11 changes");
+  const rank = (values: number[], p = 0.5) =>
+    values.sort((a, b) => a - b)[Math.ceil(p * values.length) - 1].toFixed(1) + " ms";
+  await expect(panel.locator(".fr-measures dd")).toHaveText([
+    rank(crm.observations.map((row) => row.inputMs)),
+    rank(crm.observations.map((row) => row.submitMs)),
+    "$0",
+  ]);
+  const previous = previousCRM.observations.map((row) => row.submitMs);
+  await expect(panel.getByRole("link", { name: "earlier production run" })).toHaveAttribute(
+    "href", "/fluid/benchmarks/adaptive-4519fad.json",
+  );
+  await expect(panel).toContainText(rank(previous) + " from Enter");
+  await expect(panel).toContainText(rank(previous, 0.95) + " at the 95th percentile");
+  await expect(panel).toContainText(rank(crm.observations.map((row) => row.submitMs), 0.95));
   const grid = panel.getByRole("table", { name: "CRM prompt timings" });
   await expect(grid.locator("tbody tr")).toHaveCount(11);
   await expect(grid.locator("thead")).toContainText("1440 px");
   await expect(grid.locator("thead")).toContainText("390 px");
   for (const [index, command] of crm.commands.entries()) {
     const observed = crm.observations.filter((r) => r.step === command.id);
-    const rank = (values: number[], p = 0.5) =>
-      values.sort((a, b) => a - b)[Math.ceil(p * values.length) - 1].toFixed(1) + " ms";
     const submit = observed.map((r) => r.submitMs);
     const row = grid.locator("tbody tr").nth(index);
     await expect(row).toContainText(command.text);
