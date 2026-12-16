@@ -652,6 +652,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     // Just visiting the tabs of a fresh sample should neither create a
     // duplicate draft nor displace a layout the visitor actually edited.
     if (navigation && draft?.id === "relay-v1" && !draft.revision) {
+      merge.finish();
       setDraft({ ...draft, design: step.design, focus: step.focus });
       return;
     }
@@ -802,9 +803,10 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   }
   function showMode(id: string, mode: string, option?: ViewOptions, keepSelection = false) {
     if (!design || picking || modal) return;
-    // The preview stays interactive both when tapping a control accepts it
-    // and when Apply or Enter has already started saving the layout.
-    if (controller.current && (previewUse.current || usingPreview)) {
+    // A tap can start the save before the busy state renders. At the other
+    // end, the controller clears before React paints the saved layout.
+    // Honor controls on the visible preview through both boundaries.
+    if ((busy || controller.current) && (previewUse.current || usingPreview)) {
       views.queue(id, mode, option);
       return;
     }
@@ -816,12 +818,12 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
         return;
       }
       const step = viewChange(design, id, mode, option);
-      if (busy || controller.current) {
-        if (
-          !keepSelection &&
-          design.parts.some((p) => p.id === id && (p.kind === "workspace" || p.kind === "crm"))
-        )
-          views.queue(id, mode, option);
+      const workingView =
+        !keepSelection &&
+        design.parts.some((p) => p.id === id && (p.kind === "workspace" || p.kind === "crm"));
+      // Another tap before the next idle frame supersedes the queued tab.
+      if (busy || controller.current || (workingView && views.pending.length && !error && !stale)) {
+        if (workingView) views.queue(id, mode, option);
         return;
       }
       if (seed && !keepSelection) {
@@ -843,13 +845,15 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   const finishViews = useCanvasAction(() => {
     if (busy || controller.current || !design || !views.pending.length || error || stale) return;
     const last = views.pending.at(-1)!;
-    views.clear();
-    if (seed) {
-      setSeed({ ...seed, design });
+    if (seed || design === draft?.design) {
+      views.clear();
+      if (seed) setSeed({ ...seed, design });
       return;
     }
-    if (design !== draft?.design)
-      void local({ design, focus: last.id, description: "Changed workspace view" }, "view");
+    // Keep showing the selected tab until the revision is durable. Clearing
+    // it here would flash the previous tab while the second write runs.
+    // merge.finish() consumes just the operations included in this save.
+    void local({ design, focus: last.id, description: "Changed workspace view" }, "view");
   });
   useEffect(() => {
     if (busy || !views.pending.length || error || stale) return;

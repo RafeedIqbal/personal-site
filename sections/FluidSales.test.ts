@@ -2099,3 +2099,56 @@ test("Ranking reveals the ordered column, restarts at the top and clears invisib
   await expect(field(page, "Sort by")).toHaveValue("");
   await expect(ordered).toHaveCount(0);
 });
+
+test("A tap as storage completes keeps the chosen tab on screen through the next write", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await start(page);
+  await btn(page, "More ideas").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Add a histogram of deal values" }).click();
+  await mode(page, "forecast");
+  const watched = await page.evaluateHandle(() => {
+    const history: string[] = [];
+    const sample = () => {
+      const view = document.querySelector<HTMLElement>(".rs")?.dataset.view;
+      if (view && history.at(-1) !== view) history.push(view);
+    };
+    sample();
+    const observer = new MutationObserver(sample);
+    observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ["data-view"] });
+    // Register after the real transaction handler. Dispatch at completion,
+    // when storage has resolved but React may still show the preview.
+    const original = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (...args) {
+      const tx = original.apply(this, args);
+      if (tx.mode === "readwrite" && tx.objectStoreNames.contains("drafts")) {
+        IDBDatabase.prototype.transaction = original;
+        queueMicrotask(() =>
+          tx.addEventListener(
+            "complete",
+            () => {
+              const view = document.querySelector<HTMLSelectElement>('select[aria-label="Sales view"]')!;
+              view.value = "overview";
+              view.dispatchEvent(new Event("change", { bubbles: true }));
+            },
+            { once: true },
+          ),
+        );
+      }
+      return tx;
+    };
+    return { history, observer };
+  });
+  await btn(page, "Apply preview").click();
+  await mode(page, "overview");
+  await expect.poll(() => privateStorage(page)).toContain('"variant":"overview"');
+  await expect(text(page)).toBeEditable();
+  expect(
+    await watched.evaluate(({ history, observer }) => {
+      observer.disconnect();
+      return history;
+    }),
+  ).toEqual(["forecast", "overview"]);
+  await watched.dispose();
+  await field(page, "Sales view").selectOption("forecast");
+  await expect(field(page, "Chart style")).toHaveValue("histogram");
+});
