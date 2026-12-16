@@ -5,6 +5,7 @@ import { distributionRequest, mentionsDistribution, setDistribution } from "../d
 import { z } from "../schema.ts";
 import { linkRows, tracksRows } from "../rowKeys.ts";
 import { fieldPatch } from "../taskFields.ts";
+import { configureCrm } from "../sales/commands.ts";
 import { taskScopeHint } from "../workspace.ts";
 import { catalog, insert, libraryStyles, start, target } from "../catalog.ts";
 import {
@@ -414,6 +415,7 @@ ${design ? "" : pageGuidance(prompt, choices)}
 ${design ? "" : openingIdea(prompt, variation)}
 Components
 ${design?.parts.some(tracksRows) ? "- If you rewrite or reorder rows in an existing section, add a set entry like sources=2,1,0. One source position per returned row. Use 1-based positions before this edit, 0 for a new item. Never repeat a nonzero source. Preserve all rows unless asked to remove one." : " "}
+${choices.includes("crm") || design?.parts.some((p) => p.kind === "crm") ? "- CRM edits use the existing crm ID. It owns the real sample data. Keep that ID, with rows=[], no record names or values. For a requested workflow translate to one set string per op: adapt=Group deals by owner, adapt=Show only open deals, adapt=Chart revenue by region, adapt=Calculate 8% commission, adapt=Add a priority field, adapt=Flag overdue follow-ups, adapt=Calculate MRR as deal value / 12, adapt=Show the team leaderboard or adapt=Show the finance view. Substitute the user's values. Use a separate edit for each action. A final variant overrides the view. Never use this to manipulate individual records." : ""}
 ${choices.includes("workspace") || design?.parts.some((p) => p.kind === "workspace") ? "- A workspace has a focus view for one task at a time. Prefer its built-in measure hours/points/cost. To add a custom column, set field=choice|Priority|High|Medium|Low or field=checkbox|Approved. Other field types are text, number, date and time. One new field per op. Never put values in field names or request sensitive data. Use sort=due date or sort=Priority, removefield=Priority, and use existing choice or checkbox keys for grouping or breakdown." : ""}
 ${choices.map((k) => describe(k, prompt, styles, design)).join("\n")}
 ${imagesAllowed ? "- Only these local image IDs: " + pictureOptions(prompt, design) + ". Match the subject, use distinct artwork, prefer abstractions or typography if needed." : ""}`;
@@ -575,6 +577,16 @@ function applyPart(
   }
   if (part.kind === "button" && fields.has("variant") && fields.get("variant") !== "jump")
     delete part.settings.destination;
+  if (part.kind === "crm") {
+    if (rows.length) invalid();
+    const command = fields.get("adapt");
+    if (command !== undefined) {
+      // Only validated presentation changes can run. Record handlers live
+      // in the browser and are never invoked by planner output.
+      if (command.length > 256 || !configureCrm(part, command)) invalid();
+      fields.delete("adapt");
+    }
+  }
   for (const [key, raw] of fields) {
     if (part.kind === "workspace" && fieldPatch(part.settings, key, raw)) continue;
     if (key === "title") part.title = short(raw, 90);
@@ -824,6 +836,15 @@ export function applyOperations(
       design.parts.splice(design.parts.indexOf(destination) + Number(fields.has("after")), 0, part);
     } else focus = "page";
   }
+  // A planner may suggest a fresh copy of the app when asked for a
+  // different workflow. The original instance owns the session's records.
+  if (
+    prior?.parts.some(
+      (p) => p.kind === "crm" && !design.parts.some((n) => n.id === p.id && n.kind === p.kind),
+    ) &&
+    !/\b(?:remove|replace|delete|drop|discard|start over|start fresh)\b/i.test(prompt)
+  )
+    invalid();
   // Keep the actual observations even if a planner summarized them into
   // frequencies. Only do this for a single, unambiguous chart operation.
   const histogram = design.parts.filter(

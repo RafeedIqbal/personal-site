@@ -1,14 +1,35 @@
 # Fluid evaluation
 
-Open **How it works** at the top right of [Fluid](http://localhost:3000/fluid). The report borrows the current design’s colors and type. It includes an interactive example, the architecture, measured model results, screenshots and cost receipts. Try checking a task in the report and changing views. For the real app, open [Night Market](http://localhost:3000/fluid/demo) and change a task while using the editor.
+Open **How it works** at the top right of [Fluid](http://localhost:3000/fluid). The report borrows the current design’s colors and type. It includes an interactive example, the architecture, measured model results, screenshots and cost receipts. In the report, mark a deal won and switch between the board, chart and table. In [Relay](http://localhost:3000/fluid/demo), change a deal while editing the interface. The [task planner](http://localhost:3000/fluid/demo/tasks) offers a second example.
 
-## How long does a change take?
+## Changing a working CRM
+
+The [adaptive study](../public/fluid/benchmarks/adaptive.json) checks a fixed sequence of 11 local changes in 12 rounds at 1440 × 960 and 390 × 844. Each viewport gets a fresh Chromium context. Their order alternates each round. We use a local production build with default motion. Both widths run on the same computer. The small viewport measures a phone layout, without simulating the processor or network of a phone.
+
+The 264 observations include switching to an owner board, adding Priority, computing commission, charting it, plotting a histogram, changing appearance, switching between three roles, creating a pipeline stage and showing only selected deals. Each operation must produce its own visible state. The setup edits Northstar to $60,000 and selects it. After the second prompt the test sets priority to High and starts an unsaved note. The final check reopens the draft and verifies the amount, $4,800 commission, stage options, note, selection and priority. Setup and form actions are untimed. Any mismatch or API request fails the run.
+
+| Timer start | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: |
+| Completed prompt input event | 63.1 ms | 80.0 ms | 81.6 ms |
+| Enter keydown | 42.6 ms | 57.3 ms | 59.5 ms |
+
+The input clock includes the automation delay before Enter. The editor can start previewing during that interval. Both clocks stop on the second consecutive animation frame with the expected result, an empty composer and an active canvas. This approximates readiness in the browser. It excludes initial page load, human typing, physical display latency and remote planning. Percentiles use nearest rank. There were no API calls, model tokens or model charges in this study. Its workflow and timing boundaries differ from the website comparison.
+
+Run `npm run build` and `npm run start -- --hostname 127.0.0.1 --port 3048`. In a second terminal run `npm run eval:fluid:adaptive`. The [browser harness](../scripts/fluid-adaptive.mts) writes a new file to `output/fluid/adaptive/adaptive.json` and leaves the published evidence unchanged. Stop the local server when finished.
+
+### Does the workspace understand everyday requests?
+
+Run `npm run eval:fluid:requests` against the same local server. The [43 request checks](../scripts/fluid-requests.mts) each start in a clean Chromium context with a fixed calendar date. They verify the results people can see. “How much revenue did Maya close?” needs six won deals and $188,000. “Give Northstar a 10% discount” needs a review of the proposed $43,200 value. “Rank deals by probability” needs a visible descending sort with a 100% deal first.
+
+In the regression run, 35 requests produced their expected result or review. The other eight kept the 48 rows and dashboard totals intact and explained why the request could not proceed. Examples include deleting all deals and sending a message. The harness blocks and counts requests to the API or third parties. It observed zero. Results go to `output/fluid/requests/results.json`. We used these phrases when improving the local commands, so this measures regression coverage. It cannot estimate success on unseen requests.
+
+## How long does a website change take?
 
 The strongest result is for an edit Fluid can recognize locally. A single hosted run on 15 December 2026 took **11.426 s** to build a cycling club page, **192 ms** to change its headline and **822 ms** to add a histogram. The page used GPT-6 Luna for the initial build. The two changes used the built-in interpreter. The first call took 7.563 s, leaving 3.863 s for the rest of the path. We did not measure transport, rendering and observation separately in that run.
 
 The two local commands were developed with the sample task in mind. We checked how much that mattered with 60 more browser trials. **The median for the 20 fresh requests was 3.491 s.** Eight ran locally. Their median was 53.5 ms. Twelve needed a model and took a median of 5.444 s end to end. All 20 met the automated requirements. A visitor who asks for new copy, a different concept or a more complicated change may wait longer.
 
-[North Loop](http://localhost:3000/fluid/demo/club) is a later generation from the same first prompt. Bookmark a ride, open the first FAQ and try both suggested changes. The editor preserves the saved ride and the open question while the page changes. This example has a different layout and photo crop. The timed screenshots below preserve the original output, including its poor crop.
+[North Loop](http://localhost:3000/fluid/demo/club) is a later generation from the same first prompt. Bookmark a ride, open the first FAQ and try both suggested changes. The editor preserves the saved ride and the open question while the page changes. On 16 December we rendered that saved site plan again with updated layout rules and the [generated cycling asset](fluid-assets.md#generated-cycling-image). Its generation receipt measures the site plan. The built-in artwork is separate and the new render is untimed. The timed screenshots below preserve the original output, including its poor crop.
 
 ## One brief across nine tools
 
@@ -45,6 +66,8 @@ Each tool had one run. Fluid used scripted observation of a hosted preview at `1
 Fluid is a single-page interface demonstration. It can change existing interactions using registered components. It cannot publish an independent app, write arbitrary code, add authentication or a database to a generated site, send real form submissions, or complete purchases. The test gives builders capable of shipping full applications little opportunity to show those strengths.
 
 ## Does the wording matter?
+
+The [frozen design](../scripts/fixtures/fluid-wording-club.json) is the exact club fixture in both timed commits. The verifier pairs those revisions with that file and checks the original hashes. The later [visual example](../lib/fluid/report/club.json) is the starting point for new captures. A visual refresh does not change the historical measurements.
 
 We collected ten ways to request a literal headline and ten ways to ask for a histogram. Each test started from the same saved club design in a new tab, with a ride bookmarked and a question open. We kept the browser and visitor warm. The checks cover the requested text, chart title, bin count, units, sample values, rendered output, unrelated content and saved interactions. The [evidence](../public/fluid/benchmarks/wording.json) includes each request and its individual checks.
 

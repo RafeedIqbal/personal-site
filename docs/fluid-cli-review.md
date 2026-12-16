@@ -2,7 +2,7 @@
 
 ## December 15–16, 2026 · Editor, output quality and measurement
 
-Seven further sessions used the signed-in Claude Code CLI with `claude-fable-5-2` and maximum effort. The hands-on sessions could read the checkout, run checks and interact with the local production app. The wording sessions supplied two sets of synthetic requests. One earlier attempt encountered a network interruption before an answer or usage receipt arrived. No other model took over. The Claude Artifacts comparison in the [public evaluation](fluid-evaluation.md) used the web product separately.
+Ten further sessions used the signed-in Claude Code CLI with `claude-fable-5-2` and maximum effort. The hands-on sessions could read the checkout, run checks and interact with the local production app. The wording sessions supplied two sets of synthetic requests. One earlier attempt encountered a network interruption before an answer or usage receipt arrived. No other model took over. The Claude Artifacts comparison in the [public evaluation](fluid-evaluation.md) used the web product separately.
 
 ### What changed after the reviews
 
@@ -30,6 +30,23 @@ The CLI separates uncached input, cache reads, cache writes and output. The fina
 | First wording set | 4 | 36,996 | 28,033 | 18,080 | $1.179159 |
 | Fresh wording set | 4 | 38,419 | 41,166 | 35,111 | $2.070812 |
 | Follow-up interaction review | 8,035 | 15,451,120 | 437,951 | 136,675 | $15.625786 |
+| Photo and layout review | 98 | 6,354,107 | 251,795 | 59,227 | $7.669405 |
+| Relay CRM review | 4,914 | 20,132,311 | 594,277 | 202,195 | $21.656336 |
+| Final hands-on Relay review | 4,334 | 35,147,291 | 682,081 | 198,500 | $25.916796 |
+
+### Photo direction and adaptive workflows
+
+The photo review compared the cycling example to the benchmark captures, exercised 75 openings and inspected desktop and phone layouts. We reserved decorative masks for deliberate requests, restyled the ride schedule and FAQ, corrected the hierarchy on side-by-side openings, and added an [original cycling scene](fluid-assets.md#generated-cycling-image). The later North Loop example is separate from the timed run.
+
+The CRM review used a local build and inspected the evolving source separately. It found KPI clicks changing the dashboard, competing undo paths, overwritten table layouts, misleading date filters and record commands being interpreted as design edits. Subsequent changes gave KPI cards their own drill-downs, separated charts, added one chronological undo history, kept wide tables scrollable, made the gallery workspace-aware, and kept record commands in the browser. The production browser suite exercises these cases, including local midnight, stale forms, changing stages, a filtered export and switching jobs with a draft in progress. The reviewer did not certify the subsequent changes.
+
+### Final hands-on review and follow-up
+
+Claude Code tested an earlier production build across desktop, tablet and phone sizes. It exercised ambiguous commands, repeated undo, saved views, privacy boundaries and eight workspace styles. Its most consequential findings were silent changes to the wrong numeric field and an oversized navigation band above short results. The fixes now ask what a bare number means, distinguish probability from dollars, require a won or lost outcome and keep navigation at its content height.
+
+Further fixes cover undoing compound filters, switching roles after a drill-down, using a suggestion directly, resuming a saved layout with fresh records, asking about deals by rep and region, and highlighting custom numeric fields. On phones the first task fits above the prompt. Wide tables page by whole fields and keep the company name visible. Ambiguous or bulk assignments have a review step. These behaviors have independent [browser tests](../sections/FluidSales.test.ts) and [unit tests](../lib/fluid/sales.test.ts). The final implementation and verification followed the CLI review.
+
+We replayed the CLI review’s five groups of requests in Chromium after the changes. The 354 submissions included 310 distinct phrases. Of those submissions, 331 completed locally and 23 returned guidance on unsupported, private or invalid requests. None tried to call the model. This checks routing. For example, renaming the app with “Call it Pipeline HQ” used to trigger the warning about placing phone calls. The separate [43 request checks](fluid-evaluation.md#does-the-workspace-understand-everyday-requests) verify specific values, controls and messages. Both sets informed development.
 
 ## December 15, 2026 · Expanded catalog and live software demo
 

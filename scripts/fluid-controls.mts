@@ -20,8 +20,32 @@ const types = [
   "checkbox",
 ];
 
-async function exercise(page: Page, kind: Kind) {
+type Probe = { i: number; type: string; value: string; stage?: { label: string; value: string } };
+
+async function exercise(page: Page, kind: Kind): Promise<Probe | undefined> {
   const list = page.locator('[data-part="' + kind + '"]').locator(fields);
+  if (kind === "crm") {
+    // Grouping and chart controls change the design that the next fixture
+    // replaces. Use a private search in all seven views and move a specific
+    // deal wherever the current view exposes a stage control. A card that
+    // moves lanes cannot be tracked by its old position in the DOM.
+    const app = page.locator('[data-part="crm"] .rs');
+    const search = app.getByRole("searchbox", { name: "Search deals" });
+    const value = (await search.inputValue()) === "Northstar" ? "Layers" : "Northstar";
+    await search.fill(value);
+    await expect(search).toHaveValue(value);
+    const probe: Probe = { i: 0, type: "search", value };
+    const label =
+      "Stage for " + (value === "Northstar" ? "Northstar · Enterprise expansion" : "Layers · Team rollout");
+    const stage = app.getByLabel(label, { exact: true });
+    if (await stage.count()) {
+      const next = (await stage.inputValue()) === "Qualified" ? "Proposal" : "Qualified";
+      await stage.selectOption(next);
+      await expect(stage).toHaveValue(next);
+      probe.stage = { label, value: next };
+    }
+    return probe;
+  }
   const controls = await list.evaluateAll(
     (nodes, priority) =>
       nodes
@@ -92,6 +116,7 @@ export async function verifyControls(
 ) {
   const sampled = new Set<string>();
   const components = new Set<Kind>();
+  let crmMoves = 0;
   for (const [name, members] of groups) {
     if (name === "navigation") continue;
     const count = Math.max(...members.map((k) => modesFor(k).length));
@@ -121,14 +146,22 @@ export async function verifyControls(
       }
       await page.setViewportSize({ width: 1240, height: 860 });
       await mount(label, example(0));
-      for (const { kind, mode, i, type, value } of tests) {
+      for (const { kind, mode, i, type, value, stage } of tests) {
         const key = kind + "/" + mode;
         components.add(kind);
         sampled.add(key);
-        const control = page
-          .locator('[data-part="' + kind + '"]')
-          .locator(fields)
-          .nth(i);
+        const section = page.locator('[data-part="' + kind + '"]');
+        const control =
+          kind === "crm"
+            ? section.getByRole("searchbox", { name: "Search deals" })
+            : section.locator(fields).nth(i);
+        if (stage) {
+          await expect(
+            section.getByLabel(stage.label, { exact: true }),
+            key + " private deal change",
+          ).toHaveValue(stage.value);
+          crmMoves++;
+        }
         const found = await control
           .evaluate(
             (el: HTMLInputElement) => (el.type === "checkbox" ? String(el.checked) : el.value),
@@ -141,6 +174,9 @@ export async function verifyControls(
       }
     }
   }
+  for (const mode of modesFor("crm")) assert(sampled.has("crm/" + mode), "Missing CRM control " + mode);
+  assert(crmMoves >= 3, "Expected real deal movement in the pipeline, dashboard and table");
+  console.log(crmMoves, "verified CRM stage changes");
   console.log(components.size, "components,", sampled.size, "round trips with a changed control");
   assert(components.size >= 110 && sampled.size >= 325, "Unexpectedly few controls were available");
   await expect(page.locator(".fluid-composer textarea")).toBeEditable();

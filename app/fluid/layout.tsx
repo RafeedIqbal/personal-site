@@ -47,8 +47,10 @@ import "./editions.css";
 import "./variants.css";
 import "./finishing.css";
 import "./surfaces.css";
+import "./website.css";
 import "./visual.css";
 import "./report.css";
+import "./stage.css";
 
 export const viewport: Viewport = {
   themeColor: "#f8f9f8",

@@ -11,7 +11,7 @@ async function fits(page: Page) {
   expect(Math.max(...widths)).toBeLessThanOrEqual(1);
 }
 
-test("report keeps task state between views and explains the renderer with keyboard navigation", async ({
+test("report keeps a sample deal between views and explains the renderer with keyboard navigation", async ({
   page,
 }) => {
   await page.goto("/fluid");
@@ -21,12 +21,13 @@ test("report keeps task state between views and explains the renderer with keybo
   await page.keyboard.press("Enter");
   const popup = report(page);
   await expect(popup).toBeVisible();
-  const task = popup.getByRole("checkbox", { name: "Call the musicians" });
-  await task.check();
+  const won = popup.getByRole("checkbox", { name: "Northstar won" });
+  await won.check();
+  await expect(popup.getByRole("status")).toContainText("$72,000 won");
   await popup.getByRole("button", { name: "Board", exact: true }).click();
-  await expect(task).toBeChecked();
+  await expect(won).toBeChecked();
   await popup.getByRole("button", { name: "Chart", exact: true }).click();
-  await expect(popup.getByText("2 complete", { exact: true })).toBeVisible();
+  await expect(popup.getByText("$32,500 open", { exact: true })).toBeVisible();
   await popup.getByRole("tab", { name: "Overview" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(popup.getByRole("tab", { name: "Architecture" })).toBeFocused();
@@ -35,7 +36,7 @@ test("report keeps task state between views and explains the renderer with keybo
   await popup.getByText("Why json-render?", { exact: false }).click();
   await expect(popup.getByRole("link", { name: "Tambo interactables" })).toBeVisible();
   await popup.getByRole("tab", { name: "Architecture" }).press("Home");
-  await expect(popup.getByText("2 complete", { exact: true })).toBeVisible();
+  await expect(popup.getByText("$32,500 open", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(popup).toHaveCount(0);
   await expect(opener(page)).toBeFocused();
@@ -142,7 +143,7 @@ test("the same comparison prompts and services fit a phone and the desktop", asy
   expect(first.y + first.height * 0.5).toBeLessThan(box.y + box.height);
   await page.keyboard.press("Escape");
   await expect(report(page)).toHaveCount(0);
-  await expect(page.locator(".fw-task").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sales overview" })).toBeVisible();
 });
 
 test("compare original captures, navigate revisions, and keep the separate table run out of standalone timings", async ({
@@ -535,4 +536,33 @@ test("a comparison link opens the exact peer and step without copying the curren
   await opener(page).click();
   await expect(tab("Overview")).toHaveAttribute("aria-selected", "true");
   expect(calls).toEqual([]);
+});
+
+test("The CRM study exposes input and submit times, viewport filters and raw observations", async ({
+  page,
+}) => {
+  await page.goto("/fluid/demo");
+  await opener(page).click();
+  const panel = report(page).getByRole("region", { name: "Adaptive interface benchmark" });
+  await expect(panel).toContainText("11 changes");
+  await panel.locator("summary").click();
+  const grid = panel.getByRole("table", { name: "CRM prompt timings" });
+  const row = grid.locator("tbody tr").first();
+  await expect(grid.locator("tbody tr")).toHaveCount(11);
+  await expect(row.getByRole("cell").first()).toContainText("24");
+  const value = row.getByRole("cell").nth(1);
+  const before = await value.textContent();
+  await panel.getByLabel("Measure from").selectOption("submitMs");
+  await expect(value).not.toHaveText(before!);
+  await panel.getByLabel("Browser width").selectOption("390");
+  await expect(row.getByRole("cell").first()).toContainText("12");
+  await expect(panel).toContainText("132 edits");
+  await expect(panel.getByRole("link", { name: "Download CRM timings" })).toHaveAttribute(
+    "href",
+    "/fluid/benchmarks/adaptive.json",
+  );
+  await page.setViewportSize({ width: 320, height: 690 });
+  await fits(page);
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await fits(page);
 });

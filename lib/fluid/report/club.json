@@ -7,7 +7,11 @@
     "style": "summit",
     "background": "#fff7de",
     "ink": "#164734",
-    "accent": "#2b5743"
+    "accent": "#2b5743",
+    "pattern": "plain",
+    "radius": 14,
+    "body": "outfit",
+    "heading": "serif"
   },
   "parts": [
     {
@@ -27,11 +31,11 @@
       "title": "Ride together",
       "label": "North Loop Cycling Club",
       "text": "Find your people and ride the city, park paths, and open roads. Join a welcoming local ride and set your own pace.",
-      "image": "commute",
+      "image": "oakride",
       "items": [],
       "settings": {
         "feature": "event",
-        "variant": "stair"
+        "variant": "stack"
       }
     },
     {
@@ -117,5 +121,6 @@
         "variant": "simple"
       }
     }
-  ]
+  ],
+  "siteStyle": "summit"
 }

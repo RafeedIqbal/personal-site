@@ -355,7 +355,9 @@ export function History({ close, resume, reset, current, seed, details, active, 
                     <Swatch theme={d.design.theme} />
                     <span>
                       <strong>{d.design.name}</strong>
-                      <small className="fluid-first">{d.prompts[0]}</small>
+                      <small className="fluid-first">
+                        {d.design.parts[0]?.kind === "crm" ? lastWorkspaceEdit(d) : d.prompts[0]}
+                      </small>
                       <small>
                         {format(d.updated)} · {activity(d)}
                       </small>
@@ -441,6 +443,14 @@ export function History({ close, resume, reset, current, seed, details, active, 
       )}
     </Dialog>
   );
+}
+
+function lastWorkspaceEdit(draft: Draft) {
+  const actions = draftActions(draft);
+  const at = actions.findLastIndex(
+    (action) => action === "edit" || action === "look" || action === "section",
+  );
+  return draft.prompts[at] ?? draft.prompts[0];
 }
 
 function activity(draft: Draft) {

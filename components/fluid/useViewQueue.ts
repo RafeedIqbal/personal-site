@@ -1,21 +1,32 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { type Design, type Settings, FluidError, readDesign } from "@/lib/fluid/design";
+import { salesSchema, type Sales } from "@/lib/fluid/sales/schema";
 import { validTaskSettings } from "@/lib/fluid/taskSchema";
 import { orderLabel } from "@/lib/fluid/taskFields";
 import { setMode } from "@/lib/fluid/modes";
-import type { TaskOptions } from "./Interactions";
+import type { ViewOptions } from "./Interactions";
+
+function mergeSales(current: Sales | undefined, patch: Sales): Sales {
+  const next = { ...current, ...patch };
+  if (patch.homeChart) next.homeChart = { ...current?.homeChart, ...patch.homeChart };
+  return next;
+}
 
 type Patch = {
   id: string;
-  values: Pick<Settings, "variant" | "scope" | "breakdown" | "measure" | "grouping" | "order">;
+  values: Pick<Settings, "variant" | "scope" | "breakdown" | "measure" | "grouping" | "order" | "sales">;
 };
 
-export function viewChange(base: Design, id: string, mode: string, option?: TaskOptions) {
+export function viewChange(base: Design, id: string, mode: string, option?: ViewOptions) {
   const updated = structuredClone(base);
   const part = updated.parts.find((p) => p.id === id);
   if (!part) throw new FluidError("Select the section to change.");
   let description = "Changed “" + part.title + "” to " + mode + " view";
-  if (option && part.kind === "workspace") {
+  if (option && "sales" in option && part.kind === "crm") {
+    part.settings.sales = mergeSales(part.settings.sales, option.sales);
+    setMode(updated, part, mode);
+    description = "Changed the sales workspace";
+  } else if (option && !("sales" in option) && part.kind === "workspace") {
     const fields = part.settings.fields ?? [];
     const label = (value: string) => fields.find((field) => field.key === value)?.label ?? value;
     if ("order" in option)
@@ -42,7 +53,7 @@ function apply(design: Design, patches: Patch[]) {
   if (!patches.length) return design;
   let matched = false;
   const parts = design.parts.map((part) => {
-    if (part.kind !== "workspace") return part;
+    if (part.kind !== "workspace" && part.kind !== "crm") return part;
     const selected = patches.filter((p) => p.id === part.id);
     if (!selected.length) return part;
     matched = true;
@@ -50,25 +61,37 @@ function apply(design: Design, patches: Patch[]) {
     for (const patch of selected) {
       // A response can remove a field after the user chose to group by it.
       // Skip just that control, leaving the pending view and scope intact.
-      if (validTaskSettings({ ...settings, ...patch.values })) Object.assign(settings, patch.values);
+      if (part.kind === "crm") {
+        if (patch.values.variant) settings.variant = patch.values.variant;
+        if (patch.values.sales) {
+          const next = salesSchema.safeParse(mergeSales(settings.sales, patch.values.sales));
+          if (next.success) settings.sales = next.data;
+        }
+      } else if (validTaskSettings({ ...settings, ...patch.values })) Object.assign(settings, patch.values);
     }
     return { ...part, settings };
   });
   return matched ? { ...design, parts } : design;
 }
 
-export function useViewQueue(design: Design | null) {
+export function useViewQueue(design: Design | null, applying: Design | null) {
   const current = useRef<Patch[]>([]);
   const [pending, set] = useState<Patch[]>([]);
-  const queue = useCallback((id: string, mode: string, option?: TaskOptions) => {
-    const values = option ?? { variant: mode };
-    // Only the last tap on each control matters, even during a long wait.
-    current.current = [
-      ...current.current.filter(
-        (p) => p.id !== id || !Object.keys(p.values).some((k) => Object.hasOwn(values, k)),
-      ),
-      { id, values },
-    ];
+  const queue = useCallback((id: string, mode: string, option?: ViewOptions) => {
+    const changes =
+      option && "sales" in option
+        ? [{ sales: option.sales }, { variant: mode }]
+        : [option ?? { variant: mode }];
+    // The selected view and changes to that view are independent. A later
+    // navigation must not undo a field, rule, or grouping chosen in flight.
+    for (const change of changes) {
+      const overlaps = (p: Patch) =>
+        p.id === id && Object.keys(p.values).some((k) => Object.hasOwn(change, k));
+      const previous = current.current.find(overlaps);
+      const values =
+        "sales" in change ? { sales: mergeSales(previous?.values.sales, change.sales ?? {}) } : change;
+      current.current = [...current.current.filter((p) => !overlaps(p)), { id, values }];
+    }
     set(current.current);
   }, []);
   const clear = useCallback((saved?: Patch[]) => {
@@ -91,5 +114,8 @@ export function useViewQueue(design: Design | null) {
     [clear],
   );
   const rendered = useMemo(() => design && apply(design, pending), [design, pending]);
-  return { queue, merge, clear, rendered, pending };
+  // Show taps against the approved preview immediately, even if a second
+  // tab still holds the storage lock. The next commit saves these patches.
+  const approved = useMemo(() => applying && apply(applying, pending), [applying, pending]);
+  return { queue, merge, clear, rendered, approved, pending };
 }

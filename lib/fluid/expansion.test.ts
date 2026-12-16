@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { insert, start } from "./catalog.ts";
 import { darkMode, readableTheme, contrast, visibleAccent, palette } from "./colors.ts";
 import { showcase } from "./showcase.ts";
+import {workspaceExamples} from "./sales/appearance.ts";
 import { trials } from "./trials.ts";
 import { modeGallery } from "./modes.ts";
 import { alignment } from "./alignment.ts";
@@ -74,7 +75,7 @@ test("every catalog item can be requested by its completion or planned in a larg
 test("Explore sheets match catalog order and every tile in a category has a distinct render", async () => {
   const location = "public/fluid/previews/";
   const digest = createHash("sha256")
-    .update(JSON.stringify([kinds, styles, heroLayouts, modeGallery, trials.map(([kind]) => kind)]))
+    .update(JSON.stringify([kinds, styles, heroLayouts, modeGallery, trials.map(([kind]) => kind),workspaceExamples.map(e=>e.prompt)]))
     .digest("hex");
   assert.equal(
     readFileSync(location + "order.sha256", "utf8").trim(),
@@ -86,6 +87,7 @@ test("Explore sheets match catalog order and every tile in a category has a dist
     themes: styles,
     covers: heroLayouts,
     variants: modeGallery,
+    workspace: workspaceExamples,
     trials,
   })) {
     const seen = new Set<string>();

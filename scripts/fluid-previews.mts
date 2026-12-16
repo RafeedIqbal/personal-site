@@ -12,6 +12,7 @@ import { readableTheme } from "../lib/fluid/colors.ts";
 import { modeGallery, setMode } from "../lib/fluid/modes.ts";
 import { directEdit } from "../lib/fluid/edits.ts";
 import { trialCommand } from "../lib/fluid/suggestions.ts";
+import { workspaceExamples } from "../lib/fluid/sales/appearance.ts";
 import { trials } from "../lib/fluid/trials.ts";
 import { waitForCanvasMedia } from "./fluid-ready.mts";
 import { showcase } from "../lib/fluid/showcase.ts";
@@ -43,6 +44,11 @@ const navigation = [
   "megapanel",
 ];
 function element(kind: Kind, mode?: string) {
+  if (kind === "crm") {
+    const app = directEdit(trialCommand(kind), null)!.design;
+    if (mode) setMode(app, app.parts[0], mode);
+    return app;
+  }
   const d = start("Fieldwork", starterStyle(kind));
   const part = insert(d, kind, kind === "hero" ? { image: "studio" } : {});
   if (navigation.includes(kind) || (kind === "button" && mode === "jump")) {
@@ -78,7 +84,7 @@ try {
     }),
   );
   await page.goto(host.origin + "/fluid");
-  const field = page.getByRole("textbox", { name: "Describe your website or edit" });
+  const field = page.getByRole("form", { name: "Fluid prompt" }).getByRole("textbox");
   await expect(field).toBeEditable();
   await page.addStyleTag({
     content: `
@@ -86,6 +92,8 @@ try {
     .fluid-dock, .fluid-coach, nextjs-portal {opacity:0 !important}
     .fd-experiment {display:none !important}
     .fd-page {padding-bottom:0}
+    .fluid-editor[data-adaptive]>.fluid-stage {grid-row:1/-1}
+    .fluid-editor[data-adaptive] .rs-aside {max-height:1090px}
     .fluid-editor:has(.fd-page [data-part=footer])::after {display:block; content:""; height:1100px}
     .fd-page .fd-section .fd-inner {padding-block: 28px}
     .fd-page .fd-intro p {display:none}
@@ -107,6 +115,7 @@ try {
       divider: 660,
       article: 820,
       workspace: 1136,
+      crm: 1360,
     };
     const width = kind === "navbar" ? 928 : pageView ? 1180 : ((kind && focusSize[kind]) ?? 960);
     const overlay = name === "button-dialog" || kind === "megapanel";
@@ -135,7 +144,7 @@ try {
     // Focus the tool itself and give tall tools some extra height before
     // fitting the screenshot into the common aspect ratio.
     const height =
-      pageView || overlay
+      pageView || overlay || kind === "crm"
         ? preferred
         : await subject.evaluate((el, preferred) => {
             const { top, height } = el.getBoundingClientRect();
@@ -192,9 +201,11 @@ try {
         const kind =
           section === "elements" || section === "trials"
             ? (key as Kind)
-            : section === "variants"
-              ? modeGallery[i + index].kind
-              : undefined;
+            : section === "workspace"
+              ? "crm"
+              : section === "variants"
+                ? modeGallery[i + index].kind
+                : undefined;
         const image = await capture(key, fixture, kind);
         tiles.push({
           input: await sharp(image)
@@ -228,6 +239,17 @@ try {
       return launched.design;
     },
   );
+  const demo = directEdit(trialCommand("crm"), null);
+  if (!demo) throw Error("Missing CRM demo");
+  await sheets(
+    "workspace",
+    workspaceExamples.map((e) => e.prompt),
+    (command) => {
+      const design = directEdit(command, demo.design)?.design;
+      if (!design) throw Error("Could not apply workspace example " + command);
+      return design;
+    },
+  );
   await sheets("elements", kinds, element);
   await sheets("themes", styles, showcase);
   await sheets("covers", heroLayouts, cover);
@@ -236,9 +258,18 @@ try {
     const { kind, mode } = views.get(key)!;
     return element(kind, mode);
   });
-  if (!process.env.SELECT) {
+  if (!process.env.SELECT || process.env.WRITE_ORDER === "1") {
     const hash = createHash("sha256")
-      .update(JSON.stringify([kinds, styles, heroLayouts, modeGallery, trials.map(([kind]) => kind)]))
+      .update(
+        JSON.stringify([
+          kinds,
+          styles,
+          heroLayouts,
+          modeGallery,
+          trials.map(([kind]) => kind),
+          workspaceExamples.map((e) => e.prompt),
+        ]),
+      )
       .digest("hex");
     writeFileSync(out + "/order.sha256", hash + "\n");
   }

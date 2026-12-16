@@ -29,6 +29,8 @@ export function usePreview(option: Suggestion | undefined, source: Design | null
     text &&
     text.length <= 155 &&
     (visualCommands.some((pattern) => pattern.test(text)) ||
+      (source?.parts.some(part=>part.kind==="crm") &&
+        /^(?:build|plan|adapt|customize|i am|switch|show|group|sort|calculate|chart|track|plot|add|set|hide|turn|make|change|use|view|create|forecast|display|give|flag|highlight|pin|reset|put|move|remove) /i.test(text)) ||
       (source?.parts.some((part) => part.kind === "workspace") &&
         (workspaceRequest(text) || workspaceScope(text) || filteredView(text)))) &&
     !/[,;\n]|\bthen\b/i.test(text)
@@ -45,6 +47,7 @@ export function usePreview(option: Suggestion | undefined, source: Design | null
         if (
           design &&
           (!source ||
+            (source.parts.length===1&&source.parts[0].kind==="crm"&&design.parts.length>1&&design.parts.some(p=>p.id===source.parts[0].id&&p.kind==="crm"))||
             (design.parts.length === source.parts.length &&
               design.parts.every((p, i) => p.id === source.parts[i].id && p.kind === source.parts[i].kind)))
         ) {

@@ -1,0 +1,312 @@
+.rs .rs-team,
+.rs .rs-next {
+  padding-block: 4px;
+}
+.rs :is(.rs-next, .rs-team) > .rs-panel-head,
+.rs .rs-next > p {
+  padding: calc(0.68 * var(--rs-pad)) var(--rs-pad);
+}
+.rs .rs-team .rs-panel-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rs .rs-team > .rs-panel-head .rs-inline {
+  font-size: 0.92em;
+  color: var(--muted);
+  gap: 0;
+}
+.rs .rs-team .rs-inline > * {
+  text-align: right;
+  width: 130px;
+}
+.rs .rs-team > button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(50px, 2.6fr) 130px 130px;
+  align-items: center;
+  padding: var(--rs-row) var(--rs-pad);
+  text-align: right;
+  border-top: 1px solid var(--rs-line);
+}
+.rs .rs-team > button .rs-person {
+  text-align: left;
+}
+.rs .rs-team > button > i {
+  display: block;
+  background: var(--rs-hover);
+  height: 9px;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-inline: 4px 12px;
+}
+.rs .rs-team > button > i > i {
+  display: block;
+  background: var(--accent);
+  height: 100%;
+  border-radius: inherit;
+}
+.rs .rs-team > button:is(:hover, [aria-pressed="true"]) {
+  background: var(--rs-hover);
+}
+.rs .rs-next-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(110px, 16%) minmax(100px, 15%);
+  padding: var(--rs-row) var(--rs-pad);
+  gap: 15px;
+  align-items: center;
+  border-top: 1px solid var(--rs-line);
+}
+.rs .rs-next-item button {
+  text-align: left;
+}
+.rs .rs-next-item [data-late="true"] {
+  font-weight: 640;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.rs .rs-next-item [data-late="true"]::before {
+  content: "";
+  display: block;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  background: var(--rs-rose);
+}
+.rs .rs-watch {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 13px var(--rs-pad);
+  background: color-mix(in srgb, var(--rs-gold) 11%, var(--paper));
+  border-radius: var(--rs-round);
+}
+.rs .rs-watch > svg,
+.rs .rs-flag {
+  color: color-mix(in srgb, var(--rs-gold) 68%, var(--ink));
+}
+.rs .rs-flag {
+  display: inline-flex;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.rs .rs-watch > div {
+  margin-right: auto;
+}
+.rs :is(.rs-search, .rs-watch) .rs-btn[aria-pressed="true"] {
+  border-color: var(--strong);
+  color: var(--strong);
+}
+.rs .rs-customize-list,
+.rs .rs-rule,
+.rs .rs-idea-set {
+  display: grid;
+  gap: 10px;
+}
+.rs .rs-customize-list .rs-toggle {
+  flex: 1;
+}
+.rs .rs-rule {
+  border: 0;
+  min-width: 0;
+}
+.rs .rs-rule legend {
+  padding-block: 5px 13px;
+  font-weight: 670;
+  font-size: 1.08em;
+}
+.rs .rs-rule label.rs-inline {
+  display: flex;
+  align-items: center;
+}
+.rs .rs-idea-set {
+  gap: 3px;
+}
+.rs .rs-idea-set h3 {
+  font-size: 1em;
+  padding-bottom: 6px;
+  color: var(--strong);
+}
+.rs .rs-idea-set button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: var(--rs-control);
+  background: var(--rs-tint);
+  text-align: left;
+}
+.rs .rs-idea-set button:hover {
+  background: var(--rs-hover);
+}
+@container rs-main (max-width:685px) {
+  .rs .rs-team > button {
+    grid-template-columns: minmax(80px, 1fr) minmax(68px, 23%) minmax(68px, 23%);
+    gap: 8px 4px;
+    font-size: 0.94em;
+  }
+  .rs .rs-team > button > i {
+    grid-column: 1/-1;
+    grid-row: 2;
+    height: 5px;
+    margin: 0;
+  }
+  .rs .rs-team .rs-panel-head {
+    padding-bottom: 8px;
+  }
+  .rs .rs-team .rs-panel-head .rs-inline {
+    width: 100%;
+    justify-content: end;
+    font-size: 0.82em;
+    gap: 4px;
+  }
+  .rs .rs-team .rs-inline > * {
+    width: max(68px, 23%);
+  }
+  .rs .rs-next-item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .rs .rs-next-item .rs-task {
+    grid-column: 2/-1;
+  }
+  .rs .rs-next-item > span:nth-child(3) {
+    grid-column: 2;
+  }
+  .rs .rs-watch {
+    gap: 8px;
+  }
+  .rs .rs-watch > div {
+    flex: 1 1 70%;
+  }
+  .rs .rs-watch > .rs-btn {
+    flex-grow: 1;
+  }
+}
+
+.rs .rs-roles {
+  gap: 6px;
+}
+.rs .rs-roles button {
+  padding: 12px 14px;
+  border: 1px solid var(--rs-line);
+  background: var(--paper);
+}
+.rs .rs-roles button > span {
+  display: grid;
+  gap: 2px;
+}
+.rs .rs-roles small {
+  color: var(--muted);
+  font-size: 0.9em;
+  line-height: 1.45;
+}
+.rs .rs-roles svg {
+  flex: none;
+  color: var(--strong);
+}
+.rs .rs-undo {
+  align-self: flex-start;
+}
+.rs .rs-computed {
+  font-variant-numeric: tabular-nums;
+  font-weight: 580;
+}
+.rs .rs-derived small {
+  display: block;
+  font-size: 0.88em;
+}
+
+.rs .rs-funnel {
+  padding: var(--rs-pad);
+  display: grid;
+  gap: 12px;
+}
+.rs .rs-funnel-step {
+  display: grid;
+  grid-template-columns: minmax(145px, 20%) minmax(12%, 1fr) minmax(110px, 19%);
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  font-weight: 550;
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: var(--rs-control);
+}
+.rs .rs-funnel-step > span:first-child {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.rs .rs-funnel-step > b {
+  text-align: right;
+}
+.rs .rs-funnel-step > i {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.rs .rs-funnel-step > i > i {
+  display: block;
+  height: 26px;
+  border-radius: min(var(--rs-round), 5px);
+  background: var(--accent);
+}
+.rs .rs-funnel-step:nth-of-type(2) > i > i {
+  background: color-mix(in srgb, var(--accent) 75%, var(--rs-sky));
+}
+.rs .rs-funnel-step:nth-of-type(3) > i > i {
+  background: var(--rs-sky);
+}
+.rs .rs-funnel-step:is(:focus-visible, :hover, [aria-pressed="true"]) {
+  background: var(--rs-hover);
+}
+.rs .rs-funnel-step[aria-pressed="true"] {
+  border-color: var(--strong);
+}
+@container rs-main (max-width:540px) {
+  .rs .rs-funnel-step {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  }
+  .rs .rs-funnel-step > i {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .rs .rs-funnel-step > i > i {
+    height: 12px;
+  }
+}
+
+@container rs-main (max-width:525px) {
+  .rs .rs-watch {
+    padding: 7px 8px 7px 10px;
+    gap: 6px;
+    font-size: 12px;
+    flex-wrap: nowrap;
+  }
+  .rs .rs-watch > div {
+    flex: 1 1 auto;
+    overflow-wrap: anywhere;
+  }
+  .rs .rs-watch > .rs-btn {
+    flex: none;
+    padding: 5px 7px;
+    white-space: normal;
+    line-height: 1.2;
+    max-width: 98px;
+  }
+  .rs .rs-watch > .rs-icon {
+    flex: none;
+  }
+}
+@container rs-main (max-width:352px) {
+  .rs .rs-watch > svg {
+    display: none;
+  }
+}

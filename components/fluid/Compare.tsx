@@ -10,8 +10,10 @@ export function Undo({
   description,
   undo,
   peek,
+  compare = true,
 }: {
   disabled: boolean;
+  compare?: boolean;
   description?: string;
   undo: () => void;
   peek: (show: boolean) => void;
@@ -48,6 +50,7 @@ export function Undo({
     if (pressing.current !== null || disabled) return;
     pressing.current = input;
     held.current = false;
+    if (!compare) return;
     timer.current = setTimeout(() => {
       held.current = true;
       peek(true);
@@ -60,8 +63,8 @@ export function Undo({
       aria-disabled={disabled}
       tabIndex={disabled ? -1 : undefined}
       aria-label="Undo"
-      aria-describedby="fluid-compare-hint"
-      title={description ? "Undo · " + description + " · Hold to compare" : "Undo"}
+      aria-describedby={compare?"fluid-compare-hint":undefined}
+      title={description ? "Undo · " + description + (compare?" · Hold to compare":"") : "Undo"}
       onPointerDown={(e) => {
         if (e.button === 0 && e.isPrimary) {
           e.currentTarget.setPointerCapture(e.pointerId);

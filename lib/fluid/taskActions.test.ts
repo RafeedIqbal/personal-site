@@ -50,7 +50,7 @@ test("task commands resolve explicit names, respect quoted subjects and never re
 });
 
 test("the task demo distinguishes its linked data views from separate components", () => {
-  let design = directEdit("Try the live demo", null)!.design;
+  let design = directEdit("Try the task demo", null)!.design;
   const run = (text: string) => {
     design = directEdit(text, design)!.design;
     return design.parts[0];

@@ -2,6 +2,7 @@ import { ReportTable } from "./ReportTable";
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import cache from "@/lib/fluid/report/cache.json";
+import adaptive from "@/public/fluid/benchmarks/adaptive.json";
 import expenses from "@/public/fluid/benchmarks/costs.json";
 import builds from "@/public/fluid/benchmarks/builds.json";
 import { totals, dollars, type Receipt } from "@/lib/fluid/usage";
@@ -117,6 +118,14 @@ function ExperimentCosts() {
         This covers the studies on this page, including reported failures. Local edits cost $0 in model usage.
         Each figure uses the underlying token counts before rounding. Input includes cache reads and writes.
         Other builders’ credits, development runs, subscriptions and hosting are outside this total.
+      </p>
+      <p>
+        The{" "}
+        <a href="/fluid/benchmarks/adaptive.json" download>
+          CRM benchmark
+        </a>{" "}
+        in Overview ran {adaptive.observations.length} changes with {adaptive.apiRequests} API calls,{" "}
+        {adaptive.modelTokens} model tokens and {"$" + adaptive.modelCostUSD} in model usage.
       </p>
       <a className="fr-ref" href="/fluid/benchmarks/costs.json" download>
         <Download size={15} aria-hidden /> Download estimated costs and token counts

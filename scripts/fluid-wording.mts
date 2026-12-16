@@ -17,9 +17,19 @@ import { readDesign, type Design } from "../lib/fluid/design.ts";
 import { fromRows } from "../lib/fluid/distribution.ts";
 import { totals, type Receipt } from "../lib/fluid/usage.ts";
 import original from "../lib/fluid/report/club.json" with { type: "json" };
+import studyDesign from "./fixtures/fluid-wording-club.json" with { type: "json" };
 import calibration from "./fixtures/fluid-wording.json" with { type: "json" };
 import holdout from "./fixtures/fluid-holdout.json" with { type: "json" };
 
+// The comparison and retest ran before the visual refresh. Both commits
+// contain the same original club.json. Pin their input, never rewrite a
+// receipt or substitute today's design for the one that was timed.
+const studyRevisions = new Set([
+  "4e28c971373e10814adab5a909a416b7f6da0bb0",
+  "53bd5b24d23ae2b47c1dfb25adc66927e45d9b43",
+]);
+const measuredBase = readDesign(studyDesign);
+assert(measuredBase);
 const fresh = process.argv.includes("--holdout");
 const requests = fresh ? holdout : calibration;
 const headline = fresh ? "All wheels welcome" : "Weekend riders";
@@ -338,7 +348,12 @@ function evidence() {
     assert.equal(
       source.fixtureHash,
       createHash("sha256")
-        .update(JSON.stringify({ base, requests: fixture }))
+        .update(
+          JSON.stringify({
+            base: studyRevisions.has(source.revision) ? measuredBase : base,
+            requests: fixture,
+          }),
+        )
         .digest("hex"),
     );
     assert.equal(source.rows.length, 20);

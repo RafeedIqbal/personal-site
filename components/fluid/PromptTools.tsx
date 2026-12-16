@@ -70,7 +70,7 @@ export default function PromptTools({
           className="fluid-demo"
           disabled={!hydrated || busy}
           aria-label="Try live demo"
-          title="Switch views while you work on the same project"
+          title="Try Relay CRM. Change how you work with the same deals."
         >
           <Play size={13} aria-hidden fill="currentColor" />
           <span>Try live demo</span>

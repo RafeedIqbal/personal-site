@@ -457,3 +457,25 @@ The twelve SVG illustrations in `public/fluid/v1` were drawn for Fluid. They con
 Fluid bundles 31 local Fontsource families. Alegreya Sans, Archivo Black, Barlow Condensed, Bebas Neue, Black Ops One, Bodoni Moda, Bungee, Caveat, Chakra Petch, Cormorant Garamond, DM Sans, DM Serif Display, Fraunces, Fredoka, IBM Plex Mono, Lora, Newsreader, Outfit, Pacifico, Righteous, Rowdies, Shrikhand, Silkscreen, Sora, Space Grotesk, Space Mono, Special Elite, Syne, Unbounded, VT323 and Yeseva One are served from the site. Georgia and the system stack use device fonts. Each Fontsource package supplies a license, mirrored along with third-party library notices in [the public license directory](../public/fluid/licenses). Special Elite uses Apache 2.0. The other 30 families use the SIL Open Font License 1.1.
 
 The component renderer uses json-render and Lucide. The numbered navigation, pill navigation and color-band disclosure draw inspiration from interface library studies UI-3886, UI-4138 and UI-4493. They use new markup, styling and interactions with no client content or source in this repository.
+
+## Generated cycling image
+
+| Key | Original composition | Source |
+| --- | --- | --- |
+| oakride | [Morning group ride](../public/fluid/v1/1280/oakride.webp) | Built-in image generator, December 2026. Four fictional adult riders under oak trees. |
+
+The original generated image is separate from the CC0 collections above. Fluid serves local 240, 560 and 1280 pixel WebP files. There is no runtime image generation fee. The measured builder comparison predates this addition.
+
+<details>
+<summary>Image prompt</summary>
+
+```text
+Use case: photorealistic-natural
+Asset type: original landscape photograph for an adaptive site builder's built-in photo library, hero for neighborhood cycling clubs.
+Primary request: A candid editorial photograph of a joyful Saturday morning group ride beneath an arching canopy of oak trees in a leafy Austin neighborhood. Four adult recreational cyclists, mixed genders and skin tones, in natural conversation as they pedal along a quiet paved street. Strongest visual focus on a woman in a deep pine green jersey with an ivory helmet leading just ahead of a man in a muted ochre jersey. Two riders staggered behind in soft cream and faded blue. All wearing correctly strapped bike helmets, hands on handlebars, road bikes, casual cycling attire, no team graphics. No racing, no posed lineup, photographed spontaneously, eyes on the road or each other.
+Composition: Wide horizontal 3:2 single photograph from a low three-quarter front tracking camera, photographer several meters ahead on the side of a gentle bend. Riders approach the camera slightly diagonally. Subjects grouped in the center 68% of the width. Keep all helmets well inside the frame, with at least 24 percent leafy canopy above them, natural side margins, bicycle wheels visible, clear road below for a panoramic crop. Tactile, immersive, premium travel magazine quality.
+Lighting: Fresh early morning, warm raking sunlight and dappled shadows across the road. Soft backlit edges, believable olive foliage and dark green shadows, gentle warm grain, real skin texture. Sharp riders, slight motion in wheels and background, natural film contrast, unretouched. A glimpse of a house in deep background.
+Constraints: ONE photograph edge to edge, no graphics, type, logos, watermarks, lettering, borders, text, or UI. Physically coherent anatomy, bicycles, wheels and spokes.
+```
+
+</details>

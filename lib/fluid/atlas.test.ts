@@ -251,7 +251,7 @@ test("app requests in everyday language start with the activity in both planning
 });
 
 test("workload projections and filters change presentation without rewriting the source", () => {
-  const d = directEdit("Try the live demo", null)!.design;
+  const d = directEdit("Try the task demo", null)!.design;
   for (const [prompt, by] of [
     ["Show team workload", "owner"],
     ["Add a live task chart", "owner"],
@@ -295,7 +295,7 @@ test("short aesthetic requests keep the app and leave longer briefs for the plan
 });
 
 test("a prompt can add a private measure and reproject the same tasks without replacing data", () => {
-  const base = directEdit("Try the live demo", null)!.design;
+  const base = directEdit("Try the task demo", null)!.design;
   for (const [prompt, measure] of [
     ["Add time estimates", "hours"],
     ["Give me estimates", ""],
@@ -426,7 +426,7 @@ test("direct renames preserve private rows even when labels trade places or get 
 });
 
 test("workspace projections respect assignment and open status in conversational requests", () => {
-  const d = directEdit("Try the live demo", null)!.design;
+  const d = directEdit("Try the task demo", null)!.design;
   const original = d.parts[0];
   const result = (prompt: string, variant: string) =>
     applyOperations(

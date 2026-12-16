@@ -1,0 +1,111 @@
+.rs .rs-simulation {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.rs .rs-sim-result,
+.rs .rs-assumptions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 12px;
+  padding: clamp(17px, 2.5cqi, 32px);
+}
+.rs .rs-sim-result {
+  background: var(--rs-hover);
+  gap: 4px;
+}
+.rs .rs-sim-result .rs-inline,
+.rs .rs-sim-result p b {
+  color: var(--strong);
+  font-weight: 640;
+}
+.rs .rs-sim-result .rs-inline {
+  margin-bottom: 12px;
+}
+.rs .rs-sim-result strong {
+  font-size: clamp(1.75em, 3.6cqi, 3.35em);
+  line-height: 1.18;
+  font-weight: 645;
+  letter-spacing: -0.047em;
+}
+.rs .rs-sim-bars {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0 6px;
+}
+.rs .rs-sim-bars span,
+.rs .rs-sim-inputs label > span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-weight: 525;
+  font-size: 0.95em;
+}
+.rs .rs-sim-bars > div > div {
+  border-radius: var(--rs-round);
+  background: var(--rs-line);
+  overflow: hidden;
+  margin-top: 5px;
+}
+.rs .rs-sim-bars i {
+  display: block;
+  border-radius: inherit;
+  height: 10px;
+  background: var(--rs-fade);
+}
+.rs .rs-sim-bars > div + div i {
+  background: var(--accent);
+}
+.rs .rs-sim-target {
+  justify-content: space-between;
+}
+.rs .rs-sim-target .rs-choice {
+  max-width: 100%;
+  white-space: normal;
+}
+.rs .rs-sim-target .rs-choice > span {
+  max-width: 100%;
+  justify-content: space-between;
+  white-space: normal;
+  height: auto;
+}
+.rs .rs-sim-inputs {
+  display: grid;
+  gap: 7px;
+}
+.rs .rs-sim-inputs label {
+  display: block;
+  min-width: 0;
+  cursor: pointer;
+}
+.rs .rs-sim-inputs label b {
+  color: var(--strong);
+}
+.rs .rs-simulation .rs-sim-inputs input[type="range"] {
+  display: block;
+  appearance: auto;
+  margin: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  height: 30px;
+  accent-color: var(--strong);
+}
+@container rs-main (max-width:670px) {
+  .rs .rs-simulation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rs .rs-sim-result .rs-inline {
+    margin-bottom: 4px;
+  }
+  .rs .rs-assumptions {
+    gap: 8px;
+  }
+}

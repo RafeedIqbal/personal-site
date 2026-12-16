@@ -105,7 +105,7 @@ export function groupLabels(tasks: Task[], group: NonNullable<Settings["breakdow
 function key(): FieldKey {
   return `f${Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 }
-function addField(settings: Settings, column: Column) {
+export function addField(settings: Pick<Settings, "fields">, column: Column) {
   const fields = settings.fields ?? [];
   const normalized = fieldName(column.label);
   const old = fields.find((f) => fieldName(f.label) === normalized);
@@ -159,7 +159,7 @@ const typeFor = (word: string): Column["type"] => {
       return "text";
   }
 };
-function columnRequest(input: string): Column | undefined {
+export function columnRequest(input: string): Column | undefined {
   const request =
     /^(?:let me (?:add|track)|add|give (?:each|every) task|include|create|track|show|enable) (?:an? |the )?(.+)$/i.exec(
       input,

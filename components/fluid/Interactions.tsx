@@ -13,13 +13,14 @@ type Bag = {
   clear: () => void;
 };
 type Selection = { values: string[]; toggle: (name: string) => void };
-export type TaskOptions =
+export type ViewOptions =
+  | { sales: NonNullable<Part["settings"]["sales"]>; filterChange?: boolean }
   | { order: Part["settings"]["order"] }
   | { scope: NonNullable<Part["settings"]["scope"]> }
   | { breakdown: Part["settings"]["breakdown"] }
   | { measure: Part["settings"]["measure"] }
   | { grouping: NonNullable<Part["settings"]["grouping"]> };
-export type ShowMode = (id: string, mode: string, filter?: TaskOptions) => void;
+export type ShowMode = (id: string, mode: string, filter?: ViewOptions) => void;
 type Suggest = (prompt: string) => void;
 const Context = createContext<{
   showMode?: ShowMode;
@@ -39,7 +40,7 @@ const Context = createContext<{
 // The editor only needs to know that a control was changed. The values
 // themselves remain in this tree, separate from designs and requests.
 export const SessionActivity = createContext<() => void>(() => {});
-export const TaskFilters = createContext<Record<string, number>>({});
+export const AppFilters = createContext<Record<string, number>>({});
 export const useInteractions = () => useContext(Context);
 
 // The copy inspector never changes the number or order of source rows.

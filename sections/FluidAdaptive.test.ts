@@ -22,7 +22,7 @@ test("change the interface with unfinished work, without sending a private task 
     return route.abort();
   });
   await page.goto("/fluid");
-  await press(page, "Try live demo");
+  await prompt(page, "Try the task demo");
   const workspace = section(page, "workspace");
   const task = page.getByLabel("New task", { exact: true });
   const pending = "Check the power supply";
@@ -267,7 +267,7 @@ test("try a suggested change, then cancel or apply it without losing unfinished 
     return r.abort();
   });
   await page.goto("/fluid");
-  await press(page, "Try live demo");
+  await prompt(page, "Try the task demo");
   const workspace = section(page, "workspace").locator(".fw");
   const task = page.getByLabel("New task", { exact: true });
   await task.fill("Send the parking passes");
@@ -336,12 +336,12 @@ test("Explore offers tools in different views, then changes the existing section
   await press(page, "Elements");
   await press(page, "Variants");
   const previews = modal.locator("[data-preview=variants]");
-  await expect(previews).toHaveCount(900);
+  await expect(previews).toHaveCount(907);
   await expect(previews.first()).toHaveCSS("background-image", /variants-0\.webp/);
   await expect(previews.last()).toHaveCSS("background-image", "none");
   await modal.locator(".fluid-browser button").last().focus();
   await expect(previews.last()).toBeInViewport();
-  await expect(previews.last()).toHaveCSS("background-image", /variants-74\.webp/);
+  await expect(previews.last()).toHaveCSS("background-image", /variants-75\.webp/);
   await expect(modal.getByRole("button", { name: "Button · Jump" })).toBeDisabled();
   await expect.poll(() => modal.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   await modal.getByRole("searchbox").fill("live workspace list");
@@ -420,7 +420,7 @@ test("a replacement starts empty, while undo and a newly linked ticket restore t
 test("adjust reading comfort, focus on one task, and follow it onto the calendar", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/fluid");
-  await press(page, "Try live demo");
+  await prompt(page, "Try the task demo");
   const box = page.getByLabel("New task", { exact: true });
   const title = "Lay out the maps";
   await box.fill(title);
@@ -475,7 +475,7 @@ test("a moved task keeps keyboard focus through completion, reassignment and res
   browserName,
 }) => {
   await page.goto("/fluid");
-  await press(page, "Try live demo");
+  await prompt(page, "Try the task demo");
   const check = page.getByRole("button", { name: "Complete Test the lanterns", exact: true });
   await check.focus();
   await check.press("Space");
@@ -655,7 +655,7 @@ test("asking for a chart uses the current task data and the bars stay interactiv
     return r.abort();
   });
   await page.goto("/fluid");
-  await press(page, "Try live demo");
+  await prompt(page, "Try the task demo");
   const task = page.getByLabel("New task", { exact: true });
   await task.fill("Set up the check-in desk");
   await task.press("Enter");
@@ -801,7 +801,7 @@ test("applying a preview keeps the new view on screen and leaves the next click 
   page,
 }) => {
   await page.goto("/fluid");
-  await press(page, "Try live demo");
+  await prompt(page, "Try the task demo");
   const app = page.locator(".fw");
   await expect(app).toHaveAttribute("data-view", "board");
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -877,7 +877,7 @@ test("add a functional field in place, group tasks and total private values with
     return route.abort();
   });
   await page.goto("/fluid");
-  await press(page, "Try live demo");
+  await prompt(page, "Try the task demo");
   const task = "Repair the lanterns";
   const field = page.getByLabel("New task", { exact: true });
   await field.fill(task);
@@ -957,7 +957,7 @@ test("the presentation link starts clean and each visitor edit makes an independ
     calls.push(r.request().url());
     return r.abort();
   });
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   await expect(page.getByRole("heading", { name: "Night Market" })).toBeVisible();
   await expect(page.locator(".fw")).toHaveAttribute("data-view", "board");
   await press(page, "History");
@@ -967,7 +967,7 @@ test("the presentation link starts clean and each visitor edit makes an independ
   await field.fill("Bring a spare battery");
   await field.press("Enter");
   const second = await context.newPage();
-  await second.goto("/fluid/demo");
+  await second.goto("/fluid/demo/tasks");
   await expect(second.locator(".fw")).toHaveAttribute("data-view", "board");
   await expect(second.getByText("Bring a spare battery")).toHaveCount(0);
   await prompt(page, "Chart hours by person");
@@ -975,7 +975,7 @@ test("the presentation link starts clean and each visitor edit makes an independ
   await expect(page.getByRole("textbox", { name: "Hours for Bring a spare battery" })).toBeVisible();
   await press(second, "Calendar");
   await expect(second.locator(".fw")).toHaveAttribute("data-view", "calendar");
-  await expect(second).toHaveURL(/\/fluid\/demo$/);
+  await expect(second).toHaveURL(/\/fluid\/demo\/tasks$/);
   await expect(second.locator(".fluid-changes")).toHaveCount(0);
   await press(second, "History");
   await expect(second.locator(".fluid-entry")).toHaveCount(2);
@@ -1002,7 +1002,7 @@ test("a generated reorder keeps estimates and completion with the original task"
     task.items = [{ title: "Prepare badges", text: "You", meta: "Wed · 1 h" }, ...task.items.reverse()];
     return r.fulfill({ json: { design, focus: task.id, usage: { route: "example", calls: [] } } });
   });
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   await prompt(page, "Add time estimates");
   const name = "Print the stall signs";
   const hours = page.getByRole("textbox", { name: "Hours for " + name, exact: true });
@@ -1111,7 +1111,7 @@ test("filter commands supersede local searches and workload bars only when appli
   page.on("request", (req) => {
     if (req.url().includes("/api/fluid/")) requests.push(req.url());
   });
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   await prompt(page, "Show team workload");
   const tasks = page.locator(".fw-task");
   const search = page.getByRole("searchbox", { name: "Find a task" });
@@ -1149,7 +1149,7 @@ test("the demo renders before scripts arrive and accepts the first search only w
     await release.promise;
     await route.continue();
   });
-  await page.goto("/fluid/demo", { waitUntil: "commit" });
+  await page.goto("/fluid/demo/tasks", { waitUntil: "commit" });
   const stage = page.locator(".fluid-stage");
   const search = page.getByRole("searchbox", { name: "Find a task" });
   try {
@@ -1168,7 +1168,7 @@ test("the demo renders before scripts arrive and accepts the first search only w
 });
 
 test("renaming a search result keeps the editor open until the new title is finished", async ({ page }) => {
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   const search = page.getByRole("searchbox", { name: "Find a task" });
   await search.fill("lanterns");
   await expect(page.locator(".fw-task-name")).toHaveCount(1);
@@ -1236,7 +1236,7 @@ test("renaming source text preserves the current selection in a cart, checklist 
     calls.push(r.request().url());
     return r.abort();
   });
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   async function rename(id: string, title: string) {
     await page.getByRole("button", { name: /^Pick a section\b/ }).click();
     await page.getByLabel("Choose a section").selectOption(id);
@@ -1281,7 +1281,7 @@ test("renaming source text preserves the current selection in a cart, checklist 
 });
 
 test("workload bars use one scale even when values have different numbers of digits", async ({ page }) => {
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   await prompt(page, "Chart costs by person");
   const set = async (task: string, n: string) => page.getByLabel("Cost ($) for " + task).fill(n);
   await set("Print the stall signs", "20");
@@ -1319,7 +1319,7 @@ test("mine and open compose locally without dropping completed work from other v
   page.on("request", (r) => {
     if (r.url().includes("/api/fluid/")) api.push(r.url());
   });
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   const tasks = page.locator(".fw-task");
   await prompt(page, "Show my assignments in a compact weekly calendar");
   await expect(page.locator(".fw")).toHaveAttribute("data-view", "calendar");
@@ -1368,7 +1368,7 @@ test("a phone receipt leaves room for the app, with changes, the note and costs 
       "I used the focus view so you can review one open item at a time while keeping the project on a single page.";
     return route.fulfill({ json: { design, note, focus: "workspace", usage } });
   });
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   await prompt(page, "A clearer way to review my assignments in a bigger typeface, please");
   const receipt = page.locator(".fluid-status");
   const summary = receipt.getByRole("button", { name: /changes.*Note/ });
@@ -1434,7 +1434,7 @@ test("a selected photograph stays in view when the filmstrip changes width and l
 test("the current draft keeps app input until confirmed exit, and Continue only restores the design", async ({
   page,
 }) => {
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   await press(page, "Calendar");
   const task = page.getByLabel("New task", { exact: true });
   // The very first input may be a paste during a view change. A warning
@@ -1491,7 +1491,7 @@ test("local view controls work during a pending generation and the user's most r
     };
     await r.fulfill({ json: { design, focus: "workspace", usage: { route: "example", calls: [] } } });
   });
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   await prompt(page, "Add time estimates");
   const workspace = section(page, "workspace");
   const task = page.getByLabel("New task", { exact: true });
@@ -1536,7 +1536,7 @@ test("local view controls work during a pending generation and the user's most r
 });
 
 test("browsing workspace views keeps undo points for deliberate edits", async ({ page }) => {
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   await prompt(page, "Track story points");
   for (let i = 0; i < 8; i++) {
     await press(page, "Calendar");
@@ -1558,7 +1558,7 @@ test("a keyboard round trip returns to the same app control with its input intac
     called.push("request");
     return r.abort();
   });
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   const box = composer(page);
   const task = page.getByLabel("New task", { exact: true });
   await task.fill("Door staff");
@@ -1596,7 +1596,7 @@ test("custom task fields turn into live board columns, sort order and chart filt
     sent.push(r.request().postData()!);
     return r.abort();
   });
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   const name = "Test the lanterns";
   const second = "Print the stall signs";
   const priority = (task: string) =>
@@ -1661,7 +1661,7 @@ test("custom values follow a task across devices and undo without entering a dra
       await route.fulfill({ json: { design, focus: "workspace", usage: { route: "example", calls: [] } } });
     } else await route.continue();
   });
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   const name = "Print the stall signs";
   const input = (field: string) =>
     field === "Area"
@@ -1721,7 +1721,7 @@ test("custom values follow a task across devices and undo without entering a dra
 test("custom field prompts change the running app in place and previews are reversible", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/api/fluid/**", (route) => route.abort());
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   const draft = page.getByRole("textbox", { name: "New task", exact: true });
   const guide = page.getByRole("group", { name: "Try a change" });
   const change = async (name: string) => {
@@ -1758,7 +1758,7 @@ test("a generated rename and reorder keeps private edits on the identified row",
     task.items.reverse();
     return route.fulfill({ json: { design, focus: task.id, usage: { route: "example", calls: [] } } });
   });
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   await prompt(page, "Add a notes field");
   await prompt(page, "Track cost");
   const name = "Print the stall signs";
@@ -1801,7 +1801,7 @@ test("a short touch screen shows the first task and a complete chart above the p
   });
   try {
     await page.goto("/fluid");
-    await page.getByRole("button", { name: "Try live demo" }).tap();
+    await prompt(page, "Try the task demo");
     const first = page.locator(".fw-task").first();
     const unobscured = async (target: string, edge: string) => {
       const bottom = await page
@@ -1886,7 +1886,7 @@ test("task commands update the same records without storing a private prompt or 
     sent.push(route.request().postData() ?? "");
     return route.abort();
   });
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   const privateTask = "Fold the cyan lanterns 93891";
   const board = section(page, "workspace");
   const pending = page.getByRole("textbox", { name: "New task", exact: true });
@@ -1938,7 +1938,7 @@ test("private task instructions refuse ambiguity instead of changing another row
     sent.push(route.request().postData() ?? "");
     return route.abort();
   });
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   await prompt(page, "Add task: Overlapping label");
   await prompt(page, "Add task: Overlapping label");
   const box = composer(page);
@@ -2002,7 +2002,7 @@ test("an instrument waits for a note, keeps one audio context across views and r
 });
 
 test("workspace tabs compose with a search and keep the demo URL until the first edit", async ({ page }) => {
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   const search = page.getByRole("searchbox", { name: "Find a task" });
   await search.fill("sound");
   await press(page, "Open");
@@ -2017,7 +2017,7 @@ test("workspace tabs compose with a search and keep the demo URL until the first
   await press(page, "Calendar");
   await expect(page.locator(".fw")).toHaveAttribute("data-view", "calendar");
   await expect(search).toHaveValue("sound");
-  await expect(page).toHaveURL(/\/fluid\/demo$/);
+  await expect(page).toHaveURL(/\/fluid\/demo\/tasks$/);
   await expect(page.locator(".fluid-status")).toBeHidden();
   await prompt(page, "Switch to dark mode");
   await expect(page).toHaveURL(/\/fluid$/);

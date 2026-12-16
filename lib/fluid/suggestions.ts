@@ -1,3 +1,4 @@
+import { suggestionsForCrm } from "./sales/options.ts";
 import { darkMode } from "./colors.ts";
 import { featureSource } from "./feature.ts";
 import { modesFor, currentMode, canShow, modeLabel } from "./modes.ts";
@@ -35,7 +36,11 @@ export const addCommand = (key: Kind) => {
   return "Add " + article + label;
 };
 export const trialCommand = (kind: Kind) =>
-  kind === "workspace" ? "Try the live demo" : addCommand(kind).replace(/^Add /, "Open ");
+  kind === "crm"
+    ? "Try the live demo"
+    : kind === "workspace"
+      ? "Try the task demo"
+      : addCommand(kind).replace(/^Add /, "Open ");
 const ideas = [
   ...trials.map(([kind]) => trialCommand(kind)),
   "Build a 90s college radio site with a guestbook and a playlist",
@@ -156,6 +161,8 @@ export function suggestions(value: string, design: Design | null, focus = ""): S
     const reset = mobileOverride || theme.mobilealign || parts.some((p) => p.settings.align);
     const canAlign = (to: typeof theme.align) => reset || (theme.align ?? "auto") !== to;
     const commands = ["Try another palette", "Try another theme"];
+    const crm = parts.find((p) => p.kind === "crm" && (p.id === focus || parts.length === 1));
+    if (crm) commands.unshift(...suggestionsForCrm(crm.settings.sales ?? {}, currentMode(design, crm)));
     if (canAlign("center")) commands.push("Center the page");
     if (canAlign("alternate")) commands.push("Alternate section alignment");
     if (canAlign("auto")) commands.push("Use automatic alignment");

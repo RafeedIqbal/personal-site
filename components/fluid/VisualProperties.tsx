@@ -266,9 +266,13 @@ function Pictures({
   const [query, setQuery] = useState("");
   const [count, more] = useState(15);
   const search = query.trim().toLowerCase();
+  // An asset key always finds that exact image, even if the semantic
+  // shortlist grows beyond the first page of thumbnails.
+  const exact = assetIds.find((id) => id.toLowerCase() === search);
   const relevant = search ? subjectImages(search) : [];
   const results = [
     ...new Set([
+      ...(exact ? [exact] : []),
       ...relevant,
       ...assetIds.filter((id) =>
         (id + " " + images[id].tags + " " + images[id].alt).toLowerCase().includes(search),

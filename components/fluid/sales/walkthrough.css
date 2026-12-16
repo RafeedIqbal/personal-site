@@ -1,0 +1,199 @@
+.rs .rs-discover {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rs .rs-discover .rs-start-tour {
+  display: inline-flex;
+  gap: 4px;
+  color: var(--strong);
+  font-size: 0.92em;
+  min-height: 30px;
+  padding-inline: 4px;
+}
+.rs .rs-bottom-ideas .rs-discover {
+  display: contents;
+}
+.rs .rs-bottom-ideas .rs-discover .rs-start-tour {
+  display: none;
+}
+.rs .rs-tour {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+  gap: clamp(14px, 2cqi, 30px);
+  align-items: center;
+  padding: 16px 46px 16px 16px;
+  border-radius: var(--rs-round);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--rs-line));
+  background: color-mix(in srgb, var(--accent) 6%, var(--rs-panel));
+  overflow-wrap: anywhere;
+}
+.rs .rs-tour-card {
+  display: grid;
+  align-content: center;
+  gap: 7px;
+  background: var(--rs-panel);
+  border-radius: var(--rs-control);
+  padding: 14px 18px;
+  box-shadow:
+    0 2px 4px #18233406,
+    0 0 0 1px var(--rs-line);
+}
+.rs .rs-tour-name,
+.rs .rs-tour-value,
+.rs .rs-tour-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 10px;
+}
+.rs .rs-tour-name {
+  align-items: center;
+  justify-content: space-between;
+}
+.rs .rs-tour-name button {
+  min-height: 26px;
+  font-weight: 680;
+  font-size: 1.05em;
+  text-align: left;
+}
+.rs .rs-tour-name span,
+.rs .rs-tour small,
+.rs .rs-tour-summary span {
+  font-size: 12px;
+  color: var(--rs-fade);
+}
+.rs .rs-tour-summary b {
+  font-size: 12px;
+  color: var(--strong);
+}
+.rs .rs-tour-value strong {
+  font-size: clamp(19px, 2.5cqi, 27px);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.rs .rs-tour > .rs-icon {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-height: 34px;
+}
+.rs .rs-tour-dots {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 11px;
+}
+.rs .rs-tour-dots span {
+  width: 22px;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 15%, var(--rs-line));
+}
+.rs .rs-tour-dots [data-lit="true"] {
+  background: var(--strong);
+}
+.rs .rs-tour-step h3 span {
+  color: var(--strong);
+}
+.rs .rs-tour-step p {
+  margin: 5px 0 10px;
+  max-width: 65ch;
+}
+.rs .rs-tour-step button {
+  white-space: normal;
+  line-height: 1.3;
+  text-align: left;
+}
+.rs .rs-tour-step .rs-primary {
+  min-height: 37px;
+}
+.rs .rs-tour-amount {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 128px;
+}
+.rs .rs-tour-amount span {
+  position: absolute;
+  left: 10px;
+  color: var(--muted);
+}
+.rs .rs-tour-amount input[type="number"] {
+  background: var(--rs-panel);
+  color: var(--ink);
+  border: 1px solid var(--rs-mid);
+  border-radius: var(--rs-control);
+  padding: 6px 5px 6px 23px;
+  width: 100%;
+  min-height: 37px;
+}
+@container rs-main (max-width:760px) {
+  .rs .rs-tour {
+    padding: 11px 37px 12px 11px;
+    gap: 15px;
+  }
+  .rs .rs-tour-card {
+    padding: 11px;
+  }
+  .rs .rs-tour-step form {
+    gap: 6px;
+  }
+}
+@container rs-main (max-width:620px) {
+  .rs .rs-tour {
+    grid-template-columns: 1fr;
+    padding: 11px;
+    gap: 10px;
+  }
+  .rs .rs-tour-card {
+    padding: 0 29px 0 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1px 10px;
+    background: none;
+    box-shadow: none;
+  }
+  .rs .rs-tour-dots {
+    display: none;
+  }
+  .rs .rs-tour-name,
+  .rs .rs-tour-value {
+    align-items: center;
+    gap: 4px;
+  }
+  .rs .rs-tour-name {
+    justify-content: start;
+    max-width: 42cqi;
+  }
+  .rs .rs-tour-name span {
+    display: none;
+  }
+  .rs .rs-tour-value {
+    justify-content: flex-end;
+  }
+  .rs .rs-tour-value strong {
+    font-size: 1.12em;
+  }
+  .rs .rs-tour-summary,
+  .rs .rs-tour-card > small {
+    grid-column: 1/-1;
+  }
+  .rs .rs-tour-step {
+    border-top: 1px solid var(--rs-line);
+    padding-top: 9px;
+  }
+  .rs .rs-tour-step p {
+    margin: 3px 0 7px;
+  }
+  .rs .rs-tour-step h3 {
+    font-size: 1.05em;
+  }
+  .rs .rs-tour-step .rs-link {
+    min-height: 32px;
+  }
+  .rs .rs-tour-amount {
+    width: 104px;
+  }
+}

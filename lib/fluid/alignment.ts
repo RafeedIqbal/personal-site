@@ -72,6 +72,9 @@ function placement(design: Design, part: Part): Edge {
   if (kind === "hero") {
     const layout = part.settings.variant ?? preferredCover(style, hasEdition(design));
     if (isComposition(layout)) return compositions[layout].desktop;
+    // A photo can sit on the left without making multiple lines of copy
+    // start at a different position. Explicit alignments still win.
+    if (design.siteStyle===style && layout==="reverse" && (part.text?.length??0)>65) return "left";
     if (
       hasEdition(design) &&
       (part.text?.length ?? 0) > 125 &&

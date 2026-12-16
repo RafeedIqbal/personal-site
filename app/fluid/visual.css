@@ -241,6 +241,7 @@
 .fve-rail :is(input:not([type="color"], [type="range"]), textarea, select) {
   line-height: 1.4;
   color: #15241e;
+  min-height: 36px;
   min-width: 0;
   width: 100%;
   padding: 8px 10px;
@@ -259,6 +260,22 @@
   background: #f4f7f6;
   font-size: 14px;
   padding: 10px;
+}
+/* Native Mac select widgets can ignore min-height. Keep the native
+   menu and draw its collapsed indicator at a predictable touch size. */
+@media (forced-colors: none) {
+  .fve .fve-rail select,
+  .fve .fve-rail .fve-where select {
+    appearance: none;
+    min-height: 36px;
+    padding-right: 32px;
+    background-image: linear-gradient(45deg, transparent 50%, #385248 50%),
+      linear-gradient(135deg, #385248 50%, transparent 50%);
+    background-position: right 16px center, right 11px center;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+    cursor: pointer;
+  }
 }
 .fve-rail textarea {
   resize: vertical;

@@ -1,5 +1,7 @@
 "use client";
 
+import { tokens } from "./theme";
+import { scrollStage } from "./fit";
 import { flushSync } from "react-dom";
 import {
   useCallback,
@@ -11,11 +13,21 @@ import {
   type FormEvent,
 } from "react";
 import { ArrowUpLeft, ChevronDown, LoaderCircle, PenLine } from "lucide-react";
-import ContinueDesign, { rememberDesign } from "./ContinueDesign";
+import ContinueDesign, { ContinueWorkspace, rememberDesign } from "./ContinueDesign";
 import PromptTools from "./PromptTools";
 // Slash takes focus in the same input event, even on a cold visit.
 import Explore from "./Explore";
 import dynamic from "next/dynamic";
+import {
+  SalesChanges,
+  SalesActions,
+  applySalesAction,
+  captureQuery,
+  restoreQuery,
+  type RecordEvent,
+  type SalesHandlers,
+} from "./sales/Actions";
+import { resetSalesScope, salesAction, namedAction } from "@/lib/fluid/sales/actions";
 import { TaskActions, type TaskHandlers, applyTaskAction } from "./TaskActions";
 import { taskAction } from "@/lib/fluid/taskActions";
 import { usePromptShortcut, editingText } from "./usePromptShortcut";
@@ -42,6 +54,7 @@ import Inspector, { type Device } from "./Inspector";
 import Notice, { type Phase } from "./Notice";
 import {
   emptyTimeline,
+  recordMarker,
   combineReceipt,
   recordChange,
   showEdit,
@@ -52,7 +65,7 @@ import {
   type Step,
 } from "./session";
 import Canvas from "./Canvas";
-import { markTextEdit, SessionActivity, TaskFilters, type TaskOptions } from "./Interactions";
+import { markTextEdit, SessionActivity, AppFilters, type ViewOptions } from "./Interactions";
 import { taskScopeHint } from "@/lib/fluid/workspace";
 import Dialog from "./Dialog";
 import ReportEntry from "./report/ReportEntry";
@@ -183,11 +196,19 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   });
   const controller = useRef<AbortController | null>(null);
   const pendingReveal = useRef<{ draft: Draft; focusUndo: boolean; previous: Design | null } | null>(null);
+  const previewUse = useRef(false);
   const touchPreview = useRef<number | null>(null);
+  const [salesHandlers] = useState<SalesHandlers>(() => new Map());
   const [taskHandlers] = useState<TaskHandlers>(() => new Map());
-  const views = useViewQueue(draft?.design ?? seed?.design ?? null);
+  const views = useViewQueue(draft?.design ?? seed?.design ?? null, applying);
   const design = views.rendered;
+  const recordEvent = useCanvasAction((id: string, stamp: string, event: RecordEvent) => {
+    if (!design) return;
+    const point = { design, focus: id, description: "Record change", record: stamp };
+    setTimeline((state) => recordMarker(state, point, event));
+  });
   const floating = !!design;
+  const salesOnly = design?.parts.length === 1 && design.parts[0].kind === "crm";
   const busy = phase !== "idle";
   const saved = !draft || savedRevision === draft.revision;
   const target = picked ?? draft?.focus ?? "";
@@ -221,17 +242,36 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   );
   // Hold the exact view the visitor approved while its revision saves.
   // Dismissing autocomplete must not rewind the app for a frame.
-  const visiblePreview = visual ? null : (busy && applying) || previewDesign;
+  const visiblePreview = visual ? null : (busy && views.approved) || previewDesign;
   const previewing = !!visiblePreview;
+  // Only deliberate, single-workspace suggestions can be applied by using
+  // the preview. Typing, scrolling, hovering, and tabbing stay reversible.
+  const canUsePreview = !!(
+    salesOnly &&
+    proposal &&
+    proposal === text &&
+    !showing &&
+    previewDesign?.parts.length === 1 &&
+    previewDesign.parts[0].kind === "crm"
+  );
+  const usingPreview =
+    canUsePreview ||
+    !!(salesOnly && busy && applying?.parts.length === 1 && applying.parts[0].kind === "crm");
   const rendered = visualDraft ?? visiblePreview ?? design;
   // Preview and commit use the same next counter. Dismissing the preview
   // brings back exactly the previous search and workload selection.
+  const previewCommand = options[cursor]?.text ?? text;
+  const filterKind = resetSalesScope(previewCommand)
+    ? "crm"
+    : taskScopeHint(previewCommand)
+      ? "workspace"
+      : null;
   const filterTarget =
-    visiblePreview && taskScopeHint(options[cursor]?.text ?? text)
-      ? (visiblePreview.parts.find((p) => p.kind === "workspace" && p.id === target) ??
-        visiblePreview.parts.find((p) => p.kind === "workspace"))
+    visiblePreview && filterKind
+      ? (visiblePreview.parts.find((p) => p.kind === filterKind && p.id === target) ??
+        visiblePreview.parts.find((p) => p.kind === filterKind))
       : undefined;
-  function clearTaskFilters(id: string) {
+  function clearAppFilters(id: string) {
     return { ...filters, [id]: (filters[id] ?? 0) + 1 };
   }
   function dismiss() {
@@ -260,7 +300,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     // A direct tap already supplied a complete command. Keep the device
     // keyboard closed so the visitor can see the change before applying it.
     if (fromApp && matchMedia("(pointer: coarse)").matches) {
-      touchPreview.current = window.scrollY;
+      touchPreview.current = scrollStage(root.current)?.scrollTop ?? window.scrollY;
       clearNotice();
       dismiss();
       setText(value);
@@ -276,7 +316,10 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     touchPreview.current = null;
     dismiss();
     if (previous === null) focus();
-    else requestAnimationFrame(() => window.scrollTo({ top: previous, behavior: "instant" }));
+    else
+      requestAnimationFrame(() =>
+        (scrollStage(root.current) ?? window).scrollTo({ top: previous, behavior: "instant" }),
+      );
   }
   function explore(query = "") {
     setExploreQuery(query);
@@ -519,7 +562,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     if (!next || !stale || next.id !== draft?.id) setText("");
     setStale(false);
     setMessage("");
-    window.scrollTo({ top: 0, behavior: "instant" });
+    (scrollStage(root.current) ?? window).scrollTo({ top: 0, behavior: "instant" });
     if (modal) closeToPrompt();
     else focus();
   }
@@ -528,6 +571,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     controller.current?.abort();
     controller.current = null;
     setApplying(null);
+    previewUse.current = false;
     setPhase("idle");
     setError(false);
     setMessage("Stopped. Your prompt is ready to edit.");
@@ -589,17 +633,47 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     note = "",
     alternatives?: Theme[],
   ) {
+    const interactivePreview =
+      previewUse.current ||
+      (action === "edit" &&
+        salesOnly &&
+        previewDesign?.parts.length === 1 &&
+        previewDesign.parts[0].kind === "crm");
     const merge = views.merge(step.design);
     step = { ...step, design: merge.design };
+    // Ordinary app navigation changes which view is saved, without
+    // consuming an undo point or clearing a pending record redo.
+    const appView = action === "view" && design?.parts.find((p) => p.id === step.focus && p.kind === "crm");
+    const navigation =
+      appView &&
+      !step.filterChange &&
+      JSON.stringify(appView.settings.sales) ===
+        JSON.stringify(step.design.parts.find((p) => p.id === step.focus)?.settings.sales);
+    // Just visiting the tabs of a fresh sample should neither create a
+    // duplicate draft nor displace a layout the visitor actually edited.
+    if (navigation && draft?.id === "relay-v1" && !draft.revision) {
+      setDraft({ ...draft, design: step.design, focus: step.focus });
+      return;
+    }
     const coalesce =
       action === "view" &&
       draft?.actions?.at(-1) === "view" &&
       draft.focus === step.focus &&
       timeline.past.length > 0;
     const next = recordChange(draft, step, usage, action, coalesce);
-    const before = design ? { design, focus: target || "page", description: step.description } : null;
-    const past = timeline.past,
-      future = timeline.future;
+    const previous = (action === "redo" ? timeline.future : timeline.past).at(-1);
+    const travel = action === "undo" || action === "redo";
+    const resetSales =
+      action === "edit" &&
+      resetSalesScope(step.description) &&
+      design?.parts.some((p) => p.kind === "crm" && p.id === step.focus);
+    const filterApp = travel
+      ? previous?.query?.app
+      : step.filterChange || resetSales
+        ? step.focus
+        : undefined;
+    const query = filterApp ? captureQuery(salesHandlers, filterApp, filters[filterApp]) : undefined;
+    const before = design ? { design, focus: target || "page", description: step.description, query } : null;
     setPhase("saving");
     // A control in the running app should remain clickable through a view
     // change. A full-document transition temporarily blocks hit testing.
@@ -612,18 +686,41 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     // while a full-page crossfade would still be intercepting taps.
     const launch = !design && step.design.parts.length === 1;
     await showEdit(instant || launch ? { ...step.design.theme, motion: false } : step.design.theme, () => {
-      if (before) {
-        if (action === "undo")
-          setTimeline({
-            past: past.slice(0, -1),
-            future: [...future, { ...before, description: past.at(-1)!.description }],
-          });
-        else if (action === "redo")
-          setTimeline({
-            past: [...past, { ...before, description: future.at(-1)!.description }],
-            future: future.slice(0, -1),
-          });
-        else setTimeline({ past: coalesce ? past : [...past.slice(-19), before], future: [] });
+      if (before && !navigation) {
+        // Record actions remain live while persistence or generation runs.
+        // Rebase on those markers rather than replacing a captured timeline.
+        setTimeline(({ past, future }) => {
+          if (action === "undo" && previous) {
+            const remaining = past.filter((step) => step !== previous);
+            return {
+              past: remaining,
+              future:
+                past.at(-1) === previous
+                  ? [...future.slice(-19), { ...before, description: previous.description }]
+                  : future,
+            };
+          }
+          if (action === "redo" && previous)
+            return {
+              past: [...past.slice(-19), { ...before, description: previous.description }],
+              future: future.filter((step) => step !== previous),
+            };
+          if (interactivePreview) {
+            // A first interaction may itself change a deal before the design
+            // finishes saving. Put that action after the suggested layout.
+            const later = past.filter((entry) => !timeline.past.includes(entry) && entry.record);
+            if (later.length)
+              return {
+                past: [...past.filter((entry) => !later.includes(entry)), before, ...later].slice(-20),
+                future: [],
+              };
+          }
+          const extend = coalesce && !appView && past.at(-1)?.view && past.at(-1)?.focus === before.focus;
+          return {
+            past: extend ? past : [...past.slice(-19), { ...before, view: action === "view" }],
+            future: [],
+          };
+        });
       }
       if (!design && alternatives?.length) {
         const valid = alternatives.slice(0, 2).filter((theme) => readDesign({ ...step.design, theme }));
@@ -635,6 +732,8 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       setChanges(browsing ? [] : changed);
       pendingReveal.current =
         browsing ||
+        previewUse.current ||
+        (interactivePreview && stage.current?.contains(document.activeElement)) ||
         (visual && action === "section") ||
         (action === "undo" && !!before && before.design.parts.length > step.design.parts.length)
           ? null
@@ -644,18 +743,23 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
               focusUndo:
                 action === "section" && !!before && before.design.parts.length > step.design.parts.length,
             };
-      if (action === "edit" && taskScopeHint(step.description)) setFilters(clearTaskFilters(step.focus));
+      if (action === "edit" && (taskScopeHint(step.description) || resetSales))
+        setFilters(clearAppFilters(step.focus));
+      if (travel && previous?.query) restoreQuery(salesHandlers, previous.query);
       setDraft(next);
-      // Browsing the demo is valuable history, but a tab or filter click
-      // should leave the demo URL and the running app undisturbed.
-      if (seed || (!browsing && instance === 0 && demo)) leaveSeed();
+      // The Relay presentation link always reopens a fresh CRM. Its edited
+      // layouts are in local history. Keep /fluid as the blank start screen.
+      const inDemo = demo?.id === "relay-v1" && step.design.parts.some((p) => p.kind === "crm");
+      if (seed || (!browsing && instance === 0 && demo && !inDemo)) leaveSeed();
       setStale(false);
       setPicked(action === "section" ? step.focus : null);
       setPicking(false);
       // Launching the bundled example does not need a second floating bar.
       // Its zero-cost receipt remains available in the design history.
       const launchingDemo =
-        launch && step.design.parts[0].kind === "workspace" && step.description === "Try the live demo";
+        launch &&
+        ["workspace", "crm"].includes(step.design.parts[0].kind) &&
+        /^Try the (live|task) demo$/.test(step.description);
       setReceipt(
         (launchingDemo || browsing) && usage?.route === "direct" && !usage.calls.length ? null : usage,
       );
@@ -696,8 +800,15 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       setPhase("idle");
     }
   }
-  function showMode(id: string, mode: string, option?: TaskOptions, keepSelection = false) {
-    if (!design || picking || previewing || modal) return;
+  function showMode(id: string, mode: string, option?: ViewOptions, keepSelection = false) {
+    if (!design || picking || modal) return;
+    // The preview stays interactive both when tapping a control accepts it
+    // and when Apply or Enter has already started saving the layout.
+    if (controller.current && (previewUse.current || usingPreview)) {
+      views.queue(id, mode, option);
+      return;
+    }
+    if (previewing) return;
     if (showing) dismiss();
     try {
       if (visual && playing && visualDraft) {
@@ -706,7 +817,10 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       }
       const step = viewChange(design, id, mode, option);
       if (busy || controller.current) {
-        if (!keepSelection && design.parts.some((p) => p.id === id && p.kind === "workspace"))
+        if (
+          !keepSelection &&
+          design.parts.some((p) => p.id === id && (p.kind === "workspace" || p.kind === "crm"))
+        )
           views.queue(id, mode, option);
         return;
       }
@@ -714,7 +828,11 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
         setSeed({ ...seed, design: step.design });
         return;
       }
-      void local(step, keepSelection ? "section" : "view");
+      const query = option && "sales" in option && option.filterChange;
+      void local(
+        query ? { ...step, description: "Filter deals", filterChange: true } : step,
+        keepSelection ? "section" : "view",
+      );
     } catch (e) {
       report(e);
     }
@@ -766,8 +884,24 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   function travel(redo: boolean) {
     const step = (redo ? timeline.future : timeline.past).at(-1);
     if (!step) return;
+    if (step.record && design) {
+      try {
+        applySalesAction(salesHandlers, design, step.focus, {
+          type: redo ? "redo" : "undo",
+          stamp: step.record,
+        });
+        clearNotice();
+      } catch (e) {
+        report(e);
+      }
+      return;
+    }
     void local(
-      { ...step, description: (redo ? "Redo" : "Undo") + " “" + step.description + "”" },
+      {
+        design: step.design,
+        focus: step.focus,
+        description: (redo ? "Redo" : "Undo") + " “" + step.description + "”",
+      },
       redo ? "redo" : "undo",
     );
   }
@@ -790,6 +924,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     selection?: string,
     ids?: string[],
     command?: string,
+    localOnly = false,
   ) {
     const destination = selection ?? target;
     event?.preventDefault();
@@ -803,6 +938,55 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       else {
         clearNotice();
         setMessage(redo ? "Nothing to redo yet." : "Nothing to undo yet.");
+      }
+      return;
+    }
+    const activePart = design?.parts.find((p) => p.id === destination);
+    const crm = activePart?.kind === "crm" ? activePart : design?.parts.find((p) => p.kind === "crm");
+    const inCrm = crm && activePart?.kind !== "workspace";
+    if (
+      inCrm &&
+      /^(?:share|create (?:a )?(?:shared|shareable) link)(?: (?:this|it|the (?:crm|design|dashboard|app)))?(?: with (?:my |the )?team)?[.!]?$/i.test(
+        prompt,
+      )
+    ) {
+      dismiss();
+      clearNotice();
+      setText("");
+      setModal("share");
+      return;
+    }
+    if (
+      inCrm &&
+      /^(?:reset(?: (?:everything|the workspace|this workspace|the crm|this demo|the demo))?|start over|start again)[.!]?$/i.test(
+        prompt,
+      )
+    ) {
+      dismiss();
+      clearNotice();
+      setText("");
+      setPending(null);
+      setModal("unsaved");
+      return;
+    }
+    const mentionsRecord = inCrm && [...salesHandlers.values()].some((handler) => handler.mentions(prompt));
+    const handler = crm && salesHandlers.get(crm.id);
+    const sale =
+      inCrm &&
+      ((handler
+        ? handler.resolve(prompt, !!mentionsRecord)
+        : salesAction(prompt, crm.settings.sales, mentionsRecord)) ??
+        (mentionsRecord ? namedAction(prompt) : undefined));
+    if (design && sale) {
+      dismiss();
+      clearNotice();
+      try {
+        applySalesAction(salesHandlers, design, destination, sale);
+        setText("");
+        returnToApp();
+      } catch (e) {
+        setError(true);
+        setMessage(e instanceof FluidError ? e.message : "The deal could not be updated.");
       }
       return;
     }
@@ -847,11 +1031,28 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       }, 60000);
       const engine = await loadLocal;
       abort.signal.throwIfAborted();
-      const result =
+      const direct =
         (design && ids && command && command !== prompt
           ? engine?.trySelection(command, design, ids, retry.current.id)
-          : null) ??
-        engine?.tryLocal(prompt, design, destination, retry.current.id) ??
+          : null) ?? engine?.tryLocal(prompt, design, destination, retry.current.id);
+      if (
+        crm &&
+        !direct &&
+        (/\b[\w.+-]+@[\w.-]+|\b(?:customer|contact|client|deal|account|prospect|company) (?:named|for|called)\b/i.test(
+          prompt,
+        ) ||
+          mentionsRecord)
+      ) {
+        throw new FluidError(
+          "This looks like a private record request. Use the deal form or try “Find” followed by the company name. Nothing was sent.",
+        );
+      }
+      if (localOnly && !direct)
+        throw new FluidError("This example needs an active sales workspace. Reopen the demo and try again.");
+      if (previewUse.current && !direct)
+        throw new FluidError("Select the suggestion again to refresh its preview.");
+      const result =
+        direct ??
         (await post<Edit & EditUsage & { looks?: Theme[] }>(
           "/edit",
           { prompt, id: retry.current.id, recovery: retry.current.recovery, design, focus: destination },
@@ -916,17 +1117,32 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       clearTimeout(timeout);
       if (controller.current === abort) {
         setApplying(null);
+        previewUse.current = false;
         controller.current = null;
         setPhase("idle");
       }
     }
   }
 
+  function applyOnUse(target: EventTarget | null) {
+    if (!canUsePreview || busy || controller.current || !(target instanceof Element)) return;
+    if (!target.closest("button,input,select,textarea,[draggable=true],label")) return;
+    previewUse.current = true;
+    void submit();
+  }
   const resumeBlank = useCanvasAction((next: Draft) => {
     if (!busy && !draft && !seed && !text && !modal) change(next);
   });
   const displayMode = useCanvasAction(showMode);
-  const previewChange = useCanvasAction((value: string) => propose(value, true));
+  const tourRequest = useCanvasAction((phrase: string) => {
+    if (!salesOnly || !design || busy || text || visual || modal || picking || controller.current) return;
+    if (collapsed) flushSync(() => setCollapsed(false));
+    void submit(undefined, phrase, design.parts[0].id, undefined, undefined, true);
+  });
+  const previewChange = useCanvasAction((value: string) => {
+    if (collapsed) flushSync(() => setCollapsed(false));
+    propose(value, true);
+  });
   if (load !== "ready")
     return (
       <main className="fluid-unavailable">
@@ -999,15 +1215,34 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       className="fluid-editor"
       data-minimized={collapsed && !visual ? "" : undefined}
       data-blank={!design}
+      data-bounded={design?.parts.some((p) => p.kind === "crm") || !!design?.siteStyle || undefined}
+      data-opening={(!hydrated && salesOnly) || undefined}
+      data-adaptive={salesOnly || undefined}
+      style={
+        salesOnly && rendered?.parts[0]?.kind === "crm"
+          ? tokens(rendered.theme, rendered.parts[0])
+          : undefined
+      }
       data-previewing={previewing}
       data-device={device}
       data-visual={visual ? (playing ? "preview" : "edit") : undefined}
       data-picking={picking}
       ref={root}
-      aria-label="Fluid website builder"
+      aria-label="Fluid adaptive interface editor"
       onKeyDown={(e) => {
         if (visual) return;
         if (!modal && !busy && !previewing && shortcut.handle(e)) return;
+        if (
+          e.key === "Escape" &&
+          canUsePreview &&
+          !e.defaultPrevented &&
+          !modal &&
+          stage.current?.contains(e.target as Node)
+        ) {
+          e.preventDefault();
+          cancelPreview();
+          return;
+        }
         if (e.key === "Escape" && picking) {
           e.preventDefault();
           setPicking(false);
@@ -1015,8 +1250,8 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
         }
         if (
           !modal &&
-          !busy &&
-          draft &&
+          (!busy || (phase === "saving" && (e.shiftKey ? timeline.future : timeline.past).at(-1)?.record)) &&
+          (draft || seed) &&
           !text &&
           !e.nativeEvent.isComposing &&
           (e.metaKey || e.ctrlKey) &&
@@ -1029,6 +1264,12 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
         }
       }}
     >
+      {!hydrated && salesOnly && (
+        <div className="fluid-opening" role="status">
+          <LoaderCircle size={16} className="fluid-spin" />
+          Opening workspace…
+        </div>
+      )}
       {!visual && (
         <ReportEntry
           editButton={editButton}
@@ -1050,17 +1291,22 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
           // The demo includes the board in its initial HTML. Do not allow
           // input or a native form submission until React can handle it.
           ref={stage}
-          inert={!hydrated || previewing || (visual && !playing)}
+          inert={!hydrated || (previewing && !usingPreview) || (visual && !playing)}
           className="fluid-stage"
           // Mark the session during bubbling. A state change in capture can
           // rerender a controlled field before it has read the first keystroke.
           onInput={noteActivity}
+          onChangeCapture={(e) => applyOnUse(e.target)}
+          onDragStartCapture={(e) => applyOnUse(e.target)}
           onFocusCapture={(event) => shortcut.track(event.target)}
           onPointerDownCapture={(e) => {
+            if (canUsePreview && e.pointerType === "mouse" && (e.target as Element).closest("button"))
+              e.preventDefault();
             if (picking && e.pointerType === "mouse") e.preventDefault();
           }}
           onClickCapture={(e) => {
             if (visual) return;
+            applyOnUse(e.target);
             const node = (e.target as Element).closest("h1,h2,h3,p,figcaption,blockquote");
             if (!picking) {
               if (!node || node.closest("a,button,summary,form,dialog,[role=button]")) return;
@@ -1079,18 +1325,53 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
             if (id) pick(id);
           }}
         >
+          {demo?.id === "relay-v1" && instance === 0 && draft?.revision === 0 && (
+            <ContinueWorkspace
+              hidden={
+                busy ||
+                previewing ||
+                visual ||
+                activity ||
+                !!text ||
+                !!modal ||
+                (hydrated && window.location.hash === "#tour")
+              }
+              resume={change}
+              fallback={() => setModal("history")}
+            />
+          )}
           <SessionActivity.Provider value={noteActivity}>
-            <TaskActions.Provider value={taskHandlers}>
-              <TaskFilters.Provider value={filterTarget ? clearTaskFilters(filterTarget.id) : filters}>
-                <Canvas
-                  key={instance}
-                  design={rendered}
-                  showMode={displayMode}
-                  suggest={visual || collapsed || text || busy ? undefined : previewChange}
-                  selected={visual || collapsed || showing || picking ? undefined : selected?.id}
-                />
-              </TaskFilters.Provider>
-            </TaskActions.Provider>
+            <SalesChanges.Provider
+              value={{
+                last: timeline.past.at(-1)?.record,
+                notify: recordEvent,
+                tourEnabled: salesOnly && !visual,
+                tourLink: !!(
+                  hydrated &&
+                  instance === 0 &&
+                  demo?.id === "relay-v1" &&
+                  window.location.hash === "#tour"
+                ),
+                request:
+                  salesOnly && !visual && !busy && !text && !modal && !picking ? tourRequest : undefined,
+              }}
+            >
+              <SalesActions.Provider value={salesHandlers}>
+                <TaskActions.Provider value={taskHandlers}>
+                  <AppFilters.Provider value={filterTarget ? clearAppFilters(filterTarget.id) : filters}>
+                    <Canvas
+                      key={instance}
+                      design={rendered}
+                      showMode={displayMode}
+                      suggest={
+                        visual || (collapsed && !salesOnly) || text || busy ? undefined : previewChange
+                      }
+                      selected={visual || collapsed || showing || picking ? undefined : selected?.id}
+                    />
+                  </AppFilters.Provider>
+                </TaskActions.Provider>
+              </SalesActions.Provider>
+            </SalesChanges.Provider>
           </SessionActivity.Provider>
         </div>
       )}
@@ -1128,7 +1409,9 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
           ask={(prompt, focus, ids, command) => submit(undefined, prompt, focus, ids, command)}
         />
       )}
-      {comparing && timeline.past.length > 0 && <Compare design={timeline.past.at(-1)!.design} />}
+      {comparing && !timeline.past.at(-1)?.record && timeline.past.length > 0 && (
+        <Compare design={timeline.past.at(-1)!.design} />
+      )}
       <div hidden={visual || collapsed} ref={dock} className="fluid-dock" data-floating={!!design}>
         <Notice
           phase={phase}
@@ -1141,7 +1424,8 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
           changes={changes}
           go={(id) => {
             pick(id, true);
-            if (id === "page") window.scrollTo({ top: 0, behavior: "instant" });
+            if (id === "page")
+              (scrollStage(root.current) ?? window).scrollTo({ top: 0, behavior: "instant" });
           }}
           dismiss={clearNotice}
           retry={retrySave}
@@ -1186,7 +1470,14 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
                 }}
               >
                 <span role="status" id="fluid-hint">
-                  Preview<span className="fluid-key-hint"> · Enter to apply</span>
+                  {canUsePreview
+                    ? "Preview · Using a control applies this change"
+                    : salesOnly && previewDesign.parts.length > 1
+                      ? "Preview · Separate site section"
+                      : salesOnly
+                        ? "Preview · Same records"
+                        : "Preview"}
+                  {!canUsePreview && <span className="fluid-key-hint"> · Enter to apply</span>}
                 </span>
                 <button type="button" onClick={cancelPreview} aria-label="Cancel preview">
                   Cancel
@@ -1240,8 +1531,8 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
             >
               {design && !text && (
                 <span className="fluid-short-hint" aria-hidden>
-                  {seed ? "Remix" : "Edit"}
-                  <span> this page</span>…
+                  {seed ? "Remix" : salesOnly ? "Ask" : "Edit"}
+                  {!seed && <span>{salesOnly ? " Fluid" : " page"}</span>}…
                 </span>
               )}
               {design && (
@@ -1259,15 +1550,23 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
                 ref={field}
                 rows={1}
                 maxLength={MAX_PROMPT}
-                aria-label="Describe your website or edit"
+                aria-label={
+                  salesOnly
+                    ? seed
+                      ? "Remix this sales workspace"
+                      : "Ask Fluid to change your workspace"
+                    : "Describe your website or edit"
+                }
                 aria-keyshortcuts="Control+k Meta+k /"
                 title="Ctrl or ⌘ K to switch between your app and the prompt. Type / for ideas."
                 placeholder={
                   design
                     ? seed
                       ? "Edit your own copy…"
-                      : "What would you like to change?"
-                    : "Describe a site or app. Change it as you use it."
+                      : salesOnly
+                        ? "Ask to change your workspace…"
+                        : "What would you like to change?"
+                    : "Describe an app or site. Adapt it as you work."
                 }
                 value={text}
                 readOnly={!hydrated || busy}
@@ -1277,6 +1576,8 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
                 aria-describedby={showing || previewDesign ? "fluid-hint" : undefined}
                 autoComplete="off"
                 onBlur={(event) => {
+                  if (canUsePreview && (!event.relatedTarget || stage.current?.contains(event.relatedTarget)))
+                    return;
                   if (!event.relatedTarget?.closest(".fluid-live-preview")) dismiss();
                 }}
                 onCompositionStart={() => {
@@ -1407,7 +1708,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
           close={closeToPrompt}
           choose={(value) => {
             flushSync(() => setModal(null));
-            propose(value);
+            propose(value, !!salesOnly);
           }}
         />
       )}
@@ -1436,6 +1737,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
               and prompts.
             </p>
           )}
+          {!activity && saved && <p>Start a blank canvas. You can open a fresh CRM with Try live demo.</p>}
           {activity && (
             <p>
               Leaving clears the work you entered in this app.{" "}

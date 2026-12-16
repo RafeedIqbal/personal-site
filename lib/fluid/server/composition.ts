@@ -5,6 +5,7 @@ import { MAX_SECTIONS, type Design, type Kind } from "../design.ts";
 import { settingImages } from "../subjects.ts";
 import { featureSource } from "../feature.ts";
 import { eventDate } from "../programme.ts";
+import { finishSite, strongPair } from "./website.ts";
 import { artDirect } from "./imagery.ts";
 import { wantsApp } from "./applications.ts";
 
@@ -198,6 +199,7 @@ function respectRoles(design: Design, prompt: string) {
     const colors = twoTone.exec(s);
     if (!colors || /\b(?:background|text|highlight|accent|headings?|button|except)\b/.test(s)) return;
     const [a, b] = colors.slice(1).map((name) => hues[name] ?? hex(name));
+    if (brandedPage(prompt) && !wantsApp(prompt) && strongPair(design.theme, a, b)) return;
     if (contrast(a, b) < 4.5) return;
     const invert =
       design.theme.background && contrast(design.theme.background, b) < contrast(design.theme.background, a);
@@ -256,7 +258,7 @@ export function finishComposition(design: Design, prompt: string, today = new Da
   if (
     wantsApp(prompt) &&
     !/\b(?:hero|cover|banner|headline|intro|masthead|header|welcome|landing|poster)\b/i.test(prompt) &&
-    design.parts.some((p) => p.kind === "dashboard" || p.kind === "workspace") &&
+    design.parts.some((p) => p.kind === "dashboard" || p.kind === "workspace" || p.kind === "crm") &&
     !design.parts.some((p) => p.settings.destination === "hero")
   ) {
     design.parts = design.parts.filter((p) => p.kind !== "hero");
@@ -285,7 +287,9 @@ export function finishComposition(design: Design, prompt: string, today = new Da
     !brandedPage(prompt) ||
     design.parts.length < 2 ||
     design.name === "Untitled" ||
-    design.parts.some((p) => ["masthead", "sidebar", "workspace", "envelope", "dashboard"].includes(p.kind))
+    design.parts.some((p) =>
+      ["masthead", "sidebar", "workspace", "envelope", "dashboard", "crm"].includes(p.kind),
+    )
   ) {
     const hero = design.parts.find((part) => part.kind === "hero");
     if (
@@ -306,6 +310,7 @@ export function finishComposition(design: Design, prompt: string, today = new Da
     (room() ? insert(design, "hero", { title: design.name, text: undefined }) : undefined);
   if (hero) {
     artDirect(design, hero, prompt);
+    finishSite(design, hero, prompt);
     // New branded pages only. Don't backfill older drafts or fixed seeds.
     if (
       !hero.settings.feature &&

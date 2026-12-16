@@ -1,3 +1,5 @@
+import { salesModes } from "../sales/schema.ts";
+import { entry } from "./spec.ts";
 import { time } from "./time.ts";
 import { controls } from "./interface.ts";
 import { optics } from "./optics.ts";
@@ -25,6 +27,14 @@ export const additions = {
   ...playroom,
   ...lab,
   ...sound,
+  crm: entry(
+    "sales",
+    "sales CRM",
+    "crm|client management|sales pipeline|deal tracker|customer relationship management|sales workspace|revenue workspace|pipeline manager|deal pipeline",
+    "A working sales CRM with local sample deals, contacts, live forecasts and follow-ups. Choose overview, pipeline, table, forecast, accounts, followups or calendar. Set the title to the workspace name. No rows.",
+    "studio",
+    [...salesModes],
+  ),
 };
 
 export type Addition = keyof typeof additions;

@@ -30,13 +30,9 @@ function Programme({ part, jump }: Action) {
   const count = items.length;
   return (
     <div className="fd-live-detail" role="group" aria-label="Featured event">
-      <button
-        className="fd-feature-link"
-        type="button"
-        onClick={() => jump(part.id)}
-        aria-label={"See schedule for " + item.title}
-      >
+      <button className="fd-feature-link" type="button" onClick={() => jump(part.id)}>
         <CalendarDays size={23} aria-hidden />
+        <span className="sr-only">See schedule for </span>
         <span aria-live="polite" aria-atomic="true" data-source-id={part.id} data-source-row={index}>
           <small data-edit-field={item.meta ? "meta" : item.tag ? "tag" : undefined}>
             {item.meta ? eventLabel(item.meta) : item.tag || "On the calendar"}
@@ -74,10 +70,11 @@ function Programme({ part, jump }: Action) {
 }
 
 function Shopping({ part, jump }: Action) {
-  const { offer, bagFor } = useInteractions();
+  const { offer, bagFor, design } = useInteractions();
   const bag = bagFor?.(part);
   if (!bag) return null;
   const count = Object.values(bag.quantities).reduce((n, v) => n + v, 0);
+  if (!count && design?.siteStyle && design.siteStyle === design.theme.style) return null;
   const total = cartTotals(
     part.items.map((row) => parsePrice(row.meta)),
     bag.quantities,

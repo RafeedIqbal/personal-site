@@ -99,6 +99,7 @@ const project = [
   row("Mark the bike parking", "Noor", "Sat", "Planned"),
 ];
 const samples: Partial<Record<Addition, Partial<Part>>> = {
+  crm: set("Relay"),
   workspace: set("Night Market", project),
   stoplist: set("Show and tell", values({ Welcome: 2, "Artist talk": 10, Questions: 5 })),
   priority: set("Which comes first?", project.slice(0, 4)),

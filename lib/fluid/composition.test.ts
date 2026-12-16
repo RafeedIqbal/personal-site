@@ -12,6 +12,8 @@ import { exampleCommand } from "./directions.ts";
 import { applyOperations, prepare } from "./server/compose.ts";
 import { canChooseStyle } from "./server/brief.ts";
 import { brandedPage, finishComposition } from "./server/composition.ts";
+import { alignment } from "./alignment.ts";
+import { finishSite, strongPair } from "./server/website.ts";
 import { insert, start } from "./catalog.ts";
 
 test("every theme has five distinct readable colorways and an exact saved gallery example", () => {
@@ -41,7 +43,7 @@ test("every theme has five distinct readable colorways and an exact saved galler
 
 test("subject matching, explicit images, combined briefs and stable local artwork", () => {
   const keys = new Set(assetIds);
-  assert(keys.size >= 444);
+  assert(keys.size >= 445);
   const credits = readFileSync("docs/fluid-assets.md", "utf8");
   for (const id of keys) {
     const media = images[id];
@@ -59,7 +61,10 @@ test("subject matching, explicit images, combined briefs and stable local artwor
   for (const [request, expected] of [
     ["A page for our bouldering gym", ["wallclimb", "gymwall", "boulder"]],
     ["An alpine climbing retreat", ["summitlight", "glacial", "ascent"]],
-    ["A site for a community cycling group", ["commute", "parklane", "cityride", "twowheels", "cycleway"]],
+    [
+      "A site for a community cycling group",
+      ["oakride", "cityride", "boulevard", "pace", "parklane", "cycleway"],
+    ],
     ["A local dance school for beginners", ["dancestudio", "rehearsal", "movement"]],
   ] as const) {
     const site = start("Setting", "studio");
@@ -194,4 +199,68 @@ test("a complete named look keeps working sections, combined requests go to the 
   assert.deepEqual(next.design.parts, d.parts);
   assert.equal(next.design.theme.style, "y2k");
   assert.equal(next.focus, "page");
+});
+
+test("A new photo brief frames the subject and honors explicit art direction and alignment", () => {
+  const make = () => {
+    const d = start("North Loop", "studio");
+    const nav = insert(d, "navbar");
+    const hero = insert(d, "hero", {
+      image: "oakride",
+      title: "Ride together",
+      text: "City routes, open roads and four weekend rides for anyone who wants to join us.",
+      settings: { variant: "stair" },
+    });
+    return { d, hero, nav };
+  };
+  const { d, hero, nav } = make();
+  d.theme.pattern = "blueprint";
+  finishSite(d, hero, "A welcoming cycling club with local rides.");
+  assert.equal(d.siteStyle, "studio");
+  assert.equal(d.theme.pattern, "plain");
+  assert.equal(d.theme.heading, "serif");
+  assert.equal(hero.settings.variant, "stack");
+  assert.equal(nav.settings.variant, "bar");
+  assert.equal(readDesign(d)?.parts.find((p) => p.kind === "hero")?.image, "oakride");
+  for (const prompt of [
+    "Keep the staircase photo",
+    "A 90s cycling club",
+    "Y2K cycling guide",
+    "A scrapbook website",
+    "A graphic poster",
+  ]) {
+    const original = make();
+    const before = structuredClone(original.d);
+    finishSite(original.d, original.hero, prompt);
+    assert.deepEqual(original.d, before, prompt);
+  }
+  const layout = make();
+  layout.d.theme.pattern = "blueprint";
+  layout.d.theme.radius = 0;
+  finishSite(layout.d, layout.hero, "Use a blueprint background and the image on the left");
+  assert.equal(layout.hero.settings.variant, "reverse");
+  assert.equal(layout.d.theme.pattern, "blueprint");
+  assert.equal(layout.d.theme.radius, 0);
+  assert.equal(alignment(layout.d, layout.hero).desktop, "left");
+  layout.d.theme.align = "right";
+  assert.equal(alignment(layout.d, layout.hero).desktop, "right");
+  layout.hero.settings.align = "center";
+  assert.equal(alignment(layout.d, layout.hero).desktop, "center");
+});
+
+test("Unassigned saturated brand colors become actions on a neutral ground in either order", () => {
+  for (const [a, b] of [
+    ["#191f23", "#ff7910"],
+    ["#ff7910", "#191f23"],
+  ]) {
+    const d = start();
+    assert.equal(strongPair(d.theme, a, b), true);
+    assert.equal(d.theme.accent, "#ff7910");
+    assert.equal(d.theme.background, "#191f23");
+    assert(contrast(d.theme.ink!, d.theme.background!) > 4.5);
+  }
+  const page = start();
+  const tone = structuredClone(page.theme);
+  assert.equal(strongPair(page.theme, "#ee6019", "#3b90ee"), false);
+  assert.deepEqual(page.theme, tone);
 });

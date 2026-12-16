@@ -58,6 +58,9 @@ export default function ReportEntry({
         <span className="fr-brand">
           <Waves size={16} aria-hidden />
           Fluid
+          {design.parts.length === 1 && design.parts[0].kind === "crm" && (
+            <small className="fr-adaptive">Adaptive interfaces</small>
+          )}
         </span>
       )}
       {editButton}

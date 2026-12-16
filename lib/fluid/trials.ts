@@ -3,6 +3,7 @@ import type { Kind } from "./design.ts";
 // Short, local interactions for the Ideas panel. The exact same components
 // and edit commands work when a visitor builds a larger page from scratch.
 export const trials = [
+  ["crm", "Relay CRM", "Rework a sales pipeline without losing a deal."],
   ["workspace", "Night Market", "Add a task. Switch views. Keep working."],
   ["writing", "A quiet draft", "Write a line, then try a different editing view."],
   ["checkout", "At the register", "Change a quantity, then check the same total in another view."],

@@ -521,7 +521,7 @@ export default function Builders({
           during development. They skip the model. A new phrasing or creative edit may still require a call.
           The original captures include a crop that led us to improve photo framing. The later demo shows a
           separate generation from the same brief. It used 3,668 input and 578 output tokens (about $0.000747)
-          with two local edits. We did not time that browser run.
+          for the site plan. We re-rendered it with the updated layout and a built-in AI-generated image of four riders. Both edits ran locally. This example has no browser timing.
         </p>
         <p>
           For the histogram, equal intervals over 5–35 km give counts of 5, 4, 2, 3 and 2. The last bin

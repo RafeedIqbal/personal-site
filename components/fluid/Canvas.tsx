@@ -373,6 +373,15 @@ function Hero({ part }: { part: Part }) {
   const heading = useTitleFit(part, design.theme);
   const art = part.image ?? (style === "orbital" ? "saturn" : null);
   const variant = currentMode(design, part);
+  const site = design.siteStyle === design.theme.style;
+  const broad = site && !!art && ["stack", "banner", "panorama", "editorial"].includes(variant);
+  const styledTitle =
+    site &&
+    (design.theme.heading ?? palette(design.theme)[3]) === "serif" &&
+    !part.settings.font &&
+    part.title.length <= 44
+      ? /^(.+?\s+)(\S+)$/u.exec(part.title)
+      : null;
   const framed =
     hasEdition(design) &&
     (style === "orbital" || style === "y2k") &&
@@ -409,7 +418,14 @@ function Hero({ part }: { part: Part }) {
       )}
       <h1 ref={heading} data-edit-field="title">
         <Mark part={part} />
-        {part.title}
+        {styledTitle ? (
+          <>
+            {styledTitle[1]}
+            <em>{styledTitle[2]}</em>
+          </>
+        ) : (
+          part.title
+        )}
       </h1>
     </>
   );
@@ -456,14 +472,21 @@ function Hero({ part }: { part: Part }) {
           {caption}
           {inset && detail}
         </div>
-        {art &&
+        {art && broad ? (
+          <div className="fd-lead-media">
+            <Picture image={art} priority />
+            {detail}
+          </div>
+        ) : (
+          art &&
           (framed ? (
             <EraArt image={art} jewel={style === "y2k"} />
           ) : (
             <Picture image={art} priority className={art === "saturn" ? "fd-planet" : ""} />
-          ))}
+          ))
+        )}
       </div>
-      {!inset && detail}
+      {!inset && !broad && detail}
     </>
   );
 }
@@ -656,6 +679,7 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
   const place = alignment(design, part);
   const heading = title ? headingAlignment(design, part) : undefined;
   const ownTitle = [
+    "crm",
     "divider",
     "envelope",
     "postcard",
@@ -740,7 +764,7 @@ function Section({ element }: ComponentRenderProps<{ id: string }>) {
               part.text && <p>{part.text}</p>}
           </div>
         )}
-        {design.parts.length === 1 && <LiveGuide part={part} />}
+        {design.parts.length === 1 && part.kind !== "crm" && <LiveGuide part={part} />}
         <RowScope part={part}>
           <Content part={part} primary={isFirst} />
         </RowScope>
@@ -849,10 +873,15 @@ function Canvas({
             tabIndex={-1}
             className="fd-page"
             data-style={design.theme.style}
+            data-site={design.siteStyle === design.theme.style || undefined}
             data-flow={design.theme.align}
             data-treatment={direction(design.theme.style)?.treatment}
             data-edition={hasEdition(design) ? "atlas" : undefined}
-            data-motif={hasEdition(design) ? motifFor(design.theme.style) : undefined}
+            data-motif={
+              hasEdition(design) && design.siteStyle !== design.theme.style
+                ? motifFor(design.theme.style)
+                : undefined
+            }
             data-display={design.theme.heading ?? palette(design.theme)[3]}
             data-motion={design.theme.motion}
             data-pattern={pattern(design.theme)}

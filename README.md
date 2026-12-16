@@ -6,7 +6,11 @@ The reading view, mobile section menu, and case disclosures work without JavaScr
 
 ## Fluid
 
-Open `/fluid` and select **Try live demo**, or present directly from `/fluid/demo`. Add a task, ask for “Show team workload” and switch the board to a calendar. The chart and calendar read from the same tasks while the interface changes. You can also start with a blank prompt and build a single-page website. This route uses JavaScript. The demo, catalog and direct edits work without provider credentials.
+Open [/fluid](http://localhost:3000/fluid) and select **Try live demo**, open [Relay CRM](http://localhost:3000/fluid/demo) directly, or [follow a deal through five changes](http://localhost:3000/fluid/demo#tour). Select Northstar and ask “Set Northstar value to $60k”, “Calculate 8% commission” and “Chart commission by owner”. Switch from a sales rep's day to the team dashboard or finance view. The same deal now contributes $4,800 in commission. Selections and unfinished forms follow the data. Records are local examples and reset on reload. [Night Market](http://localhost:3000/fluid/demo/tasks) demonstrates the same idea with tasks.
+
+You can also start with a blank prompt and build a single-page website. This route uses JavaScript. The demo, catalog and direct edits work without provider credentials.
+
+Try “What if Northstar closes?” to test a discount against current deals, or “Compare this quarter to last quarter” to drill into the records behind a chart. Use **Switch role** to change how you work without changing the data.
 
 Open **How it works** for an interactive system diagram, model costs and a side-by-side comparison of the same brief across nine tools. Try `/fluid/demo/club` to run the follow-up edits on a second version of the cycling club. The [evaluation guide](docs/fluid-evaluation.md) includes screenshots, prompts, results and reproduction steps.
 
@@ -29,7 +33,8 @@ npm run dev
 - `npm run lint`: run ESLint
 - `npm run test:dependencies`: check the ESLint dependency replacements (fast-glob and minimatch)
 - `npm run test:fluid` checks the editor, provider routing and snapshot store offline.
-- `npm run test:ui`: build the app and run the Playwright browser and axe accessibility checks
+- `npm run test:ui` builds the app and runs the Playwright browser and axe accessibility checks
+- `npm run eval:fluid:requests` verifies 43 plain-language sales requests against a local build. `npm run eval:fluid:adaptive` measures how quickly the same deal carries across 11 interface changes. See the [local setup and timing definitions](docs/fluid-evaluation.md#changing-a-working-crm).
 - `npm run typecheck`: generate route types and check TypeScript without emitting files
 
 ## Verification

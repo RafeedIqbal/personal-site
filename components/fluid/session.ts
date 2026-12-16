@@ -1,3 +1,4 @@
+import type { QueryPoint } from "./sales/Actions";
 import { flushSync } from "react-dom";
 import { kinds, styles, type Design, type Edit, type Theme } from "@/lib/fluid/design";
 import { displayTheme, styleNames } from "@/lib/fluid/directions";
@@ -6,11 +7,26 @@ import { trialCommand, addCommand } from "@/lib/fluid/suggestions";
 import { palette } from "@/lib/fluid/colors";
 import { dollars, totals, type Receipt, type MeasuredCall } from "@/lib/fluid/usage";
 import { draftActions, type Draft, type DraftAction } from "./history";
+import { scrollStage } from "./fit";
 import { faces } from "./theme";
 import { warmWidgets } from "./extra/Extra";
 
-export type Step = Pick<Edit, "design" | "focus"> & { description: string };
-export type Timeline = { past: Step[]; future: Step[] };
+export type Step = Pick<Edit, "design" | "focus"> & { description: string; filterChange?: boolean };
+export type TimelinePoint = Step & { record?: string; view?: boolean; query?: QueryPoint };
+export type Timeline = { past: TimelinePoint[]; future: TimelinePoint[] };
+
+// A targeted "undo record change" can reach past a layout edit. Remove
+// exactly its marker and leave the intervening design entries in order.
+export function recordMarker(
+  history: Timeline,
+  step: TimelinePoint,
+  event: "commit" | "undo" | "redo",
+): Timeline {
+  const remove = (items: TimelinePoint[]) => items.filter((p) => p.record !== step.record);
+  const add = (items: TimelinePoint[]) => [...items.slice(-19), step];
+  if (event === "undo") return { past: remove(history.past), future: add(history.future) };
+  return { past: add(history.past), future: event === "redo" ? remove(history.future) : [] };
+}
 export const emptyTimeline: Timeline = { past: [], future: [] };
 
 export function recordChange(
@@ -110,6 +126,35 @@ export async function showEdit(theme: Theme, update: () => void) {
 export function revealWorkspace(root: HTMLElement | null, before: Design | null, after: Design) {
   if (!root || !before) return false;
   for (const next of after.parts) {
+    if (next.kind === "crm") {
+      const previous = before.parts.find((p) => p.id === next.id);
+      if (!previous) return false;
+      if (JSON.stringify(previous.settings) !== JSON.stringify(next.settings)) {
+        const frame = scrollStage(root);
+        const section = root.querySelector('[data-id="' + next.id + '"]');
+        if (frame && section) {
+          const old = previous.settings.sales?.panels,
+            newPanels = next.settings.sales?.panels;
+          const inserted = newPanels?.find((k) => !(old ?? ["charts", "deals", "kpis"]).includes(k));
+          const target =
+            inserted &&
+            section.querySelector(
+              {
+                funnel: ".rs-funnel",
+                tasks: ".rs-next",
+                owners: ".rs-team",
+                charts: ".rs-reports",
+                kpis: ".rs-kpis",
+                deals: ".rs-records",
+              }[inserted],
+            );
+          if (target) target.scrollIntoView({ block: "nearest", behavior: "instant" });
+          else frame.scrollTo({ top: 0, behavior: "instant" });
+          return true;
+        }
+      }
+      continue;
+    }
     if (next.kind !== "workspace") continue;
     const prev = before.parts.find((p) => p.id === next.id && p.kind === next.kind);
     if (!prev) continue;
@@ -135,12 +180,14 @@ export function revealWorkspace(root: HTMLElement | null, before: Design | null,
     const toolbar =
       root.querySelector(".fluid-live-preview") ?? root.querySelector(".fluid-dock:not([hidden])");
     const pinned = root.querySelector(".fd-navbar[data-sticky=true]");
+    const frame = scrollStage(root);
     const top =
-      (pinned && getComputedStyle(pinned).position === "sticky" ? pinned.getBoundingClientRect().bottom : 0) +
-      12;
+      (pinned && getComputedStyle(pinned).position === "sticky"
+        ? pinned.getBoundingClientRect().bottom
+        : (frame?.getBoundingClientRect().top ?? 0)) + 12;
     const bottom = (toolbar?.getBoundingClientRect().top ?? innerHeight) - 14;
     const delta = box.top < top ? box.top - top : Math.min(box.top - top, Math.max(0, box.bottom - bottom));
-    if (bottom > top && delta) window.scrollBy({ top: delta, behavior: "instant" });
+    if (bottom > top && delta) (frame ?? window).scrollBy({ top: delta, behavior: "instant" });
     return true;
   }
   return false;
@@ -149,13 +196,15 @@ export function revealEdit(root: HTMLElement | null, edit: Edit) {
   if (!root || edit.focus === "page") return;
   const section = root.querySelector<HTMLElement>('[data-id="' + edit.focus + '"]');
   if (!section) return;
+  const stage = scrollStage(root);
+  const frame = stage?.getBoundingClientRect();
   const dock = root.querySelector(".fluid-dock:not([hidden])")?.getBoundingClientRect();
   const pinned = root.querySelector<HTMLElement>(".fd-navbar[data-sticky=true]");
   const top =
     (pinned && getComputedStyle(pinned).position === "sticky" && section !== pinned
       ? pinned.getBoundingClientRect().bottom
-      : 0) + 14;
-  const bottom = (dock?.top ?? innerHeight) - 14;
+      : (frame?.top ?? 0)) + 14;
+  const bottom = (frame?.bottom ?? dock?.top ?? innerHeight) - 14;
   const box = section.getBoundingClientRect();
   // A histogram’s title is only part of the result. When the whole
   // section does not fit, keep the plot, ticks, and units visible together.
@@ -167,13 +216,13 @@ export function revealEdit(root: HTMLElement | null, edit: Edit) {
     const available = bottom - top;
     const last = rule && title && rule.bottom - title.top <= available ? rule.bottom : scale.bottom;
     const first = Math.min(bars.top, Math.max(box.top, last - available));
-    window.scrollBy({ top: first - top, behavior: "instant" });
+    (stage ?? window).scrollBy({ top: first - top, behavior: "instant" });
   } else if (
     box.top < top - 8 ||
     box.top > bottom - 70 ||
     (box.bottom > bottom && box.height <= bottom - top)
   ) {
-    window.scrollBy({ top: box.top - top, behavior: "instant" });
+    (stage ?? window).scrollBy({ top: box.top - top, behavior: "instant" });
   }
   if (animate(edit.design.theme))
     section.animate(

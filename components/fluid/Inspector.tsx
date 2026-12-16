@@ -73,27 +73,31 @@ export default function Inspector({
             <span>Visual edits</span>
           </button>
         )}
-        <button
-          type="button"
-          aria-label={part && !picking ? "Pick a section · " + label : "Pick a section"}
-          title={part ? "Editing " + label + " · Pick a section" : "Pick a section"}
-          disabled={busy}
-          aria-pressed={picking}
-          onClick={togglePick}
-        >
-          <MousePointer2 size={16} />
-          {!picking && <span>{label}</span>}
-        </button>
-        {part && !picking && (
-          <button
-            type="button"
-            aria-label="Clear section target"
-            title="Edit the whole page"
-            disabled={busy}
-            onClick={() => pick("page")}
-          >
-            <X size={14} />
-          </button>
+        {!(design.parts.length === 1 && design.parts[0].kind === "crm") && (
+          <>
+            <button
+              type="button"
+              aria-label={part && !picking ? "Pick a section · " + label : "Pick a section"}
+              title={part ? "Editing " + label + " · Pick a section" : "Pick a section"}
+              disabled={busy}
+              aria-pressed={picking}
+              onClick={togglePick}
+            >
+              <MousePointer2 size={16} />
+              {!picking && <span>{label}</span>}
+            </button>
+            {part && !picking && (
+              <button
+                type="button"
+                aria-label="Clear section target"
+                title="Edit the whole page"
+                disabled={busy}
+                onClick={() => pick("page")}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </>
         )}
       </div>
       {picking ? (
@@ -163,6 +167,7 @@ export default function Inspector({
             <Undo
               disabled={busy || !timeline.past.length}
               description={timeline.past.at(-1)?.description}
+              compare={!timeline.past.at(-1)?.record && !timeline.past.at(-1)?.query}
               undo={() => travel(false)}
               peek={peek}
             />

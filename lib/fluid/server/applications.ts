@@ -6,6 +6,7 @@ import { isAddition, additions } from "../sets/index.ts";
 type Use = [RegExp, Kind[], string?];
 // prettier-ignore
 const uses: Use[] = [
+  [/\b(?:crm|(?:sales|deals?|revenue) (?:crm|pipeline|tracker|operations|management|workspace|forecast|analytics)|customer relationship management|(?:manage|track) (?:my |the |our )?(?:sales|deals|prospects|leads|opportunities))\b/,["crm"],"Use a single crm for live sample deals, filters, reports, accounts and follow-ups. One view at a time. Preserve the crm id when editing and change its variant instead of generating unrelated charts or tables."],
   [/\b(?:kanban|work ?spaces?|(?:manag(?:e|ing)|track(?:ing)?|organi[sz](?:e|ing)|plan(?:ning)?|keep track of) (?:(?:a|our|my|the|team's|team|freelance) ){0,3}(?:projects?|tasks?|to[ -]?dos?)|project (?:hub|tracker|board|management|manager|planner)|project tasks?|sprint|tasks? (?:board|planner|manager|management|tracking|tracker|list|calendar)|(?:task|project) assignments?|(?:team|studio) workload|assign (?:projects?|tasks?)|reschedul(?:e|ing) (?:jobs|tasks|projects)|team (?:board|planner)|plan (?:my|the|our)(?: team'?s)? week|to[ -]?do app)\b/, ["workspace","priority","stoplist","standup","weekly","goalboard"], "Use one workspace for multiple views of the same tasks. Give its rows specific owners, days and stages."],
   [/\b(?:time ?box|time block|(?:organi[sz]e|plan|structure|arrange) (?:my|the) day|morning routine|daily (?:planner|routine)|habit|personal productivity|day plan)/,["daybook","routine","weekly","priority","waterclock","goalboard"]],
   [/\b(?:shift|duty|chores?|rota|roster|on call|volunteer)/,["rotation","weekly","attendance","volunteer","pairings","timezones"]],
@@ -85,7 +86,7 @@ export function wantsApp(input: string) {
     )
   )
     return false;
-  return /\b(?:app(?:lication)?|tool|software|interface|work ?spaces?|editor|tracker|planner|calculator|simulator|dashboard|kanban|manager|playground|checkout|time ?sheet|workbench|creative coding|to[ -]?do|project (?:board|management)|task (?:board|list)|billable hours|track my|plan (?:my|the|our)|manag(?:e|ing) (?:my |the )?(?:tasks?|projects?))\b/.test(
+  return /\b(?:crm|deals? pipeline|sales pipeline|app(?:lication)?|tool|software|interface|work ?spaces?|editor|tracker|planner|calculator|simulator|dashboard|kanban|manager|playground|checkout|time ?sheet|workbench|creative coding|to[ -]?do|project (?:board|management)|task (?:board|list)|billable hours|track my|plan (?:my|the|our)|manag(?:e|ing) (?:my |the )?(?:tasks?|projects?))\b/.test(
     s,
   );
 }

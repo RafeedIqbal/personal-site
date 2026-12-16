@@ -1,7 +1,7 @@
 "use client";
 
 import Editor from "./Editor";
-import { FirstWorkspace } from "./extra/Extra";
+import { FirstWidget } from "./extra/Extra";
 import { collection } from "./sets/common";
 import Workspace from "./sets/Workspace";
 import type { Props } from "./extra/common";
@@ -16,8 +16,8 @@ const renderBoard = (props: Props) => <Board {...props} />;
 
 export default function LiveDemo({ demo }: { demo: Step }) {
   return (
-    <FirstWorkspace.Provider value={renderBoard}>
+    <FirstWidget.Provider value={{kind:"workspace",render:renderBoard}}>
       <Editor demo={demo} />
-    </FirstWorkspace.Provider>
+    </FirstWidget.Provider>
   );
 }

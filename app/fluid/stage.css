@@ -1,0 +1,436 @@
+/* Active apps and new site builds get a bounded work area. Keep the composer separate
+   from the last visible rows rather than covering the data under it. */
+.fluid-editor[data-bounded]:not([data-visual]) {
+  --stage-height: max(220px, calc(100dvh - var(--fluid-keyboard, 0px)));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: var(--stage-height);
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  background: #fafbfc;
+}
+.fluid-editor[data-bounded]:not([data-visual]) > .fr-entry {
+  grid-row: 1;
+  background: var(--paper);
+  z-index: 3;
+}
+.fluid-editor[data-bounded]:not([data-visual]) > .fluid-stage {
+  grid-row: 2;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 8px;
+}
+.fluid-editor[data-bounded]:not([data-visual]) .fd-content {
+  padding-bottom: 0;
+}
+.fluid-editor[data-bounded]:not([data-visual]) .fd-page {
+  min-height: 100%;
+  --dock-height: 0px;
+}
+.fluid-editor[data-bounded]:not([data-visual]) .fluid-stage:not(:last-child) .rs {
+  min-height: calc(var(--stage-height) - 140px);
+}
+.fluid-editor[data-bounded]:not([data-visual]) > .fluid-dock[data-floating="true"] {
+  grid-row: 3;
+  position: relative;
+  bottom: auto;
+  left: auto;
+  transform: none;
+  margin: 12px auto max(12px, env(safe-area-inset-bottom));
+}
+.fluid-editor[data-bounded]:not([data-visual]) > .fluid-dock:not([hidden])::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: calc(100% + 11px);
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  height: 1px;
+  background: #dfe2e8;
+}
+.fluid-editor[data-bounded]:not([data-visual]) .fluid-composer {
+  background: #1b2032;
+  border-color: #30384d;
+  box-shadow: 0 4px 12px #182e4517;
+}
+.fluid-editor[data-bounded]:not([data-visual]) .fluid-composer:focus-within {
+  border-color: #7c76f4;
+  box-shadow:
+    0 0 0 3px #c4c0fa55,
+    0 4px 14px #2b31511c;
+}
+.fluid-editor[data-bounded]:not([data-visual]) .fluid-composer .fluid-send:not(:disabled) {
+  background: #dcd9ff;
+  color: #30288a;
+}
+.fluid-editor[data-bounded]:not([data-visual]) .fluid-composer .fluid-tool:hover:not(:disabled) {
+  background: #3a435e;
+}
+.fluid-editor[data-bounded]:not([data-visual]) .fluid-dock .fluid-live-preview {
+  position: relative;
+  inset: auto;
+  margin: 0 auto 7px;
+  background: #1d2334;
+}
+@media (min-width: 820px) {
+  .fluid-editor[data-bounded]:not([data-visual], [data-minimized]) > .fr-entry {
+    min-height: 54px;
+    background: white;
+    color: #1b2132;
+  }
+  .fluid-editor[data-bounded]:not([data-visual]) .fluid-inspector:not(:has(.fluid-pick, .fluid-looks)) {
+    position: fixed;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 350px);
+    background: #f4f5f8;
+    color: #323b50;
+    box-shadow: none;
+    border: 1px solid #e4e6ed;
+    --fluid-focus: #443fc8;
+  }
+  .fluid-editor[data-bounded] .fluid-inspector:not(:has(.fluid-pick, .fluid-looks)) .fluid-controls {
+    border-color: #d8dce6;
+  }
+  .fluid-editor[data-bounded]
+    .fluid-inspector:not(:has(.fluid-pick, .fluid-looks))
+    .fluid-controls
+    button:is(:hover, [aria-pressed="true"]):not(:disabled) {
+    background: white;
+    color: #393397;
+    box-shadow: 0 1px 4px #23255718;
+  }
+  .fluid-editor[data-bounded]
+    .fluid-inspector:not(:has(.fluid-pick, .fluid-looks))
+    .fluid-controls
+    button[aria-disabled="true"] {
+    opacity: 0.46;
+  }
+  .fluid-editor[data-bounded]
+    .fluid-inspector:not(:has(.fluid-pick, .fluid-looks))
+    .fluid-controls
+    button.fluid-open-visual {
+    background: none;
+    color: inherit;
+  }
+}
+@media (max-width: 819px) {
+  .fluid-editor[data-bounded]:not([data-visual]) > .fluid-dock[data-floating="true"] {
+    margin-block: 7px max(8px, env(safe-area-inset-bottom));
+  }
+  .fluid-editor[data-bounded]:not([data-visual]) > .fluid-dock:not([hidden])::before {
+    bottom: calc(100% + 6px);
+  }
+}
+.fluid-editor[data-bounded]:not([data-visual]) .fluid-stage {
+  --fluid-bar: 0px;
+}
+.fluid-editor[data-bounded][data-minimized]:not([data-visual]) > .fluid-stage {
+  grid-row: 2/4;
+}
+.fluid-editor[data-bounded]:not([data-visual]) .fluid-demo-edits button {
+  box-shadow: none;
+  background: white;
+  border-color: #d8dfe6;
+  color: #1b2132;
+}
+.fluid-editor[data-bounded]:not([data-visual]) .fluid-demo-edits button:hover {
+  background: #edf1f7;
+}
+.fluid-editor[data-bounded]:not([data-visual]) .fluid-demo-edits button:focus-visible {
+  outline-color: #4e42bd;
+}
+@container rs-shell (min-width:980px) {
+  .fd-page .rs .rs-aside {
+    align-self: start;
+    position: sticky;
+    top: 0;
+    min-height: 0;
+    max-height: calc(100dvh - 145px);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .fd-page .rs[data-nav="right"] {
+    --rail-angle: 270deg;
+  }
+  .fd-page .rs:not([data-nav="top"]) {
+    background: linear-gradient(
+      var(--rail-angle, 90deg),
+      var(--app-rail, var(--rs-tint)) 0 calc(var(--rs-rail) - 1px),
+      var(--rs-line) calc(var(--rs-rail) - 1px) var(--rs-rail),
+      var(--paper) var(--rs-rail)
+    );
+  }
+  .fd-page .rs:not([data-nav="top"]) .rs-aside {
+    background: transparent;
+    border-right: 0;
+  }
+}
+
+/* Base the sales rail on the space that's actually left after the
+   composer, feedback and preview controls have taken their share. */
+.fluid-editor[data-adaptive]:not([data-visual]) > .fluid-stage {
+  container: crm-stage / size;
+}
+@container rs-shell (min-width:980px) {
+  .fluid-editor[data-adaptive]:not([data-visual]) .fd-page .rs:not([data-nav="top"]) .rs-aside {
+    height: 100cqh;
+    max-height: 100cqh;
+    scroll-padding-block: 6px;
+  }
+  .rs:not([data-nav="top"]) .rs-aside > * {
+    flex-shrink: 0;
+  }
+  .rs:not([data-nav="top"]) .rs-aside .rs-profile {
+    margin-top: auto;
+  }
+}
+@container crm-stage (min-width:980px) and (max-height:858px) {
+  .rs:not([data-nav="top"]) .rs-aside {
+    padding-block: 19px 14px;
+    gap: 18px;
+  }
+  .rs .rs-aside .rs-experiment {
+    padding: 17px 0 0;
+    gap: 9px;
+  }
+  .rs .rs-aside .rs-prompts button {
+    padding: 8px 7px;
+    font-size: clamp(12px, 0.9em, 14px);
+  }
+  .rs .rs-aside .rs-profile {
+    padding-top: 12px;
+  }
+}
+@container crm-stage (min-width:980px) and (max-height:778px) {
+  .rs:not([data-nav="top"]) .rs-aside {
+    padding-block: 14px;
+    gap: 13px;
+  }
+  .rs:not([data-nav="top"]) .rs-aside nav {
+    gap: 2px;
+  }
+  .rs:not([data-nav="top"]) .rs-aside nav button {
+    min-height: 36px;
+    padding: 7px 10px;
+  }
+  .rs .rs-aside .rs-experiment {
+    padding: 12px 0 0;
+    gap: 7px;
+  }
+  .rs .rs-aside .rs-prompts button {
+    min-height: 34px;
+    padding: 7px;
+  }
+  .rs .rs-aside .rs-prompts {
+    gap: 5px;
+  }
+}
+@container crm-stage (min-width:980px) and (max-height:706px) {
+  .rs .rs-aside .rs-profile {
+    display: none;
+  }
+}
+@container crm-stage (min-width:980px) and (max-height:636px) {
+  .rs .rs-aside .rs-prompts button:nth-child(n + 5) {
+    display: none;
+  }
+}
+@container crm-stage (min-width:980px) and (max-height:596px) {
+  .rs .rs-aside .rs-prompts button:nth-child(2) {
+    display: none;
+  }
+  .rs .rs-aside .rs-prompts button:nth-child(4) {
+    display: flex;
+  }
+  .rs:not([data-nav="top"]) .rs-aside nav button {
+    min-height: 33px;
+    padding-block: 5px;
+  }
+}
+@container crm-stage (min-width:980px) and (max-height:539px) {
+  .rs .rs-aside .rs-prompts button:nth-child(3) {
+    display: none;
+  }
+}
+@container crm-stage (min-width:980px) and (max-height:479px) {
+  .rs .rs-aside .rs-prompts button:nth-child(n + 2) {
+    display: none;
+  }
+  .rs:not([data-nav="top"]) .rs-aside {
+    gap: 8px;
+    padding-block: 9px;
+  }
+}
+
+/* The frame belongs to the running application. Carry its actual accessible
+   colours through the header, tablet surround and prompt dock. */
+.fluid-editor[data-adaptive]:not([data-visual]) {
+  --adaptive-line: color-mix(in srgb, var(--ink) 13%, var(--paper));
+  --adaptive-surface: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  background: var(--adaptive-surface);
+}
+.fluid-editor[data-adaptive]:not([data-visual]) > .fr-entry[data-created] {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--adaptive-line);
+}
+.fluid-editor[data-adaptive]:not([data-visual]) > .fluid-dock:not([hidden])::before {
+  background: var(--adaptive-line);
+}
+.fluid-editor[data-adaptive]:has(.rs[data-dark="true"]) .fluid-composer {
+  background: color-mix(in srgb, var(--paper) 91%, var(--ink));
+  border-color: color-mix(in srgb, var(--paper) 72%, var(--ink));
+}
+.fluid-editor[data-adaptive]:has(.rs[data-dark="true"]) .fluid-composer:focus-within {
+  border-color: var(--strong);
+}
+.fluid-editor[data-adaptive]:not([data-visual]):is([data-device="phone"], [data-device="tablet"]) {
+  background:
+    radial-gradient(circle, var(--adaptive-line) 0.7px, transparent 0.9px) 0 0/15px 15px,
+    var(--adaptive-surface);
+}
+@media (min-width: 820px) {
+  .fluid-editor[data-adaptive]:not([data-visual]) .fluid-inspector:not(:has(.fluid-pick, .fluid-looks)) {
+    --fluid-focus: var(--strong);
+    color: var(--ink);
+    background: var(--adaptive-surface);
+    border: 1px solid var(--adaptive-line);
+    box-shadow: none;
+  }
+  .fluid-editor[data-adaptive]:not([data-visual])
+    .fluid-inspector:not(:has(.fluid-pick, .fluid-looks))
+    .fluid-controls {
+    border-color: var(--adaptive-line);
+  }
+  .fluid-editor[data-adaptive]:not([data-visual])
+    .fluid-inspector:not(:has(.fluid-pick, .fluid-looks))
+    .fluid-controls
+    button:is(:hover, [aria-pressed="true"]):not(:disabled) {
+    color: var(--strong);
+    background: var(--paper);
+  }
+}
+.fluid-editor[data-opening] > .fluid-dock {
+  visibility: hidden;
+}
+.fluid-opening {
+  position: fixed;
+  bottom: 18px;
+  display: flex;
+  z-index: 5;
+  gap: 9px;
+  align-items: center;
+  justify-self: center;
+  padding: 12px 20px;
+  border-radius: 40px;
+  border: 1px solid var(--adaptive-line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+@media (min-width: 346px) and (max-width: 819px) {
+  .fluid-editor[data-adaptive]:not([data-visual], [data-minimized]) > .fr-entry {
+    min-height: 48px;
+  }
+  .fluid-editor[data-adaptive]:not([data-visual]) .fluid-inspector:not(:has(.fluid-looks)) {
+    position: fixed;
+    top: 5px;
+    left: calc(50% - 17px);
+    transform: translateX(-50%);
+    z-index: 4;
+    display: flex;
+    --fluid-focus: var(--strong);
+    max-width: calc(100vw - 210px);
+    color: var(--ink);
+    background: var(--adaptive-surface);
+    border-color: var(--adaptive-line);
+    box-shadow: none;
+    padding: 1px 4px;
+    margin: 0;
+  }
+  .fluid-editor[data-adaptive] .fluid-inspector .fluid-controls {
+    border-color: var(--adaptive-line);
+  }
+  .fluid-editor[data-adaptive] .fluid-inspector .fluid-controls button {
+    min-width: 36px;
+    min-height: 34px;
+    padding-inline: 6px;
+  }
+  .fluid-editor[data-adaptive]
+    .fluid-inspector
+    .fluid-controls
+    button:is(:hover, [aria-pressed="true"]):not(:disabled) {
+    background: var(--paper);
+    color: var(--strong);
+  }
+  .fluid-editor[data-adaptive] .fluid-inspector .fluid-controls button.fluid-open-visual {
+    background: transparent;
+    color: var(--ink);
+  }
+}
+@media (max-width: 540px) {
+  .fluid-editor[data-adaptive] .fluid-inspector .fluid-open-visual span {
+    display: none;
+  }
+}
+
+.fluid-resume {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px 12px;
+  font:
+    500 13px/1.35 system-ui,
+    sans-serif;
+  color: #303359;
+  background: #efefff;
+  border-block-end: 1px solid #d6d7f0;
+}
+.fluid-resume small {
+  margin-inline-start: 6px;
+  font-size: 12px;
+  color: #494c72;
+}
+.fluid-resume button {
+  min-height: 36px;
+  padding-inline: 10px;
+  border-radius: 9px;
+  color: #303359;
+  cursor: pointer;
+  font-weight: 600;
+}
+.fluid-resume button:first-of-type {
+  background: #443cd4;
+  color: white;
+}
+.fluid-resume button:hover {
+  text-decoration: underline;
+}
+.fluid-resume button:focus-visible {
+  outline: 2px solid #33299e;
+  outline-offset: 2px;
+}
+@media (max-width: 580px) {
+  .fluid-resume {
+    gap: 6px;
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .fluid-resume svg {
+    display: none;
+  }
+  .fluid-resume small {
+    display: block;
+    margin: 0;
+  }
+  .fluid-resume button {
+    padding-inline: 6px;
+    line-height: 1.2;
+  }
+}

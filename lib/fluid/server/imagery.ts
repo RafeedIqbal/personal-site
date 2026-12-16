@@ -63,6 +63,24 @@ const supporting = new Set<ImageId>([
   "succulent",
   "blocks",
 ]);
+// These wide establishing shots keep the subject legible at phone sizes.
+// A matching category still outranks a photogenic but unrelated picture.
+const establishing = new Set<ImageId>([
+  "oakride",
+  "pace",
+  "cityride",
+  "boulevard",
+  "vinyl",
+  "displaycase",
+  "summitlight",
+  "glacial",
+  "wallclimb",
+  "bookroom",
+  "dancestudio",
+  "pizzapie",
+  "vineyard",
+  "latte",
+]);
 const mixed = /\b(?:mixed media|collage|mix (?:art|photos)|montage)\b/i;
 const typeOnly =
   /\b(?:no|without|omit|skip|hide) (?:any |a |all |the |stock )*(?:imagery|images?|pictures?|photos?|photography|art)|\b(?:typographic only|text[ -]only|type[ -]only)\b/i;
@@ -124,6 +142,8 @@ export function artDirect(design: Design, hero: Part, prompt: string) {
       const score =
         Math.max(0, 8 - i * 1.8) +
         (context.includes(id) ? 6 : 0) +
+        (establishing.has(id) ? 1.8 : 0) +
+        (id === "oakride" && context[0] === id ? 6 : 0) +
         (id === cover ? 4 : 0) -
         (assigned.has(id) ? 6 : 0) +
         (width >= height ? 2 : -1) +

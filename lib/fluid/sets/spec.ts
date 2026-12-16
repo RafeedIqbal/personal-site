@@ -3,6 +3,7 @@ import type { Style } from "../design.ts";
 // Metadata travels with search and validation. Keep example content and the
 // interactive implementations in separate modules so opening Fluid stays cheap.
 export const collections = {
+  sales: "Sales & reporting",
   lab: "Creative coding",
   sound: "Sound studio",
   playroom: "Puzzles",

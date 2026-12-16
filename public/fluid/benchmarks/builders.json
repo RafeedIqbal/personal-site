@@ -419,11 +419,11 @@
   "laterExample": {
     "date": "15 Dec 2026",
     "plan": "Separate generation",
-    "note": "The club demo uses the same build prompt, a different layout and updated photo framing. Each follow-up ran locally.",
+    "note": "We re-rendered a separate generation with the new layout rules and a built-in AI-generated cycling image. The token estimate covers the site plan. Both follow-ups ran locally.",
     "steps": [
       {
         "image": "club-1.jpg",
-        "alt": "The newer example pairs Ride together with a stepped crop of three cyclists, four rides and four questions.",
+        "alt": "Ride together above a wide photograph-style illustration of four cyclists on a tree-lined street, followed by four dates and an FAQ.",
         "outcome": "observed",
         "note": "A separate saved example, with a bookmarked ride control in the hero.",
         "cost": "$0.000747"

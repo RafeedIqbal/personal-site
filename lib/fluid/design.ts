@@ -1,3 +1,4 @@
+import { salesSchema } from "./sales/schema.ts";
 import { preserveHeroLinks } from "./feature.ts";
 import { sourceIds, tracksRows } from "./rowKeys.ts";
 import { collectionVariants } from "./sets/index.ts";
@@ -258,6 +259,7 @@ export const settingsSchema = z.strictObject({
   density: z.enum(["compact", "comfortable", "roomy"]).optional(),
   scope: z.enum(["all", "open", "mine", "mine-open"]).optional(),
   ...taskSettings,
+  sales: salesSchema.optional(),
   measure: z.enum(["hours", "points", "cost"]).optional(),
   font: font.optional(),
   size: number(12, 160).optional(),
@@ -332,6 +334,7 @@ export const partSchema = z
     if (kind === "button" && settings.variant !== "jump" && !part.text)
       invalid("This button needs a message.");
     if (settings.side && kind !== "sidebar") invalid("Only a sidebar can change sides.");
+    if (settings.sales && kind !== "crm") invalid("Sales settings belong to a CRM.");
     if (!validTaskSettings(settings)) invalid("Check task fields, order and grouping.");
     if ((settings.measure || settings.grouping || settings.fields || settings.order) && kind !== "workspace")
       invalid("Task fields belong to a workspace.");
@@ -395,6 +398,9 @@ export const designSchema = z
   .strictObject({
     version: z.literal(1),
     edition: z.literal("atlas").optional(),
+    // Opt in only new branded layouts. Existing snapshots retain their original
+    // presentation and changing to another named theme restores its full style.
+    siteStyle: z.enum(styles).optional(),
     name: word,
     theme: themeSchema,
     parts: z.array(partSchema).min(1).max(MAX_SECTIONS),

@@ -45,6 +45,7 @@ function collection(load: () => Promise<{ default: ComponentType<Props> }>) {
 }
 const loading = () => undefined;
 const groups = {
+  sales: collection(() => import("../sales/SalesApp")),
   time: collection(() => import("../sets/Time")),
   interface: collection(() => import("../sets/Interface")),
   optics: collection(() => import("../sets/Optics")),
@@ -86,10 +87,10 @@ function Loaded({ group, props }: { group: keyof typeof groups; props: Props }) 
   return <loaded.default {...props} />;
 }
 
-export const FirstWorkspace = createContext<((props: Props) => ReactNode) | null>(null);
+export const FirstWidget = createContext<{kind: Part["kind"]; render: (props: Props) => ReactNode} | null>(null);
 
 export default function Extra(props: Props) {
-  const renderBoard = useContext(FirstWorkspace);
+  const initial = useContext(FirstWidget);
   const { kind } = props.part;
   if (!isExtra(kind)) return null;
   const group = elements[kind].group;
@@ -99,7 +100,7 @@ export default function Extra(props: Props) {
       data-set={group}
       data-mode={props.part.settings.variant ?? (isAddition(kind) ? additions[kind].modes[0] : undefined)}
     >
-      {renderBoard && kind === "workspace" ? renderBoard(props) : <Loaded group={group} props={props} />}
+      {initial?.kind === kind ? initial.render(props) : <Loaded group={group} props={props} />}
     </div>
   );
 }

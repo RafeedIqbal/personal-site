@@ -56,6 +56,7 @@ export function Picture({
       style={
         {
           "--image-ratio": photo.width + " / " + photo.height,
+          "--lead-ratio": photo.width / photo.height,
           "--photo-x": x + "%",
           "--photo-y": y + "%",
         } as CSSProperties

@@ -59,6 +59,14 @@ export function useTitleFit(part: Part, theme: Theme) {
 
 // Native focus scrolling handles most cases. When a visible, keyboard-focused
 // control is behind the floating composer or pinned bar, clear just that overlap.
+// The contained editor scrolls its stage. Independent canvases and Visual
+// Edits still scroll the window. Measure these edges after a toolbar changes.
+export function scrollStage(editor: Element | null) {
+  return editor?.matches("[data-bounded]:not([data-visual])")
+    ? editor.querySelector<HTMLElement>(":scope > .fluid-stage")
+    : null;
+}
+
 export function revealControl(event: FocusEvent<HTMLDivElement>) {
   const control = event.target;
   const page = event.currentTarget;
@@ -70,6 +78,8 @@ export function revealControl(event: FocusEvent<HTMLDivElement>) {
     const box = control.getBoundingClientRect();
     const menu = page.querySelector<HTMLElement>(".fd-navbar[data-sticky=true]");
     const editor = page.closest(".fluid-editor");
+    const stage = scrollStage(editor);
+    const frame = stage?.getBoundingClientRect();
     const dock = editor?.querySelector(".fluid-dock:not([hidden])")?.getBoundingClientRect();
     const header = editor?.querySelector("[data-minimized] > .fr-entry");
     const pinned = menu && getComputedStyle(menu).position === "sticky";
@@ -77,14 +87,17 @@ export function revealControl(event: FocusEvent<HTMLDivElement>) {
       Math.max(
         viewport?.offsetTop ?? 0,
         header?.getBoundingClientRect().bottom ?? 0,
+        frame?.top ?? 0,
         pinned ? menu.getBoundingClientRect().bottom : 0,
       ) + 10;
     const covers = dock && box.right > dock.left && box.left < dock.right;
-    const bottom = (covers ? dock.top : viewport ? viewport.offsetTop + viewport.height : innerHeight) - 10;
+    const bottom =
+      (frame?.bottom ?? (covers ? dock.top : viewport ? viewport.offsetTop + viewport.height : innerHeight)) -
+      10;
     if (bottom <= top) return;
     const shift =
       box.top < top || box.height >= bottom - top ? box.top - top : Math.max(0, box.bottom - bottom);
-    if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: "instant" });
+    if (Math.abs(shift) > 1) (stage ?? window).scrollBy({ top: shift, behavior: "instant" });
   });
 }
 

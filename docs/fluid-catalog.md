@@ -1,6 +1,22 @@
 # Fluid · Change the interface while you work
 
-Start on [a blank canvas](http://localhost:3000/fluid) and choose **Try live demo**, or [open the demo directly](http://localhost:3000/fluid/demo). Add a task to Night Market. Type **Show team workload** and apply the preview. Click your bar to narrow the board, then finish the task. The chart updates from the same records. Ask for **Chart tasks by day** and move the task to another day. Try **Switch to calendar view** or **Show one task at a time**. Change the theme. You should still find your task on the right day with its completion state intact.
+Start on [a blank canvas](http://localhost:3000/fluid) and choose **Try live demo**, or [open Relay CRM](http://localhost:3000/fluid/demo). Pick a deal, edit its amount and leave a note unfinished. Use **Switch role** and **Explore → Workspace** to see what changes and what remains. The [walkthrough](fluid.md#change-the-interface-while-you-work) includes exact steps.
+
+| Try in Relay | What the same data can do |
+| --- | --- |
+| **Group deals by owner** | Move a card to reassign the deal. Switch back to a table to see the new owner. |
+| **Add a stage called Negotiation at 90%** | Drag a deal into the new column, or select the stage with the keyboard. Compare the new weighted pipeline. |
+| **Calculate 8% commission** | Inspect commission on every deal, then ask for **Chart commission by owner**. Lost deals pay zero. |
+| **Add a number field called Seats** | Enter a seat count and ask for **Calculate Per Seat as deal value / Seats**. A missing or zero divisor has no result. |
+| **Plan my day as a sales rep** | Work through overdue follow-ups. Switch to **Build my team dashboard** for the whole team. |
+| **What’s my pipeline worth?** | Explore live value and weighted value by stage. Click a bar to check its records. |
+| **Compare this quarter to last quarter** | Switch periods or choose a bar from either period to check the deals behind it. |
+| **Add a sales rep named Sam Brown** | Assign a deal to the rep, see it on the team board, then filter by the new owner. |
+| **Save this view as Weekly review** | Reopen the layout and filters from the heading while continuing with current data. Pins and team changes last until reload. |
+| **Show the finance view** | See costs and profit. Adjust the sales goal, then filter the deal list from a chart. |
+| **Add a histogram of deal values** | Change the bin count and select a range. The matching rows update as records change. |
+
+For the [task planner](http://localhost:3000/fluid/demo/tasks), add a task to Night Market. Type **Show team workload** and apply the preview. Click your bar to narrow the board, then finish the task. The chart updates from the same records. Ask for **Chart tasks by day** and move the task to another day. Try **Switch to calendar view** or **Show one task at a time**. Change the theme. You should still find your task on the right day with its completion state intact.
 
 To change a whole site, start with **Add a navbar**, **Add a sidebar** and **Add a guestbook**. Type a message in the guestbook. Ask **Make it 90s**, then **Make it more minimalist**. Both changes run locally and keep the draft. A longer request such as “Make a neighborhood site with a gig calendar and a guestbook” can use the online planner.
 
@@ -15,7 +31,7 @@ This is a local experiment in how software can adapt to a person. Each prompt ca
 
 ### Turn your own field into a view
 
-1. Open the demo and type **Add a task called Buy ice due Friday**. The new card is part of this session. **Assign Buy ice to Maya** moves its workload.
+1. Open the task planner and type **Add a task called Buy ice due Friday**. The new card is part of this session. **Assign Buy ice to Maya** moves its workload.
 2. Choose **Add a priority field**. Preview, cancel and reapply it. Give Buy ice a high priority. Try **Group tasks by Priority** and **Chart tasks by Priority**. Change the value on the card to move it between lanes and update the chart.
 3. Add another control with **Add an Area dropdown with Stage, Food and Lights**. Choose Food, then try **Sort tasks by Area**. Text, number, date and time fields also support sorting. A checkbox such as **Add a checkbox called Approved** can split the board or chart into Yes and No.
 4. Move between the board and the prompt with **Ctrl K** or **⌘ K**. Type **Show my open tasks on a compact calendar** and try **Show all tasks** to bring the other owners back. **Switch to dark mode** changes the design and keeps the work in place.
@@ -23,13 +39,14 @@ This is a local experiment in how software can adapt to a person. Each prompt ca
 
 Use the fields or the exact task commands above for session data. A custom field's name and dropdown choices are design content. A creative prompt can go to a provider and the resulting design can appear in a snapshot. Keep secrets and real customer data out of prompts.
 
-## Twelve experiments to try
+## Thirteen experiments to try
 
 Choose **Fluid → Ideas → Live apps**, or send the opening command below. Each example and the exact edits here run without a model request. A visitor can preview a change, cancel it, or apply it. Choose a section on a longer page to change that instance.
 
 | Start | Do something first | Change the interface |
 | --- | --- | --- |
-| Try the live demo | Add a task and change its owner | Show team workload |
+| Try the live demo | Edit a deal and keep a draft | Group deals by owner |
+| Try the task demo | Add a task and change its owner | Show team workload |
 | Open a writing desk | Write a paragraph | Switch to focus view |
 | Open a checkout preview | Change a quantity | Switch to register view |
 | Open a timesheet | Log time on a project | Switch to chart view |
@@ -60,12 +77,12 @@ Task searches and selections on a workload chart stay local. Previewing **Show o
 
 | Inventory | Count | How to verify |
 | --- | ---: | --- |
-| Components | 300 | 27 original components, 81 earlier additions and 192 new components across 12 collections |
-| Component views | 900 | Named, selectable renderings for 299 components. Hero layouts have their own catalog |
-| Additional variants | 601 | 900 views less one baseline view for each of the 299 components |
+| Components | 301 | 27 original components, 81 earlier additions and 193 further components across 13 collections |
+| Component views | 907 | Named, selectable renderings for 300 components. Hero layouts have their own catalog |
+| Additional variants | 607 | 907 views less one baseline view for each of the 300 components |
 | Themes | 200 | 66 established designs and 134 new directions with working examples |
 | Hero layouts | 75 | 24 established compositions and 51 new layouts |
-| Images | 444 | 430 local photographs and 14 local illustrations. See the [asset manifest](fluid-assets.md) |
+| Images | 445 | 430 local photographs, 14 local illustrations and one generated cycling scene. See the [asset manifest](fluid-assets.md) |
 
 The counts exclude differences in text, palette, photo, screen width, alignment and density. A changing number or a button's active state does not add a variant. A calendar and a task board are two views of a single workspace. The workload chart is an optional feature of that workspace. It contributes no additional component or variant to these totals.
 
@@ -74,6 +91,7 @@ Each of the following collections adds 16 components. Search the labels in **Exp
 | Collection | Examples |
 | --- | --- |
 | Planning & time | Live workspace, meeting agenda, weekly planner, timesheet, interval trainer |
+| Sales & reporting | CRM with a live board, deal list, overview, forecasts, accounts, follow-ups and calendar |
 | Navigation & inputs | Command palette, tree picker, section map, split pane, multi-step form |
 | Photography | Darkroom, crop studio, magnifier, image accordion, proofing tools |
 | Type & motion | Kinetic type, image text mask, monogram, word clock, split-flap display |

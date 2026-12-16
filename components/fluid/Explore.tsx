@@ -14,6 +14,9 @@ import { assetIds, images } from "@/lib/fluid/images";
 import { imagePlaces, imageLabel } from "@/lib/fluid/pictures";
 import { sites } from "@/lib/fluid/examples";
 import { starters } from "@/lib/fluid/starters";
+import { workspaceExamples } from "@/lib/fluid/sales/appearance";
+import { views } from "@/lib/fluid/sales/options";
+import type { SalesMode } from "@/lib/fluid/sales/schema";
 import { trials } from "@/lib/fluid/trials";
 import Dialog from "./Dialog";
 import { Picture } from "./Collections";
@@ -69,7 +72,7 @@ const searchBatch = 60;
 
 // The position follows the full catalog, even when a search or an existing
 // singleton hides a card. See scripts/fluid-previews.mts.
-function sample(set: "elements" | "themes" | "covers" | "variants" | "trials", index: number) {
+function sample(set: "elements" | "themes" | "covers" | "variants" | "trials" | "workspace", index: number) {
   const sheet = Math.floor(index / 12);
   const row = Math.floor((index % 12) / 4);
   return (
@@ -78,7 +81,7 @@ function sample(set: "elements" | "themes" | "covers" | "variants" | "trials", i
       data-preview={set}
       style={
         {
-          "--sheet-image": "url(/fluid/previews/" + set + "-" + sheet + ".webp?v=4)",
+          "--sheet-image": "url(/fluid/previews/" + set + "-" + sheet + ".webp?v=5)",
           backgroundPosition: (index % 4) * (100 / 3) + "% " + row * 50 + "%",
         } as CSSProperties
       }
@@ -96,7 +99,7 @@ type Entry = {
   onPage?: boolean;
   disabled?: boolean;
 };
-type Category = "Variants" | "Ideas" | "Elements" | "Themes" | "Colors" | "Covers" | "Images";
+type Category = "Workspace" | "Variants" | "Ideas" | "Elements" | "Themes" | "Colors" | "Covers" | "Images";
 
 function library(
   category: Category,
@@ -105,6 +108,24 @@ function library(
   target: string,
 ): Entry[] {
   switch (category) {
+    case "Workspace": {
+      return [
+        ...workspaceExamples.map((recipe, i) => ({ ...recipe, preview: sample("workspace", i) })),
+        ...modeGallery.flatMap(({ kind, mode }, i) =>
+          kind === "crm"
+            ? [
+                {
+                  name: views[mode as SalesMode],
+                  detail: "Keep your deals and selections",
+                  group: "Views",
+                  prompt: "Switch to " + views[mode as SalesMode] + " view",
+                  preview: sample("variants", i),
+                },
+              ]
+            : [],
+        ),
+      ];
+    }
     case "Images":
       return assetIds.map((key) => {
         const { tags, alt, src } = images[key];
@@ -258,6 +279,7 @@ function library(
 }
 function categoriesFor(design: Design | null, canPlace: boolean) {
   const tabs: Category[] = design ? ["Elements", "Themes", "Colors"] : ["Ideas", "Elements", "Themes"];
+  if (design?.parts.length === 1 && design.parts[0].kind === "crm") tabs.unshift("Workspace");
   if (design?.parts.some((p) => p.kind === "hero")) tabs.push("Covers");
   if (canPlace) tabs.push("Images");
   return tabs;
@@ -273,7 +295,8 @@ type Props = {
 export default function Explore({ design, target, initialQuery, close, choose }: Props) {
   // Search all available categories until the visitor selects a particular one.
   const [category, setCategory] = useState<Category | null>(null);
-  const section = category ?? (design ? "Elements" : "Ideas");
+  const inApp = design?.parts.length === 1 && design.parts[0].kind === "crm";
+  const section = category ?? (inApp ? "Workspace" : design ? "Elements" : "Ideas");
   const [query, setQuery] = useState(initialQuery);
   const search = useRef<HTMLInputElement>(null);
   const [group, setGroup] = useState("");
@@ -303,18 +326,20 @@ export default function Explore({ design, target, initialQuery, close, choose }:
     );
   }, [across, section, design, place, places.length, target]);
   const choices =
-    section === "Elements" || section === "Variants"
-      ? [
-          ...(section === "Variants" && items.some((item) => item.onPage) ? [onPage] : []),
-          ...Object.values(groups),
-        ]
-      : section === "Ideas"
-        ? ["Live apps", "Website ideas"]
-        : section === "Themes"
-          ? [classic, ...families]
-          : section === "Covers"
-            ? [classic, ...Object.values(coverGroups)]
-            : [];
+    section === "Workspace"
+      ? ["Workflows", "Workspace styles", "Views"]
+      : section === "Elements" || section === "Variants"
+        ? [
+            ...(section === "Variants" && items.some((item) => item.onPage) ? [onPage] : []),
+            ...Object.values(groups),
+          ]
+        : section === "Ideas"
+          ? ["Live apps", "Website ideas"]
+          : section === "Themes"
+            ? [classic, ...families]
+            : section === "Covers"
+              ? [classic, ...Object.values(coverGroups)]
+              : [];
   const entries = group
     ? items.filter((item) => (group === onPage ? item.onPage : group === item.group))
     : items;
@@ -385,13 +410,17 @@ export default function Explore({ design, target, initialQuery, close, choose }:
     <Dialog className="fluid-explore fluid-modal" name="Explore Fluid" onClose={close}>
       <h2>Explore Fluid</h2>
       <p>
-        {section === "Variants" && design
-          ? "Switch views to keep working with the same data, or add another tool."
-          : section === "Ideas" && !across
-            ? "Try a live app for free. Change its layout while you work."
-            : section === "Themes" && !design
-              ? "Send an example as shown for free, or edit its prompt to create a new site."
-              : "Pick a prompt, then make it your own before sending."}
+        {inApp && !across && section === "Elements"
+          ? "These add independent sections outside your sales workspace. Open Workspace to change how you work with existing deals."
+          : section === "Workspace" && !across
+            ? "Try a new workflow, layout or view on your current deals. Preview the change, then apply it or cancel."
+            : section === "Variants" && design
+              ? "Switch views to keep working with the same data, or add another tool."
+              : section === "Ideas" && !across
+                ? "Try a live app for free. Change its layout while you work."
+                : section === "Themes" && !design
+                  ? "Send an example as shown for free, or edit its prompt to create a new site."
+                  : "Pick a prompt, then make it your own before sending."}
       </p>
       <div className="fluid-explore-tabs" role="group" aria-label="Browse by category">
         {tabs.map((tab) => (

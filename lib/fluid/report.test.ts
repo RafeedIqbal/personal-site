@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { changes, frames, distribution, type Observation } from "./report/adaptive.ts";
 import { comparisonPath, initialComparison, readComparison } from "./report/links.ts";
 import { metrics, percentile, ranked, tasks, type Study } from "./report/metrics.ts";
 import {
@@ -300,4 +301,50 @@ test("comparison links address only known report outputs on the club example", (
     "/fluid/demo/club#compare/all/histogram/private",
   ])
     assert.equal(readComparison(url(path)), null);
+});
+
+test("The adaptive benchmark has every typed command and both timing boundaries for every session", () => {
+  const data = JSON.parse(readFileSync("public/fluid/benchmarks/adaptive.json", "utf8"));
+  assert.equal(data.build, "production");
+  assert.equal(data.environment.host, "loopback");
+  assert.deepEqual(data.environment.viewports, frames);
+  assert.ok(data.rounds >= 10);
+  assert.equal(data.completed, data.rounds * frames.length);
+  assert.equal(data.apiRequests, 0);
+  assert.equal(data.modelTokens, 0);
+  assert.equal(data.modelCostUSD, 0);
+  assert.deepEqual(
+    data.commands,
+    changes.map(([id, text]) => ({ id, text })),
+  );
+  const rows: Observation[] = data.observations;
+  assert.equal(rows.length, changes.length * data.completed);
+  for (let i = 1; i <= data.rounds; i++)
+    for (const viewport of frames) {
+      const group = rows.filter((r) => r.round === i && r.width === viewport.width);
+      assert.deepEqual(
+        group.map((r) => r.step),
+        changes.map(([key]) => key),
+      );
+      for (const r of group) {
+        assert.deepEqual(Object.keys(r).sort(), ["inputMs", "round", "step", "submitMs", "width"]);
+        assert(Number.isFinite(r.inputMs) && r.submitMs > 0 && r.inputMs >= r.submitMs);
+      }
+    }
+  const summary = distribution(rows);
+  assert.equal(
+    summary.median,
+    percentile(
+      rows.map((r) => r.submitMs),
+      0.5,
+    ),
+  );
+  assert.equal(
+    summary.p95,
+    percentile(
+      rows.map((r) => r.submitMs),
+      0.95,
+    ),
+  );
+  assert.equal(distribution(rows, "inputMs").max, Math.max(...rows.map((r) => r.inputMs)));
 });

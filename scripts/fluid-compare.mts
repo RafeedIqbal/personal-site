@@ -136,12 +136,18 @@ async function receipt(page: Page) {
 async function savePicture(page: Page, path: string) {
   const stage = page.locator(".fluid-stage:not([inert]) .fd-page");
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await stage.evaluate((node) => node.closest(".fluid-stage")?.scrollTo({ top: 0, behavior: "instant" }));
   await waitForCanvasMedia(page, path);
   await stage.screenshot({
     path,
     quality: 90,
     animations: "disabled",
-    style: ".fluid-dock, .fr-entry, vercel-live-feedback, nextjs-portal {visibility:hidden !important}",
+    style: `
+      .fluid-editor[data-bounded] {display:block !important; height:auto !important}
+      .fluid-editor[data-bounded]>.fluid-stage {overflow:visible !important}
+      .fluid-editor[data-bounded]>.fluid-dock {display:none !important}
+      .fluid-dock, .fr-entry, vercel-live-feedback, nextjs-portal {visibility:hidden !important}
+    `,
   });
 }
 

@@ -3,6 +3,9 @@ import { literalHeadline } from "./literal.ts";
 import { positionChart } from "./chartPlacement.ts";
 import { featureRequest, featureSource } from "./feature.ts";
 import { distributionRequest, mentionsDistribution, setDistribution } from "./distribution.ts";
+import { salesSteps } from "./sales/language.ts";
+import { appearance } from "./sales/appearance.ts";
+import { configureCrm, startsCrm, crmTheme } from "./sales/commands.ts";
 import { workspaceScope } from "./workspace.ts";
 import { adapt, demo } from "./adapt.ts";
 import { modeLabel } from "./modes.ts";
@@ -394,6 +397,8 @@ export function directEdit(input: string, prior: Design | null, focus = "", vari
     const changed = directEdit(starter.change, starter.design, "page");
     return changed && { ...changed, focus: "page" };
   }
+  if (prior?.parts.some((p) => p.kind === "crm" && (prior.parts.length === 1 || p.id === focus)))
+    input = salesSteps(input);
   if (mentionsDistribution(input) && !/\bthen\b/i.test(input) && distributionRequest(input).data)
     return directStep(input, prior, focus);
   // A sequence is atomic. If any step needs the planner send it the whole brief,
@@ -525,8 +530,7 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
     if (heading) {
       const hero = pick(design, "hero", focus);
       if (!hero || (heading.previous !== undefined && heading.previous !== hero.title)) return null;
-      if (heading.value.length > 90)
-        throw new FluidError("That headline is too long. Try a shorter one.");
+      if (heading.value.length > 90) throw new FluidError("That headline is too long. Try a shorter one.");
       hero.title = heading.value;
       return done(hero.id);
     }
@@ -564,6 +568,67 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
       return done(part.id);
     }
   }
+  if (prior) {
+    const sales = design.parts.filter((p) => p.kind === "crm");
+    const crm = sales.find((p) => p.id === focus) ?? (sales.length === 1 ? sales[0] : undefined);
+    if (
+      crm &&
+      (crm.id === focus || design.parts.length === 1 || /\b(?:deals?|sales|crm|pipeline)\b/.test(s))
+    ) {
+      const name =
+        /^(?:rename|call|name|change|set) (?:the |this |my )?(?:app|crm|workspace|title|sales app|it)(?: (?:title|name))? (?:to |as |to say )?["“]?(.+?)["”]?$/i.exec(
+          raw,
+        );
+      if (
+        name &&
+        !/^(?:color|colour|font|size|layout|theme|by|style|into|view|background|in|to)\b/i.test(name[1]) &&
+        /^(?:rename|call|name)\b| (?:name|title) to /i.test(raw)
+      ) {
+        crm.title = name[1].trim();
+        if (design.parts.length === 1) design.name = crm.title;
+        return done(crm.id);
+      }
+      if (
+        /^(?:make (?:it|this|the (?:app|table|crm)) |use (?:a )?)?(?:denser|more dense|compact|more compact|tighter|denser rows?|compact mode|compact layout|dense mode|less spacing)$/.test(
+          s,
+        )
+      ) {
+        crm.settings.density = "compact";
+        return done(crm.id, undefined, true);
+      }
+      if (
+        /^(?:make (?:it|this|the (?:app|table|crm)) |use (?:a )?)?(?:roomier|more spacious|less dense|more roomy|comfortable|roomy mode|more spacing|spacious layout|easier to (?:read|scan)|more readable)$/.test(
+          s,
+        )
+      ) {
+        crm.settings.density = "roomy";
+        return done(crm.id, undefined, true);
+      }
+      if (
+        /^(?:round (?:the )?corners more|make (?:the )?(?:corners|cards|buttons) (?:rounder|more rounded))$/.test(
+          s,
+        )
+      ) {
+        design.theme.radius = Math.min(40, (design.theme.radius ?? 12) + 6);
+        return done("page", undefined, true);
+      }
+      if (
+        colorEdit &&
+        /^(?:(?:set|use|apply|change) (?:the |our |my |this )?(?:brand|primary|accent) colou?r (?:to )?|make (?:it|the crm) )(?:#[0-9a-f]{3,6}|[a-z]+)$/.test(
+          s,
+        )
+      ) {
+        const accent = hex(colorEdit[0]);
+        if (design.parts.length === 1) {
+          design.theme.accent = accent;
+          delete crm.settings.accent;
+        } else crm.settings.accent = accent;
+        return done(crm.id, undefined, true);
+      }
+      if (appearance(design, crm, raw)) return done(crm.id, undefined, true);
+      if (configureCrm(crm, raw)) return done(crm.id, undefined, true);
+    }
+  }
   if (mentionsDistribution(s)) {
     const spec = distributionRequest(raw);
     if (spec.simple && (spec.data || spec.title || spec.count !== undefined)) {
@@ -576,6 +641,12 @@ function directStep(input: string, prior: Design | null, focus: string): Edit | 
       if (prior && !current) positionChart(design, part);
       return done(part.id, undefined, true);
     }
+  }
+  if (!prior && (startsCrm(s) || (demo(s) && !/task|workspace/.test(s)))) {
+    design.theme = crmTheme();
+    const section = insert(design, "crm");
+    if (/\bdark\b/.test(s)) setColorMode(design.theme, true);
+    return done(section.id);
   }
   if (!prior && demo(s)) {
     design.theme = {

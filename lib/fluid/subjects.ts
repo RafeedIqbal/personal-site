@@ -151,6 +151,7 @@ const subjects: [RegExp, ImageId[]][] = [
     [
       "pace",
       "boulevard",
+      "oakride",
       "pedal",
       "peloton",
       "bikeclub",
@@ -287,7 +288,9 @@ export function settingImages(prompt: string): readonly ImageId[] {
     if (
       /\b(?:neighbou?rhood|community|leisure|social|casual|commute\w*|city|family|weekends?)\b/i.test(prompt)
     )
-      return ["commute", "parklane", "cityride", "twowheels", "cycleway"];
+      return /\b(?:commut\w*|infrastructure|bike lanes?)\b/i.test(prompt)
+        ? ["commute", "cycleway", "parklane", "cityride"]
+        : ["oakride","cityride","boulevard","pace","parklane","cycleway"];
   }
   if (/\b(?:indoor (?:rock )?climb\w*|(?:climbing|bouldering) (?:gym|hall|centre|center))\b/i.test(prompt))
     return ["wallclimb", "boulder", "gymwall"];

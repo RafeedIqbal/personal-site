@@ -17,7 +17,7 @@ import type { Part } from "@/lib/fluid/design";
 import { changeTasks, type TaskRecords } from "@/lib/fluid/taskActions";
 import { useTaskActions } from "../TaskActions";
 import { useTaskFlow } from "./useTaskFlow";
-import { TaskFilters, useInteractions } from "../Interactions";
+import { AppFilters, useInteractions } from "../Interactions";
 import { useScratch, type ViewProps } from "./common";
 import "./Workspace.css";
 
@@ -253,7 +253,7 @@ export default function Workspace({ part, mode }: ViewProps) {
     design?.theme.motion !== false && part.settings.motion !== false,
   );
   const by = !showMode && state.breakdown !== undefined ? state.breakdown : part.settings.breakdown;
-  const filterVersion = useContext(TaskFilters)[part.id] ?? 0;
+  const filterVersion = useContext(AppFilters)[part.id] ?? 0;
   const currentFilters = filterVersion === (state.filterVersion ?? 0);
   const search = currentFilters ? state.search : "";
   const selected =

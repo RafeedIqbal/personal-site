@@ -4,6 +4,7 @@ import type { ImageId } from "./images.ts";
 // a wide header. These are CSS object-position percentages, not pixels.
 // Images with centered subjects and illustrations use the midpoint.
 const offsets: Partial<Record<ImageId, [number, number]>> = {
+  oakride: [44, 24],
   cityride: [37, 27],
   parklane: [93, 63],
   spokes: [42, 63],

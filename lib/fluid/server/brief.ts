@@ -487,7 +487,7 @@ export function themeCandidates(request: string, prior?: Design | null, variatio
     rangeForSubject ??
     matched[0]?.[1] ??
     (relatedStyles.length ? (["studio", "slate", "ink"] as Style[]) : fallback);
-  const app = wantsApp(prompt) && tools.kinds.includes("workspace");
+  const app = wantsApp(prompt) && tools.kinds.some(k=>k==="workspace"||k==="crm");
   if (app && !named && !prior && variation) {
     styles.add(rotate<Style>(["slate", "studio", "lantern", "inbox", "cloud", "graphite"], seed)[0]);
   }
@@ -529,6 +529,7 @@ export function shortlist(request: string, design: Design | null): Kind[] {
   ) {
     const relevant = subjects.filter(([pattern]) => pattern.test(prompt));
     const tools = toolsFor(prompt);
+    if (!design&&wantsApp(prompt)&&tools.kinds[0]==="crm")return [...new Set<Kind>(["crm",...matches])];
     if (
       !design &&
       wantsApp(prompt) &&
@@ -605,7 +606,7 @@ export function artDirection(request: string, existing: Design | null) {
   const { hint, kinds: tools } = toolsFor(prompt);
   if (wantsApp(prompt)) {
     leads.length = 0;
-    if (tools.includes("workspace"))
+    if (tools.includes("workspace")&&!tools.includes("crm"))
       leads.push(
         "Build the actual task app as one workspace with the requested views, owner, stage and weekday for each record. The UI already handles search, add, reassignment, reschedule, completion, hiding done, undo, views and task totals. Provide useful realistic records, not descriptions of features. Do not duplicate the same records in other sections.",
       );

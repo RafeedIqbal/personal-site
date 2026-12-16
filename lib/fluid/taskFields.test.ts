@@ -16,7 +16,7 @@ const edit = (prompt: string, page: Design | null = null) => {
   assert.ok(result, prompt);
   return result.design;
 };
-const demo = () => edit("Try the live demo");
+const demo = () => edit("Try the task demo");
 const patch = (page: Design, set: string[], input: Item[] = [], prompt = "") =>
   applyOperations(
     page,

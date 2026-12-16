@@ -61,6 +61,8 @@ export function tokens(theme: Theme, part?: Part): Variables {
     "--heading-scale": scale[s?.font ?? theme.heading ?? heading] ?? 1,
     "--copy-scale": scale[s?.font ?? theme.body ?? body] ?? 1,
     "--paper": bg,
+    "--card": contrast(bg,"#ffffff") < contrast(bg,"#000000") ? mix(bg,"#ffffff",68) : mix(bg,"#ffffff",7),
+    "--detail": contrast(primary,fg)<1.6 ? (contrast(bg,"#ffffff")<3?"#db853a":"#ffbf69") : primary,
     "--ink": fg,
     "--accent": primary,
     "--photo-action": cover,

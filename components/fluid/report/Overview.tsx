@@ -1,52 +1,73 @@
+import Adaptive from "./Adaptive";
 import { useState } from "react";
-import { ArrowRight, ArrowUpRight, ChartNoAxesColumn, Columns2, ListChecks } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChartNoAxesColumn, Columns2, Table2 } from "lucide-react";
+import { changeStage, starterDeals } from "@/lib/fluid/sales/data";
+import { money, summarize } from "@/lib/fluid/sales/metrics";
 
-const tasks = ["Print the stall signs", "Call the musicians", "Light the lanterns"];
+const sample = starterDeals("2026-12-15").deals.slice(0, 3);
 const views = [
-  ["List", ListChecks],
+  ["Deals", Table2],
   ["Board", Columns2],
   ["Chart", ChartNoAxesColumn],
 ] as const;
 
 function SwitchViews() {
   const [view, select] = useState(0);
-  const [checked, toggle] = useState([true, false, false]);
-  const done = checked.filter(Boolean).length;
-  const row = (i: number) => (
-    <label key={tasks[i]} className="fr-task">
-      <input
-        type="checkbox"
-        checked={checked[i]}
-        onChange={() => toggle((old) => old.map((v, n) => (i === n ? !v : v)))}
-      />
-      <span>{tasks[i]}</span>
-    </label>
-  );
+  const [deals, update] = useState(sample);
+  const total = summarize(deals);
+  const portion = (100 * total.revenue) / total.amount;
+  const row = (i: number) => {
+    const deal = deals[i];
+    const checked = deal.stage === "Won";
+    return (
+      <label key={deal.id} className="fr-mini-deal">
+        <input
+          type="checkbox"
+          checked={checked}
+          aria-label={deal.company + " won"}
+          onChange={() =>
+            update((old) =>
+              old.map((d, n) =>
+                n === i
+                  ? changeStage(
+                      d,
+                      checked ? (sample[n].stage === "Won" ? "Proposal" : sample[n].stage) : "Won",
+                    )
+                  : d,
+              ),
+            )
+          }
+        />
+        <span>{deal.company}</span>
+        <strong>{money(deal.amount)}</strong>
+      </label>
+    );
+  };
   return (
     <div className="fr-live">
       <div className="fr-row">
-        <strong>Night Market</strong>
-        <span role="status">
-          {done} of {tasks.length} done
-        </span>
+        <strong>Relay CRM</strong>
+        <span role="status">{money(total.revenue)} won</span>
       </div>
-      <div className="fr-switch" role="group" aria-label="Task view">
+      <div className="fr-switch" role="group" aria-label="Deal view">
         {views.map(([label, Icon], i) => (
-          <button key={label} aria-pressed={view === i} onClick={() => select(i)}>
+          <button type="button" key={label} aria-pressed={view === i} onClick={() => select(i)}>
             <Icon size={15} aria-hidden />
             {label}
           </button>
         ))}
       </div>
       {view === 0 ? (
-        <div className="fr-list">{tasks.map((_, i) => row(i))}</div>
+        <div className="fr-list">{deals.map((_, i) => row(i))}</div>
       ) : view === 1 ? (
         <div className="fr-board">
-          {["To do", "Done"].map((title, n) => (
+          {["Open", "Won"].map((title, n) => (
             <div key={title}>
-              <b>{title}</b>
-              {tasks.map((_, i) => Number(checked[i]) === n && row(i))}
-              {!checked.includes(!!n) && <p>No tasks</p>}
+              <b>
+                {title} · {n ? total.won : total.open}
+              </b>
+              {deals.map((d, i) => (d.stage === "Won") === Boolean(n) && row(i))}
+              {!(n ? total.won : total.open) && <p>No deals</p>}
             </div>
           ))}
         </div>
@@ -55,16 +76,19 @@ function SwitchViews() {
           <div
             aria-hidden
             className="fr-dial"
-            style={{ background: "conic-gradient(var(--strong) " + (done / 3) * 100 + "%,var(--wash) 0)" }}
+            style={{ background: "conic-gradient(var(--strong) " + portion + "%,var(--wash) 0)" }}
           >
-            <strong>{Math.round((done / 3) * 100)}%</strong>
+            <strong>{Math.round(portion)}%</strong>
           </div>
           <div>
-            <strong>{done} complete</strong>
-            <p>{tasks.length - done} remaining</p>
+            <strong>{money(total.revenue)} won</strong>
+            <p>{money(total.pipeline)} open</p>
           </div>
         </div>
       )}
+      <p className="fr-mini-note">
+        {view === 2 ? "Share of total deal value won." : "Check a deal to mark it won."} Three sample deals.
+      </p>
     </div>
   );
 }
@@ -74,44 +98,49 @@ export default function Overview({ jump }: { jump: (i: number) => void }) {
     <>
       <div className="fr-lead">
         <div>
-          <p className="fr-kicker">A live experiment in adaptive UI</p>
-          <h2>
-            Change views.
-            <br />
-            Keep your work.
-          </h2>
+          <p className="fr-kicker">Adaptive software</p>
+          <h2>Change the interface. Keep your work.</h2>
           <p>
-            What if you could ask software to rearrange itself while you use it? Tick a task here. Switch to a
-            board, then a chart. Each view reads the same three tasks.
+            Mark Northstar won, then switch to the board or chart. Each view uses the same deals. In the full
+            CRM, ask for an 8% commission column or a dashboard for your team. Your records and unfinished
+            edits stay with you.
           </p>
-          <a className="fr-button" href="/fluid/demo" target="_blank" rel="noopener noreferrer">
-            Try the full demo <ArrowUpRight size={16} aria-hidden />
+          <a className="fr-button" href="/fluid/demo#tour" target="_blank" rel="noopener noreferrer">
+            Try the CRM walkthrough <ArrowUpRight size={16} aria-hidden />
           </a>
         </div>
         <SwitchViews />
       </div>
+      <Adaptive />
       <div className="fr-pair">
         <article>
-          <h3>From a blank page</h3>
+          <h3>Make it yours</h3>
           <p>
-            Describe a site or a tool. Type <kbd>/</kbd> for examples. Ask for a different layout or pick{" "}
-            <strong>Visual edits</strong> to change text, pictures and spacing on the page. Preview a phone
-            layout before applying a change.
+            Start with the CRM, the{" "}
+            <a href="/fluid/demo/tasks" target="_blank" rel="noopener noreferrer">
+              task planner
+            </a>{" "}
+            or a{" "}
+            <a href="/fluid" target="_blank" rel="noopener noreferrer">
+              blank canvas
+            </a>
+            . Type <kbd>/</kbd> for examples. Describe a tool or website, then change its layout and behavior
+            in plain language. Use Visual Edits for individual details.
           </p>
         </article>
         <article>
-          <h3>Where the demo ends</h3>
+          <h3>What a demo can do</h3>
           <p>
-            Fluid builds one interactive page inside this site. It can simulate a checkout or a booking, but
-            it cannot process a payment, send a form, provision a backend, export a codebase or deploy an
-            independent app.
+            This single page runs in your browser. You can export a CSV of deals. Records reset on reload.
+            Shared links freeze the design and start with sample data. Fluid cannot generate a backend, make
+            payments, send forms, export source code or deploy a standalone app.
           </p>
         </article>
       </div>
       <div className="fr-next">
-        {["How a prompt becomes a page", "Provider results and costs", "Compare the same prompts"].map(
+        {["How the interface adapts", "Provider results and costs", "Compare the same prompts"].map(
           (label, i) => (
-            <button key={label} onClick={() => jump(i + 1)}>
+            <button type="button" key={label} onClick={() => jump(i + 1)}>
               {label} <ArrowRight size={17} aria-hidden />
             </button>
           ),

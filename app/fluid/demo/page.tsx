@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import LiveDemo from "@/components/fluid/LiveDemo";
+import SalesDemo from "@/components/fluid/sales/SalesDemo";
 import { directEdit } from "@/lib/fluid/edits";
 import { trialCommand } from "@/lib/fluid/suggestions";
 
-const title = "Night Market · Fluid";
+const title = "Relay CRM · Fluid";
 const description =
-  "Plan a night market. Add a task, ask for a different interface and keep working with the same data.";
+  "Change a working sales CRM in plain language. Reshape the pipeline, add a field or calculate commission without losing your deals.";
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
@@ -14,11 +14,20 @@ export const metadata: Metadata = {
   twitter: { title, description, card: "summary", images: [] },
 };
 
+// Keep the initial report close to today even before the browser supplies
+// its calendar date. The sample book stays fixed from then on.
+export const revalidate = 21600;
+
 // A direct link for a presentation. Build the same example the visitor
 // can launch from the blank canvas, without contacting a provider.
 export default function Demo() {
-  const description = trialCommand("workspace");
+  const description = trialCommand("crm");
   const result = directEdit(description, null);
   if (!result) throw new Error("Missing the built-in workspace");
-  return <LiveDemo demo={{ design: result.design, focus: result.focus, description }} />;
+  return (
+    <SalesDemo
+      day={new Date().toISOString().slice(0, 10)}
+      demo={{ design: result.design, focus: result.focus, description }}
+    />
+  );
 }

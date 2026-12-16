@@ -2,6 +2,12 @@
 
 Each direction has a reference, a complete specimen and five color studies. The references describe influences on hierarchy, typography, imagery and spacing. Fluid uses its own code, content and locally licensed imagery. The links do not imply endorsement or a reproduction of the referenced page.
 
+## Applying a direction to new content
+
+The sample for each theme stays fixed. On a new photo-led site, [the composition pass](../lib/fluid/server/website.ts) uses image orientation, focal point and intent to select the opening. A panoramic group photograph gets room for faces. A portrait can sit beside a column of text. A decorative crop or patterned background remains available on request. The 90s, Y2K, collage, pixel and other deliberately graphic briefs keep their motifs. This draws on [responsive art direction](https://web.dev/learn/images/prescriptive/) and the relationship between group photography and ride details on [Rapha’s cycling pages](https://www.rapha.cc/us/en/ride-with-us). See the [untimed cycling example](http://localhost:3000/fluid/demo/club).
+
+Relay also has eight workspace styles. They change typography, density, sidebar placement, surface treatment and colors using the same components and records. They do not increase the theme count. References for the CRM include [pipeline views in folk](https://help.folk.app/en/articles/6044821-create-custom-pipeline-views), [reporting in Attio](https://attio.com/platform/reporting), [Pipedrive’s forecast](https://support.pipedrive.com/en/article/the-forecast-view-revenue-projection), [Octax dashboard](https://dribbble.com/shots/27618130-Octax-CRM-Sales-Dashboard-Analytics), [a sales pipeline concept](https://dribbble.com/shots/26250870-Sales-Pipeline-Dashboard-Modern-CRM-UI) and [v0’s dashboard gallery](https://v0.app/templates/dashboards).
+
 ## How to read the audit
 
 The base is what Explore and the matching gallery command open. A fresh request can draw from five combinations of paper, ink and accent. Each is stored by value to preserve snapshots. The last column gives the lowest text contrast measured across those five pairs. Surface colors and buttons are checked separately when the section renders.

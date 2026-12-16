@@ -941,6 +941,13 @@ export const images = {
     src: "/fluid/v1/1280/nightwave.webp",
   },
   ...photography,
+  oakride: {
+    alt: "Four neighbors cycling under oak trees in the morning sun",
+    width: 1280,
+    height: 853,
+    tags: "cycling,club,group,neighborhood,community,bikes,weekend,ride,cyclists,park,morning,friends",
+    src: "/fluid/v1/1280/oakride.webp",
+  },
 } as const;
 export type ImageId = keyof typeof images;
 export const assetIds = Object.keys(images) as [ImageId, ...ImageId[]];

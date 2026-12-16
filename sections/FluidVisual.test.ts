@@ -72,6 +72,7 @@ test("edit in place, swap a local image, undo as one step and preserve private s
   await button(page, "Replace image").click();
   await page.getByLabel("Search the image library").fill("bike");
   const image = button(page, "Use bike image");
+  await expect(page.locator(".fve-tiles button").first()).toHaveAccessibleName("Use bike image");
   await expect(image.locator("img")).toHaveJSProperty("complete", true);
   await image.click();
   await expect(page.locator(".fd-hero img")).toHaveAttribute("src", /bike\./);
@@ -140,6 +141,9 @@ test("visual editor is accessible and a small screen can edit, preview and disca
   await open(page);
   await button(page, "Visual edits").click();
   await expect(properties(page)).toBeVisible();
+  const font = properties(page).getByLabel("Heading font");
+  await expect(font).toBeVisible();
+  expect((await font.boundingBox())!.height).toBeGreaterThanOrEqual(36);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -239,7 +243,7 @@ test("Stop aborts a selection request without resubmitting the same form", async
 });
 
 test("Preview keeps the new view and protects Escape in a live text field", async ({ page }) => {
-  await page.goto("/fluid/demo");
+  await page.goto("/fluid/demo/tasks");
   await button(page, "Visual edits").click();
   const hex = page.getByLabel("Accent hex");
   await hex.fill("#c2410c");

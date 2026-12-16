@@ -7,7 +7,7 @@ import { FluidError, single, type Design } from "./design.ts";
 import { setMode, currentMode, modesFor, resolveMode } from "./modes.ts";
 
 export const demo = (value: string) =>
-  /^(?:(?:open|try|start|show|launch|run)(?: me)? (?:a |the )?)?(?:(?:interactive|live|fluid|adaptive|workspace|dynamic ui|live workspace) )?demo$/.test(
+  /^(?:(?:open|try|start|show|launch|run)(?: me)? (?:a |the )?)?(?:(?:interactive|live|fluid|adaptive|workspace|task|crm|sales|dynamic ui|live workspace) )?demo$/.test(
     value,
   );
 
