@@ -1304,6 +1304,40 @@ test("Partial account names cannot reopen another deal, even with an active oppo
   await submit(page, "Undo deal change");
   await expect(app(page).locator(".rs-kpis")).toContainText("$487,000");
 });
+test("A rep can request another owner and open empty periods on the right calendar", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-16T12:00:00Z"));
+  const calls: string[] = [];
+  await page.route("**/api/fluid/**", (route) => {
+    calls.push(route.request().method());
+    return route.abort();
+  });
+  await start(page);
+  const tags = app(page).locator(".rs-tags");
+  await submit(page, "Plan my day as a sales rep");
+  await expect(tags).toContainText("My open deals");
+  await submit(page, "Show Noah's deals");
+  await mode(page, "table");
+  await expect(tags).toContainText("Noah Ellis");
+  await expect(tags).not.toContainText("My open deals");
+  await expect(count(page)).toHaveText("11");
+  await submit(page, "Show Noah’s won deals");
+  await expect(count(page)).toHaveText("6");
+  await submit(page, "undo");
+  await expect(count(page)).toHaveText("11");
+  const selected = app(page).locator(".rs-days button[aria-pressed=true]");
+  for (const [request, day] of [
+    ["Show deals last year on the calendar", "2025-01-01"],
+    ["Show open deals Q1 on the calendar", "2026-01-01"],
+    ["Show open deals last quarter on the calendar", "2026-07-01"],
+    ["Show open deals next year on the calendar", "2027-01-03"],
+  ]) {
+    await submit(page, request);
+    await mode(page, "calendar");
+    await expect(selected).toHaveAttribute("data-day", day);
+  }
+  expect(calls).toEqual([]);
+});
+
 test("Team scope, attention flags and named months stay attached to the same deal book", async ({ page }) => {
   await start(page);
   await submit(page, "Show my deals in the pipeline");
