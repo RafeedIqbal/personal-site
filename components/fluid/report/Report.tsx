@@ -149,7 +149,27 @@ export default function Report({
         </span>
         <div className="fr-read-progress" ref={progress} aria-hidden />
       </header>
-      <div className="fr-content" ref={pane} tabIndex={0} role="region" aria-label="Fluid report">
+      <div
+        className="fr-content"
+        ref={pane}
+        tabIndex={0}
+        role="region"
+        aria-label="Fluid report"
+        onKeyDown={(event) => {
+          // Native paging can lose its first scroll while the report is still laying out.
+          // Leave shortcuts and keys on buttons, form fields and other descendants alone.
+          const reader = event.currentTarget;
+          if (event.target !== reader || event.defaultPrevented) return;
+          if (event.metaKey || event.ctrlKey || event.altKey) return;
+          const { key, shiftKey } = event;
+          if (key !== " " && key !== "PageDown" && key !== "PageUp") return;
+          if (shiftKey && key !== " ") return;
+          const inset = parseFloat(getComputedStyle(reader).scrollPaddingTop) || 0;
+          const distance = Math.max(1, (reader.clientHeight - inset) * 0.9);
+          event.preventDefault();
+          reader.scrollBy({ top: key === "PageUp" || shiftKey ? -distance : distance, behavior: "instant" });
+        }}
+      >
         <div className="fr-book">
           <div className="fr-index">
             <nav ref={nav} aria-label="In this report" className="fr-contents">

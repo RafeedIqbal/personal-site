@@ -33,7 +33,9 @@ test("a Learn More link opens a continuous report and returns to the same worksp
     const panel = dialog.locator(".fr-content");
     await expect(panel).toBeFocused();
     await page.keyboard.press("PageDown");
-    await expect.poll(() => panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await panel.evaluate((el) => el.scrollTop / el.clientHeight)).toBeGreaterThan(0.7);
+    await page.keyboard.press("PageUp");
+    expect(await panel.evaluate((el) => el.scrollTop)).toBeLessThanOrEqual(1);
     await panel.evaluate((el) => el.scrollTo(0, el.scrollHeight));
     await expect(chapter(page, "Costs & tokens")).toHaveAttribute("aria-current", "location");
     await dialog.getByRole("button", { name: "Back to top" }).click();
@@ -44,6 +46,29 @@ test("a Learn More link opens a continuous report and returns to the same worksp
     expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(path + "?source=example");
     expect(new URL(page.url()).hash).toBe("");
   }
+});
+
+test("paging keeps context on a phone and leaves Space on report controls alone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.goto("/fluid/demo#learn");
+  const dialog = report(page);
+  const reader = dialog.getByRole("region", { name: "Fluid report" });
+  await expect(reader).toBeFocused();
+  await page.keyboard.press("Space");
+  const { moved, available } = await reader.evaluate((el) => ({
+    moved: el.scrollTop,
+    available: el.clientHeight - parseFloat(getComputedStyle(el).scrollPaddingTop),
+  }));
+  expect(moved).toBeGreaterThan(available * 0.75);
+  expect(moved).toBeLessThan(available);
+  await page.keyboard.press("Shift+Space");
+  expect(await reader.evaluate((el) => el.scrollTop)).toBeLessThanOrEqual(1);
+  const won = dialog.getByRole("checkbox", { name: "Northstar won" });
+  await won.focus();
+  const before = await reader.evaluate((el) => el.scrollTop);
+  await page.keyboard.press("Space");
+  await expect(won).toBeChecked();
+  expect(await reader.evaluate((el) => el.scrollTop)).toBe(before);
 });
 
 test("Learn More names the matching workspace palette after a live style change", async ({ page }) => {
