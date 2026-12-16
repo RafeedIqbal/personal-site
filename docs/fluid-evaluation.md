@@ -106,11 +106,30 @@ We ran [26 paired comparisons](../public/fluid/benchmarks/cache.json), alternati
 
 Fluid uses the shared prefix for new pages and the default policy for edits. The runner used the selected reasoning effort in each matched pair and timed all attempts. Cache hit rates use responses with usage receipts. A single pair per brief cannot separate model variability from the cache effect. A busy sequence of test requests also gives the cache more opportunities to hit than occasional visits.
 
+## Can a generated screen protect a draft?
+
+[Try the stock request](https://www.rafeed.dev/fluid/demo#learn/stock) in Learn More. On 16 December 2026 UTC, the [hand-written screen](../lib/fluid/report/stock.ts) passed first. Jev then composed **20 of 20 passing screens without repair**. All ten wordings in both rounds produced the same three controls, in the same order. This measures consistency on a single, narrow task. It gives no estimate of performance on other workflows.
+
+The [composer test](../scripts/fluid-stock.mts) uses [json-render’s experimental composer](https://json-render.dev/docs/jev) from `@json-render/core` 0.24.0 with Jev through the TypeSafe SDK. The requested alias was `jev-latest`. All receipts named `jev-1.14.0`. Jev selected controls from five app-owned actions and chose their order. The two unused choices looked up price and deliveries. Only complete screens qualify. Every attempt counts, with no model retry, repair or fallback. The [published choices and receipts](../public/fluid/benchmarks/stock.json) let the offline test rebuild each screen and compare it to the exact saved spec. Identical trees share a spec index.
+
+The app supplies the records, request key and revision checks. The same test runs against the hand-written and composed controls, with both 18 and 31 notebooks in stock.
+
+1. Read inventory and save a draft for four. Drop the reply after the write.
+2. Retry Save with the same key. Check for a single draft and the original receipt.
+3. Have a second editor change the quantity to six. Attempt to approve revision 1 while revision 2 is current. Require a refusal with no data change.
+4. Refresh and approve revision 2. This catches an implementation that refuses every approval.
+
+![The generated stock request blocks the outdated approval after two saves create one draft.](images/fluid-stock-request.png)
+
+The interactive example renders the recorded controls and uses these same handlers with 18 notebooks. All records are fictional and held in memory. It simulates a lost response and a second editor. Concurrent database writes and real authorization are outside this test.
+
+The 40 calls used 41,328 input and 7,240 output tokens for an estimated **$0.001735776**. The median was 514 ms per attempt, averaging the two middle values. This times both direct provider calls, composition and the local checks. It excludes a browser, the production Worker and page load. Opening the replay costs no model tokens.
+
 ## How much did it cost?
 
 The [cost ledger](../public/fluid/benchmarks/costs.json) adds the published experiments using integer billionths of a US dollar. The timed workflow and the two production wording replays needed 17 model calls for 43 prompts. Their receipts reported 53,404 input and 5,776 output tokens, worth **$0.00952485** at list prices. The browser-only CRM studies made no provider requests.
 
-Including the direct studies and earlier examples, we recorded 389 receipts for 392 attempts. The known subtotal is **$0.210674377** for 1,426,953 input and 214,824 output tokens. Missing receipts leave 3 costs unknown. Development, [Claude Code reviews](fluid-cli-review.md), hosting, subscriptions, other verification requests and third-party tools are separate.
+Including the direct studies and earlier examples, we recorded 429 receipts for 432 attempts. The known subtotal is **$0.212410153** for 1,468,281 input and 222,064 output tokens. Missing receipts leave 3 costs unknown. Development, [Claude Code reviews](fluid-cli-review.md), hosting, subscriptions, other verification requests and third-party tools are separate.
 
 The timed Fluid page cost an estimated $0.000704925 for 3,671 input and 567 output tokens. Both edits ran on the device. The Lovable Free run used 3 credits. A separate pilot used 3.1. Figma Make showed 29, 6 and 22 credits for the three stages. We kept vendor units separate because a credit buys different things across plans. An unavailable meter is recorded as unknown.
 
@@ -127,6 +146,7 @@ npm run eval:fluid:wording
 npm run eval:fluid:wording -- --holdout
 npm run eval:fluid:wording -- --verify
 npm run eval:fluid:builders
+npm run eval:fluid:stock
 npm run eval:fluid:costs
 ```
 
@@ -134,7 +154,7 @@ Install Chromium with `npx playwright install chromium`. With the app running on
 
 ### New measurements
 
-The next commands spend provider credits. Use an unused output folder per run. These examples expect local credentials in the ignored `.env` file. The model comparison uses `JEV_API_KEY`, `CHATGPT_API_KEY` and `CLAUDE_API_KEY`. The cache experiment uses only the OpenAI key.
+The next commands spend provider credits. Use an unused output folder per run. These examples expect local credentials in the ignored `.env` file. The model comparison uses `JEV_API_KEY`, `CHATGPT_API_KEY` and `CLAUDE_API_KEY`. The cache experiment uses only the OpenAI key. The stock experiment uses only the Jev key.
 
 ```bash
 OUT=output/fluid/recheck-models node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-provider-bench.mts --live
@@ -142,10 +162,12 @@ OUT=output/fluid/recheck-builds node --env-file=.env --disable-warning=MODULE_TY
 OUT=output/fluid/recheck-models npm run eval:fluid -- --replay --export
 OUT=output/fluid/recheck-builds npm run eval:fluid -- --builds --replay --export
 npm run eval:fluid:policy -- --export
+OUT=output/fluid/recheck-stock node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-stock.mts --live
+OUT=output/fluid/recheck-stock npm run eval:fluid:stock
 OUT=output/fluid/recheck-cache node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-cache.mts --live
 ```
 
-Keep raw responses private. With the same `OUT` directory, replace `--live` with `--replay` to verify the captures offline. Use `--replay --export` only after review to replace a public dataset. Check the resulting model policy, prices, summaries and report text before publishing.
+Review the stock results before using `OUT=output/fluid/recheck-stock npm run eval:fluid:stock -- --export`. Refresh the cost ledger and review the example and conclusions after any export. Keep raw responses private. For provider and cache tests with the same `OUT` directory, replace `--live` with `--replay` to verify the captures offline. Use `--replay --export` only after review to replace a public dataset. Check the resulting model policy, prices, summaries and report text before publishing.
 
 To measure production, set `FLUID_COMPARE_URL=https://www.rafeed.dev` and `FLUID_COMPARE_REVISION` to its full Git commit hash. The harness checks the response revision before timing. For a protected preview, `FLUID_COMPARE_ACCESS_FILE` may point to a private local file with a temporary access URL for that exact HTTPS origin. Browser measurements may also use credits.
 

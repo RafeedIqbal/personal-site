@@ -42,7 +42,9 @@ function readFrom(target: HTMLElement) {
   const pane = target.closest<HTMLElement>(".fr-content");
   if (!pane) return;
   const inset = parseFloat(getComputedStyle(pane).scrollPaddingTop) || 0;
-  const top = target.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - inset;
+  const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+  const top =
+    target.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - inset - margin;
   pane.scrollTo({ top, behavior: "instant" });
   target.focus({ preventScroll: true });
 }
@@ -50,10 +52,12 @@ function readFrom(target: HTMLElement) {
 export default function Report({
   design,
   comparison,
+  stock,
   receipts,
 }: {
   design: Design | null;
   comparison: Comparison | null;
+  stock: boolean;
   receipts?: (Receipt | null)[];
 }) {
   const [selection, setSelection] = useState<Comparison>(comparison ?? { ...initialComparison, all: true });
@@ -89,7 +93,9 @@ export default function Report({
     // The dialog enters the top layer after its children mount. Start at a
     // shared screenshot only once it has real geometry.
     const frame = requestAnimationFrame(() => {
-      const target = comparison && el.querySelector<HTMLElement>('[data-revision="' + comparison.step + '"]');
+      const target = stock
+        ? el.querySelector<HTMLElement>("#fr-stock-title")
+        : comparison && el.querySelector<HTMLElement>('[data-revision="' + comparison.step + '"]');
       if (target) readFrom(target);
       else if (document.activeElement === el.closest("dialog")?.querySelector(".fd-close")) {
         // Page Down and Space should work as soon as reading can begin.
@@ -106,7 +112,7 @@ export default function Report({
       el.removeEventListener("scroll", measure);
       observer.disconnect();
     };
-  }, [comparison]);
+  }, [comparison, stock]);
 
   useLayoutEffect(() => {
     const rail = nav.current!;

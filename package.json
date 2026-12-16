@@ -14,6 +14,7 @@
     "test:ui": "npm run build && playwright test",
     "typecheck": "next typegen && tsc --noEmit",
     "eval:fluid:policy": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-policy.mts",
+    "eval:fluid:stock": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-stock.mts",
     "eval:fluid:costs": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-costs.mts",
     "eval:fluid:cache": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-cache.mts",
     "eval:fluid:wording": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-wording.mts",

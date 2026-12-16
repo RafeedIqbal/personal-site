@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "method": "Estimated Fluid model usage in these published experiments only. One USD is one billion nanoUSD. Production covers only the timed three-prompt run and the two wording replays. The overall total also includes the separate provider experiments and older preview evidence. Missing receipts are excluded from costs. Input includes cached tokens. Unreported free output counts are omitted. No hosting, development, competitor or subscription costs are included.",
+  "method": "Estimated Fluid model usage in these published experiments only. One USD is one billion nanoUSD. Production covers only the timed three-prompt run and the two wording replays. The overall total also includes the separate provider and stock experiments and older preview evidence. Missing receipts are excluded from costs. Input includes cached tokens. Unreported free output counts are omitted. No hosting, development, competitor or subscription costs are included.",
   "groups": [
     {
       "label": "Model comparison",
@@ -31,6 +31,16 @@
       "output": 18350,
       "unknownOutputs": 0,
       "nanoUSD": 20456155
+    },
+    {
+      "label": "Jev · stock requests",
+      "file": "stock.json",
+      "attempts": 40,
+      "reported": 40,
+      "input": 41328,
+      "output": 7240,
+      "unknownOutputs": 0,
+      "nanoUSD": 1735776
     },
     {
       "label": "Live · cycling site",
@@ -84,11 +94,11 @@
     "nanoUSD": 9524850
   },
   "summary": {
-    "attempts": 392,
-    "reported": 389,
-    "input": 1426953,
-    "output": 214824,
+    "attempts": 432,
+    "reported": 429,
+    "input": 1468281,
+    "output": 222064,
     "unknownOutputs": 0,
-    "nanoUSD": 210674377
+    "nanoUSD": 212410153
   }
 }

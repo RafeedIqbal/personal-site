@@ -285,9 +285,10 @@
 }
 /* A chapter can be many screens tall. Mark the reading position beside
    its heading so the focus indicator stays clear of the text. */
-.fluid-shell :is(.fr-revision, .fr-article > section):focus-visible {
+.fluid-shell :is(.fr-revision, .fr-article > section, #fr-stock-title):focus-visible {
   outline: none;
 }
+#fr-stock-title:focus-visible,
 .fr-article > section:focus-visible .fr-kicker,
 .fr-revision:focus-visible > .fr-line h3 {
   margin-inline-start: -12px;
@@ -1135,6 +1136,91 @@
 .fr-uses dt {
   font-weight: 650;
   color: var(--strong);
+}
+#fr-stock-title {
+  scroll-margin-top: clamp(20px, 3cqi, 32px);
+}
+.fr-stock {
+  margin-block: 22px;
+  padding: clamp(14px, 3cqi, 28px);
+  border: 1px solid var(--fr-rule);
+  border-radius: var(--fr-radius);
+  background: var(--soft);
+  font: 450 16px/1.5 var(--fluid-font);
+  color: var(--ink);
+}
+.fr-stock-top,
+.fr-stock-top strong,
+.fr-stock-top button {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fr-stock-top {
+  justify-content: space-between;
+}
+.fr-stock-top strong {
+  font-size: 17px;
+}
+.fr-stock-top button {
+  min-height: 40px;
+  color: var(--strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+.fr-stock-top button:hover {
+  text-decoration: underline;
+}
+.fr-stock dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  border-block: 1px solid var(--fr-rule);
+  margin-block: 12px 18px;
+  padding-block: 16px;
+}
+.fr-stock dt {
+  font-size: 14px;
+}
+.fr-stock dd {
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.fr-stock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block: 18px 14px;
+}
+.fr-stock-actions button {
+  min-height: 44px;
+  border: 1px solid color-mix(in srgb, var(--ink) 46%, var(--paper));
+  background: var(--paper);
+  color: var(--ink);
+  padding: 9px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: var(--fr-radius);
+}
+.fr-stock-actions button:hover {
+  box-shadow: 0 0 0 2px var(--strong);
+}
+.fr-stock[data-next="inventory"] [data-action="inventory"],
+.fr-stock[data-next="save"] [data-action="save"],
+.fr-stock[data-next="approve"] [data-action="approve"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+@container reading (max-width: 530px) {
+  .fr-stock dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fr-stock-actions button {
+    flex: 1 0 100%;
+  }
 }
 .fr-measures {
   display: grid;

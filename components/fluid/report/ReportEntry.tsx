@@ -31,6 +31,7 @@ export default function ReportEntry({
   design,
   editButton,
   comparison,
+  stock,
   receipts,
   open,
   show,
@@ -39,6 +40,7 @@ export default function ReportEntry({
   design: Design | null;
   editButton: ReactNode;
   comparison: Comparison | null;
+  stock: boolean;
   receipts?: (Receipt | null)[];
   open: boolean;
   show: () => void;
@@ -83,7 +85,8 @@ export default function ReportEntry({
       {open && (
         <Dialog name="Learn More about Fluid" className="fr-dialog" onClose={close}>
           <Report
-            key={comparison && comparisonPath(comparison)}
+            key={stock ? "stock" : comparison && comparisonPath(comparison)}
+            stock={stock}
             comparison={comparison}
             design={design}
             receipts={receipts}

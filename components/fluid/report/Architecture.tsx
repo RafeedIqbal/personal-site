@@ -1,4 +1,5 @@
 import { Braces, Database, MousePointer2, PanelsTopLeft, Route, ShieldCheck } from "lucide-react";
+import Stock from "./Stock";
 
 const stages = [
   {
@@ -133,6 +134,7 @@ export default function Architecture() {
         describes a separate API, web service and PostgreSQL. We compared the frameworks by design and did not
         time them as builders.
       </p>
+      <Stock />
       <h3>When a model is needed</h3>
       <p>
         The Worker reserves an estimated cost in D1 and reconciles it against reported tokens. A temporary

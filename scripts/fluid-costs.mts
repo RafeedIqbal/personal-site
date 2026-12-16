@@ -2,6 +2,7 @@
 // receipt belongs to one experiment even when two prompts are identical.
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
+import stock from "../public/fluid/benchmarks/stock.json" with { type: "json" };
 import providers from "../public/fluid/benchmarks/providers.json" with { type: "json" };
 import builds from "../public/fluid/benchmarks/builds.json" with { type: "json" };
 import cache from "../public/fluid/benchmarks/cache.json" with { type: "json" };
@@ -38,6 +39,7 @@ const groups = [
     "cache.json",
     cache.runs.map(({ estimated, tokens }) => ({ nanoUSD: estimated, tokens })),
   ),
+  summarize("Jev · stock requests", "stock.json", stock.trials.flatMap((trial) => trial.calls)),
   summarize("Live · cycling site", "builders.json", fluid.receipts.flatMap((receipt) => receipt.calls)),
   summarize(
     "Live · wording tests",
@@ -84,7 +86,7 @@ for (const row of [...groups, summary]) {
 const evidence = {
   version: 2,
   method:
-    "Estimated Fluid model usage in these published experiments only. One USD is one billion nanoUSD. Production covers only the timed three-prompt run and the two wording replays. The overall total also includes the separate provider experiments and older preview evidence. Missing receipts are excluded from costs. Input includes cached tokens. Unreported free output counts are omitted. No hosting, development, competitor or subscription costs are included.",
+    "Estimated Fluid model usage in these published experiments only. One USD is one billion nanoUSD. Production covers only the timed three-prompt run and the two wording replays. The overall total also includes the separate provider and stock experiments and older preview evidence. Missing receipts are excluded from costs. Input includes cached tokens. Unreported free output counts are omitted. No hosting, development, competitor or subscription costs are included.",
   groups,
   production,
   summary,

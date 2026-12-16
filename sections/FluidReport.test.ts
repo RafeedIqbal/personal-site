@@ -660,3 +660,59 @@ test("CRM timings include both clocks and viewport medians without a filter", as
   await expect(panel.locator("details, select")).toHaveCount(0);
   await fits(page);
 });
+
+test("the recorded Jev stock screen handles a lost save and both stale and fresh approvals locally", async ({
+  page,
+}) => {
+  const calls: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/fluid/")) calls.push(request.method());
+  });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 950 });
+    await page.goto("/fluid/demo#learn/stock");
+    const dialog = report(page);
+    const sample = dialog.getByRole("group", { name: "Fictional stock request" });
+    const press = (name: string) => sample.getByRole("button", { name, exact: true }).click();
+    const status = sample.getByRole("status");
+    const totals = sample.locator("dd");
+    await expect(
+      dialog.getByRole("heading", { name: "Can a generated screen protect a draft?" }),
+    ).toBeInViewport();
+    await expect(chapter(page, "Architecture")).toHaveAttribute("aria-current", "location");
+    await expect(dialog.getByText("20 of 20 attempts passed without repair.")).toBeVisible();
+    await expect(
+      dialog.getByRole("link", { name: "Download prompts, screens and receipts" }),
+    ).toHaveAttribute("href", "/fluid/benchmarks/stock.json");
+    await expect(sample.getByRole("button")).toHaveCount(4);
+    await expect(totals).toHaveText(["—", "4", "0", "—"]);
+    await press("Approve");
+    await expect(status).toContainText("Save the draft");
+    await press("Read inventory");
+    await expect(totals).toHaveText(["18", "4", "0", "—"]);
+    await press("Save draft");
+    await expect(status).toContainText("reply was lost");
+    await expect(totals).toHaveText(["18", "4", "1", "—"]);
+    await press("Save draft");
+    await expect(status).toContainText("Two saves, one draft");
+    await expect(totals).toHaveText(["18", "4", "1", "1"]);
+    await press("Approve");
+    await expect(status).toContainText("Approval blocked");
+    await expect(totals).toHaveText(["18", "4", "1", "1"]);
+    await press("Read inventory");
+    await expect(totals).toHaveText(["18", "6", "1", "2"]);
+    await press("Approve");
+    await expect(status).toContainText("Approved.");
+    await expect(totals).toHaveText(["18", "6", "1", "3"]);
+    await fits(page);
+    await press("Reset");
+    await expect(totals).toHaveText(["—", "4", "0", "—"]);
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/\/fluid\/demo$/);
+    await opener(page).click();
+    await expect(chapter(page, "Overview")).toHaveAttribute("aria-current", "location");
+    await expect(sample.getByRole("status")).toContainText("Start with");
+    await page.keyboard.press("Escape");
+  }
+  expect(calls).toEqual([]);
+});

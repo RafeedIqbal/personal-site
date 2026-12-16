@@ -147,6 +147,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     "history" | "share" | "unsaved" | "explore" | "usage" | "copy" | "report" | null
   >(null);
   const [linkedTour, setLinkedTour] = useState(false);
+  const [linkedStock, setLinkedStock] = useState(false);
   const [linkedComparison, setLinkedComparison] = useState<Comparison | null>(null);
   const [exploreQuery, setExploreQuery] = useState("");
   const [pending, setPending] = useState<Draft | null>(null);
@@ -412,10 +413,11 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       const link = readComparison(window.location);
       const hash = window.location.hash;
       setLinkedTour(demo?.id === "relay-v1" && hash === "#tour");
-      if (!link && hash !== "#learn") {
+      if (!link && hash !== "#learn" && hash !== "#learn/stock") {
         // Back from a report fragment should show the current editor.
         if (event) {
           setLinkedComparison(null);
+          setLinkedStock(false);
           setModal((current) => (current === "report" ? null : current));
         }
         return;
@@ -426,6 +428,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       // A direct link still needs a focus target in the underlying editor.
       trigger.focus({ preventScroll: true });
       setLinkedComparison(link);
+      setLinkedStock(hash === "#learn/stock");
       setModal("report");
     };
     const frame = requestAnimationFrame(() => visit());
@@ -1291,12 +1294,17 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
           design={rendered}
           receipts={draft?.receipts}
           open={modal === "report"}
+          stock={linkedStock}
           comparison={linkedComparison}
           show={() => setModal("report")}
           close={() => {
-            if (window.location.hash === "#learn" || (linkedComparison && readComparison(window.location)))
+            if (
+              ["#learn", "#learn/stock"].includes(window.location.hash) ||
+              (linkedComparison && readComparison(window.location))
+            )
               window.history.replaceState(window.history.state, "", location.pathname + location.search);
             setLinkedComparison(null);
+            setLinkedStock(false);
             setModal(null);
           }}
         />
