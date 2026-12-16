@@ -1,10 +1,70 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { directEdit } from "./edits.ts";
 import { bins } from "./series.ts";
 import { insert, start } from "./catalog.ts";
 import { axisLabels, observations, fromRows, maxSamples } from "./distribution.ts";
 import { readDesign } from "./design.ts";
+
+test("an introduction about a measurement preserves the supplied histogram and unit", () => {
+  const { histogram }: { histogram: string[] } = JSON.parse(
+    readFileSync("scripts/fixtures/fluid-holdout.json", "utf8"),
+  );
+  const prompt = histogram.at(-1)!;
+  const page = start("Workshops", "alpine");
+  insert(page, "hero");
+  insert(page, "faq");
+  const original = structuredClone(page);
+  const result = directEdit(prompt, page);
+  assert(result);
+  const chart = result.design.parts.find((p) => p.kind === "histogram");
+  assert(chart);
+  assert.equal(chart.title, "Time in the saddle");
+  assert.equal(chart.settings.unit, "minutes");
+  assert.equal(chart.settings.bins, 4);
+  const { values } = fromRows(chart.items);
+  assert.deepEqual(values, [15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75]);
+  assert.deepEqual(bins(values, 4).map((b) => b.count), [4, 3, 2, 3]);
+  assert.deepEqual(result.design.parts.filter((p) => p !== chart), original.parts);
+  assert.deepEqual(page, original);
+  // Asking for a new chart must not replace a histogram already on the page.
+  const another = directEdit(prompt, result.design);
+  assert.equal(another?.design.parts.filter((p) => p.kind === "histogram").length, 2);
+  assert.deepEqual(another?.design.parts.find((p) => p.id === chart.id), chart);
+});
+
+test("conversational chart descriptions still defer extra instructions and conflicting quantities", () => {
+  const brief =
+    'Our dashboard needs a graph of how long deliveries take. Make it a histogram called "Arrival times" with three bins. Values in seconds: 1, 2, 4, 4.';
+  const requests = [
+    [brief, "seconds"],
+    ['A histogram of how far our runners go. Title: "Routes". Two bins, distances in miles: 1, 2, 4, 4.', "miles"],
+    ['I want visitors to see how long our sessions last. Show a histogram titled "Visits" with 2 bins of equal width and these values in hours: 1, 2, 4, 4.', "hours"],
+    ['I have a list of queue times in seconds (1, 2, 4, 4). I would like the dashboard to show it as a histogram with 3 bins titled "At checkout".', "seconds"],
+    ['Include a histogram of the distances they swim. Title it "Training". 3 bins of the same size. Values in meters: 1, 2, 4, 4.', "meters"],
+  ];
+  for (const [request, unit] of requests) {
+    const chart = directEdit(request, null)?.design.parts[0];
+    assert(chart, request);
+    assert.equal(chart.kind, "histogram");
+    assert.equal(chart.settings.unit, unit);
+    assert.deepEqual(fromRows(chart.items).values, [1, 2, 4, 4]);
+  }
+  for (const request of [
+    brief.replace("seconds", "km"),
+    brief.replace("deliveries", "deliveries and pickups"),
+    brief.replace("Make it", "Also add"),
+    brief.replace("seconds", "minutes or seconds"),
+    brief.replace("three bins", "three bins without outliers"),
+    brief.replace("1, 2", "1, unknown, 2"),
+    brief + " Convert to minutes.",
+    brief + " Put it below the gallery.",
+    brief + " Color the longest wait red.",
+    brief + " 7, 8, 9.",
+  ])
+    assert.equal(directEdit(request, null), null, request);
+});
 
 test("histograms keep the supplied measurements and right-closed maximum", () => {
   const result = directEdit(
