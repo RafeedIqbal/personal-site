@@ -416,7 +416,9 @@
   border-top: 1px solid var(--site-edge);
   border-radius: 0;
   padding-inline: 0;
+  /* Transparent rows also need the section’s text color when expanded. */
   background: none;
+  color: inherit;
 }
 .fd-page[data-site] .fd-section[data-variant="bands"] .fd-faq details[open] summary svg {
   transform: rotate(45deg);
