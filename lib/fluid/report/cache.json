@@ -9,7 +9,8 @@
     "nanoUSD": 12454525,
     "input": 62015,
     "cached": 0,
-    "output": 9408
+    "output": 9408,
+    "reported": 18
   },
   {
     "scope": "create",
@@ -21,7 +22,8 @@
     "nanoUSD": 8023700,
     "input": 62015,
     "cached": 34720,
-    "output": 9677
+    "output": 9677,
+    "reported": 18
   },
   {
     "scope": "modify",
@@ -33,7 +35,8 @@
     "nanoUSD": 3507150,
     "input": 21742,
     "cached": 0,
-    "output": 1580
+    "output": 1580,
+    "reported": 8
   },
   {
     "scope": "modify",
@@ -45,6 +48,7 @@
     "nanoUSD": 2819800,
     "input": 21742,
     "cached": 17360,
-    "output": 4416
+    "output": 4416,
+    "reported": 8
   }
 ]

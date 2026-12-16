@@ -1,16 +1,14 @@
-// From the 15 Dec 2026 study. Two efforts passed every initial build.
-// Six extra briefs settled the tie on reliability (18 vs 13 valid).
-// Table coordinates are the selected effort
-// for each provider, median passing milliseconds, nanodollars per pass
-// (including metered failures), and passes in twelve trials. Keep these
-// small enough to use in the Worker without bundling the full report.
+// From the 2026-12-16 UTC study. Regenerate with npm run eval:fluid:policy -- --export.
+// Per provider, store median passing milliseconds, known nanodollars per
+// pass (including metered failures), and passes in twelve matched trials.
+// The Worker updates these starting estimates with live observations.
 export type Task = "build" | "edit" | "restyle" | "data" | "photo";
 type Results = [median: number, nanoUSD: number, passes: number];
 type Policy = { effort: "none" | "low" | "medium"; claude: Results; openai: Results };
 export const policy: Record<Task, Policy> = {
-  build: { effort: "low", claude: [10404, 1900227, 11], openai: [6203, 603675, 12] },
-  photo: { effort: "low", claude: [10376, 1856736, 11], openai: [5378, 582540, 12] },
-  data: { effort: "medium", claude: [5962, 2278950, 8], openai: [6878, 778415, 12] },
-  edit: { effort: "medium", claude: [4290, 843033, 12], openai: [3231, 226798, 12] },
-  restyle: { effort: "medium", claude: [4393, 1454843, 7], openai: [4070, 413364, 8] },
+  build: { effort: "low", claude: [11358, 2276840, 10], openai: [5066, 405038, 12] },
+  photo: { effort: "low", claude: [11050, 2027164, 11], openai: [4757, 353713, 12] },
+  data: { effort: "low", claude: [6684, 2809671, 7], openai: [3962, 336688, 12] },
+  edit: { effort: "medium", claude: [4847, 954542, 12], openai: [2865, 240401, 12] },
+  restyle: { effort: "none", claude: [3092, 809358, 12], openai: [1282, 151261, 12] },
 };

@@ -6,11 +6,11 @@
       "label": "Model comparison",
       "file": "providers.json",
       "attempts": 252,
-      "reported": 247,
-      "input": 827521,
-      "output": 160318,
+      "reported": 249,
+      "input": 972811,
+      "output": 161074,
       "unknownOutputs": 0,
-      "nanoUSD": 161364792
+      "nanoUSD": 147228537
     },
     {
       "label": "Extra build trials",
@@ -55,10 +55,10 @@
   ],
   "summary": {
     "attempts": 376,
-    "reported": 368,
-    "input": 1213603,
-    "output": 213531,
+    "reported": 370,
+    "input": 1358893,
+    "output": 214287,
     "unknownOutputs": 0,
-    "nanoUSD": 229253022
+    "nanoUSD": 215116767
   }
 }

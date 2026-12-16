@@ -38,9 +38,7 @@ type Capture = {
   edit?: Edit;
 };
 
-type Result = Omit<Capture, "edit" | "tokens" | "estimated"> & {
-  tokens: Usage;
-  estimated: number;
+type Result = Omit<Capture, "edit"> & {
   scope: "create" | "modify";
   effort: string;
 };
@@ -58,7 +56,8 @@ for (const [scope, briefs] of [
     visited.add(c.id);
     const input = sample(c, 4);
     const prepared = prepare(input.prompt, input.design, input.focus, input.variation);
-    const request = createHash("sha256").update(JSON.stringify({ input, prepared })).digest("hex");
+    const effort = policy[c.task].effort;
+    const request = createHash("sha256").update(JSON.stringify({ input, prepared, effort })).digest("hex");
     const order: Mode[] = index % 2 ? ["legacy", "shared"] : ["shared", "legacy"];
     for (const kind of order) {
       const location = out + "/" + scope + "/" + index + "-" + kind + ".json";
@@ -113,7 +112,7 @@ for (const [scope, briefs] of [
           edit,
         };
         writeFileSync(location, JSON.stringify(row, null, 2) + "\n");
-        assert.equal(status, 200, "Unexpected provider status");
+        // Keep failed attempts, even when a connection drops before the HTTP response.
       }
       const run: Capture = previous
         ? previous.runs[results.length]
@@ -133,9 +132,10 @@ for (const [scope, briefs] of [
       assert(run.checks.every((v) => typeof v === "boolean"));
       assert.equal(typeof run.valid, "boolean");
       assert.equal(run.passed, run.valid && run.checks.every(Boolean));
-      assert.equal(run.status, 200);
-      assert(run.tokens && run.estimated === price("openai", run.tokens));
-      for (const [key, n] of Object.entries(run.tokens)) {
+      assert(run.status === null || (Number.isInteger(run.status) && run.status >= 100 && run.status < 600));
+      if (run.status !== 200) assert(!run.valid && !run.passed);
+      assert.equal(run.estimated, run.tokens ? price("openai", run.tokens) : null);
+      for (const [key, n] of Object.entries(run.tokens ?? {})) {
         assert(["input", "output", "write", "longWrite", "cached", "reasoning"].includes(key));
         assert(n !== null && Number.isSafeInteger(n) && n >= 0);
       }
@@ -147,7 +147,7 @@ for (const [scope, briefs] of [
         id: c.id,
         index,
         kind,
-        effort: policy[c.task].effort,
+        effort,
         request: run.request,
         at,
         status,
@@ -189,12 +189,13 @@ for (const scope of ["create", "modify"]) {
       mode,
       attempts: runs.length,
       passed: runs.filter((r) => r.passed).length,
-      hits: runs.filter((r) => r.tokens.cached).length,
+      reported: runs.filter((r) => r.tokens !== null).length,
+      hits: runs.filter((r) => r.tokens?.cached).length,
       median: median(runs.map((r) => r.ms)),
-      nanoUSD: runs.reduce((s, r) => s + r.estimated, 0),
-      input: runs.reduce((s, r) => s + r.tokens.input, 0),
-      cached: runs.reduce((s, r) => s + (r.tokens.cached ?? 0), 0),
-      output: runs.reduce((s, r) => s + (r.tokens.output ?? 0), 0),
+      nanoUSD: runs.reduce((s, r) => s + (r.estimated ?? 0), 0),
+      input: runs.reduce((s, r) => s + (r.tokens?.input ?? 0), 0),
+      cached: runs.reduce((s, r) => s + (r.tokens?.cached ?? 0), 0),
+      output: runs.reduce((s, r) => s + (r.tokens?.output ?? 0), 0),
     });
   }
 }

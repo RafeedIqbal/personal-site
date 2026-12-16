@@ -2,6 +2,7 @@ import { ReportTable } from "./ReportTable";
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import cache from "@/lib/fluid/report/cache.json";
+import { policy } from "@/lib/fluid/server/policy";
 import adaptive from "@/public/fluid/benchmarks/adaptive.json";
 import expenses from "@/public/fluid/benchmarks/costs.json";
 import builds from "@/public/fluid/benchmarks/builds.json";
@@ -136,11 +137,12 @@ function ExperimentCosts() {
 }
 
 function CacheComparison() {
-  const [before, after] = cache;
+  const [before, after, defaultEdit, sharedEdit] = cache;
+  const complete = cache.every((r) => r.reported === r.attempts);
   const saving = Math.round(100 * (1 - after.nanoUSD / before.nanoUSD));
   return (
     <>
-      <h3>When caching paid off</h3>
+      <h3>How caching affected cost</h3>
       <p>
         We tried the same 26 requests twice with GPT-6 Luna. In one version the provider chose what to cache.
         In the other we marked only the shared instructions for reuse, leaving the changing brief and design
@@ -164,9 +166,9 @@ function CacheComparison() {
                 {current && <strong className="fr-path">In use</strong>}
               </span>,
               r.passed + "/" + r.attempts,
-              r.hits + "/" + r.attempts,
+              r.hits + "/" + r.reported,
               seconds(r.median),
-              dollars(r.nanoUSD),
+              cost(r.nanoUSD, r.reported !== r.attempts),
               num(r.input),
               num(r.output),
             ] as const,
@@ -174,14 +176,19 @@ function CacheComparison() {
         })}
       />
       <p>
-        For new pages, the shared rules saved {saving}% in estimated API cost for the set. The model reused{" "}
-        {num(after.cached)} input tokens. Both versions returned 18 valid pages. The shared rules passed one
-        more brief, too small a difference to establish a quality gain.
+        Fluid shares instructions on new pages and uses the default cache for edits. In this run the
+        shared instructions reused {num(after.cached)} input tokens across {after.attempts} builds.{" "}
+        {complete
+          ? saving === 0
+            ? "The two build totals differed by less than 1%."
+            : "That set cost " + Math.abs(saving) + "% " + (saving > 0 ? "less" : "more") + " than the default."
+          : "Some receipts were missing. Hit rates use reported calls and costs are lower bounds."}
       </p>
       <p>
-        On edits, the default passed all eight and had the lower median. With shared rules, a Y2K restyle
-        reached the 3,000-token output limit without a valid result. One pair per request can’t tell us how
-        often that will happen. Fluid uses the shared rules only for new pages.
+        For edits, the default passed {defaultEdit.passed} of {defaultEdit.attempts} requests, with a{" "}
+        {seconds(defaultEdit.median)} median. Shared rules passed {sharedEdit.passed} of {sharedEdit.attempts}
+        {" "}with a {seconds(sharedEdit.median)} median. A single pair per prompt can’t establish a lasting
+        advantage.
       </p>
       <p>
         We alternated which version ran first and kept model effort, instructions and test data the same
@@ -268,15 +275,17 @@ function Rates() {
 }
 const extension = builds as Study;
 const extra = metrics(extension.runs);
-function TieBreak() {
+function ExtraBuilds() {
+  const missed = extension.cases.filter((c) =>
+    extension.runs.filter((r) => r.id === c.id).every((r) => !r.ok || !r.checks.every(Boolean)),
+  );
   return (
     <>
-      <h3>Why new sites start on low effort</h3>
+      <h3>Six more build briefs</h3>
       <p>
-        Low and no reasoning tied at 12/12 on the first four briefs. Turning reasoning off was faster. A
-        second test used six new builds and three rounds on the revised planner. All 18 low-effort responses
-        produced valid pages. Five attempts with reasoning off failed, three with HTTP 400 and two with
-        unreadable responses.
+        Each brief ran three times with Luna’s reasoning off and three times on low. This separate set
+        breaks a tie only when both settings share the highest Luna pass rate on the original builds.
+        Fluid currently uses {laneName["luna-" + policy.build.effort as Lane]} for an OpenAI build.
       </p>
       <ReportTable
         title="Additional build trials"
@@ -296,10 +305,11 @@ function TieBreak() {
         }))}
       />
       <p>
-        On three of the six briefs, neither setting ever met all the requirements. Some checks were too
-        specific. A weekly grid missed the schedule check. An interactive task list missed the packing check.
-        A product grid with its own bag missed the separate checkout check. The original scores stand so
-        readers can see what the test measured.
+        {missed.length
+          ? "Neither setting passed every check on " + missed.length + " of the six briefs in any round."
+          : "At least one attempt passed all checks for each of the six briefs."}{" "}
+        A working alternative can still miss a check that expects a specific component. The download
+        includes the component types, checks and individual results.
       </p>
       <a className="fr-ref" href="/fluid/benchmarks/builds.json" download="fluid-build-runs.json">
         <Download size={15} aria-hidden />
@@ -312,7 +322,7 @@ function Results({ study }: { study: Study }) {
   const [task, set] = useState<Test["task"]>("build");
   const order = ranked(study, task);
   const rows = [...order, ...breakdown(study, task).filter((row) => !row.passed)];
-  const choice = task === "build" ? ranked(extension, task)[0]?.lane : order[0]?.lane;
+  const choice = task === "restyle" ? "jev" : "luna-" + policy[task].effort;
   const totals = metrics(study.runs);
   const complete = metrics([...study.runs, ...extension.runs]);
   const cases = study.cases.filter((c) => c.task === task);
@@ -351,12 +361,13 @@ function Results({ study }: { study: Study }) {
       <p className="fr-caption">
         Started {study.started.slice(0, 10)} UTC. Both studies together recorded {dollars(complete.nanoUSD)}{" "}
         in estimated usage from {complete.known} of {complete.count} calls. A ≥ marks a lower bound where
-        receipts were missing. Browser and hosted relay time are excluded.
+        receipts were missing. These are direct provider calls using Fluid’s generator. They exclude
+        browser and hosted relay time.
       </p>
       <a className="fr-ref" href={source} download="fluid-provider-runs.json">
         <Download size={15} aria-hidden /> Download all {totals.count} runs
       </a>
-      <TieBreak />
+      <ExtraBuilds />
       <CacheComparison />
       <details>
         <summary>Inspect the models, prompts and checks for each task</summary>
@@ -384,7 +395,7 @@ function Results({ study }: { study: Study }) {
             >
               <div>
                 <b>{laneName[row.lane]}</b>
-                {choice === row.lane && <span className="fr-choice">Initial pick</span>}
+                {choice === row.lane && <span className="fr-choice">{task === "restyle" ? "Theme selector" : "OpenAI setting"}</span>}
                 <span className="fr-meter" aria-hidden>
                   <i style={{ width: (row.passed * 100) / row.count + "%" }} />
                 </span>
@@ -411,7 +422,8 @@ function Results({ study }: { study: Study }) {
         <p className="fr-caption">
           Bars show the share that passed. Muted bars passed fewer than half. Times cover passes only. Costs
           include metered failures. A ≥ marks incomplete billing. The same small samples informed the initial
-          picks. Reliability comes first, then median time, then cost.
+          settings. The study ranks pass rate first, then median time, then cost. Live routing also considers
+          recent responses and remaining credits.
         </p>
 
         <h4>Prompts and checks for {taskNames[task].toLowerCase()}</h4>
@@ -479,7 +491,7 @@ function Results({ study }: { study: Study }) {
       </details>
       <h3>How we tested</h3>
       <p>
-        We rotated providers, using the same prompt, design and variation in each round. We ran one request at
+        We rotated providers. Each saw the same prompt, design and variation within a round. We ran one request at
         a time with local commands and fallbacks off. General models had 22 seconds. Jev’s selector also had a
         five-second client timeout. Caching and input length varied by provider.
       </p>
