@@ -4,14 +4,14 @@ Open [**Learn More**](https://www.rafeed.dev/fluid/demo#learn) from the top righ
 
 ## Changing a working CRM
 
-The [adaptive study](../public/fluid/benchmarks/adaptive.json) checks a fixed sequence of 11 local changes in 12 rounds at 1440 × 960 and 390 × 844. Each viewport gets a fresh Chromium context. Their order alternates each round. We tested the public site on 16 December 2026 at `0d536ee` with default motion. Each session checked the deployed revision before timing. Both widths run on the same computer. The small viewport measures a phone layout, without simulating the processor or network of a phone.
+The [adaptive study](../public/fluid/benchmarks/adaptive.json) checks a fixed sequence of 11 local changes in 12 rounds at 1440 × 960 and 390 × 844. Each viewport gets a fresh Chromium context. Their order alternates each round. We tested the public site on 16 December 2026 at `d757963` with default motion. Each session checked the deployed revision before timing. Both widths run on the same computer. The small viewport measures a phone layout, without simulating the processor or network of a phone.
 
 The 264 observations include switching to an owner board, adding Priority, computing commission, charting it, plotting a histogram, changing appearance, switching between three roles, creating a pipeline stage and showing only selected deals. Each operation must produce its own visible state. The setup edits Northstar to $60,000 and selects it. After the second prompt the test sets priority to High and starts an unsaved note. The final check reopens the draft and verifies the amount, $4,800 commission, stage options, note, selection and priority. Setup and form actions are untimed. Any mismatch or API request fails the run.
 
 | Timer start | Median | 95th percentile | Maximum |
 | --- | ---: | ---: | ---: |
-| Completed prompt input event | 309.9 ms | 509.6 ms | 751.6 ms |
-| Enter keydown | 218.8 ms | 395.2 ms | 619.5 ms |
+| Completed prompt input event | 308.9 ms | 507.4 ms | 646.4 ms |
+| Enter keydown | 216.6 ms | 402.8 ms | 551.0 ms |
 
 The input clock includes the automation delay before Enter. The editor can start previewing during that interval. Both clocks stop on the second consecutive animation frame with the expected result, an empty composer and an active canvas. This approximates readiness in the browser. It excludes initial page load, human typing, physical display latency and remote planning. Percentiles use nearest rank. There were no API calls, model tokens or model charges in this study. Its workflow and timing boundaries differ from the website comparison.
 
@@ -22,6 +22,8 @@ Run `npm run build` and `npm run start -- --hostname 127.0.0.1 --port 3048`. In 
 Run `npm run eval:fluid:requests` against the same local server. The [43 request checks](../scripts/fluid-requests.mts) each start in a clean Chromium context with a fixed calendar date. They verify the results people can see. “How much revenue did Maya close?” needs six won deals and $188,000. “Give Northstar a 10% discount” needs a review of the proposed $43,200 value. “Rank deals by probability” needs a visible descending sort with a 100% deal first.
 
 In the [production regression run](../public/fluid/benchmarks/requests.json), 35 requests produced their expected result or review. The other eight kept the 48 rows and dashboard totals intact and explained why the request could not proceed. Examples include deleting all deals and sending a message. The harness blocks and counts requests to the API or third parties. It observed zero. Results go to `output/fluid/requests/results.json`. We used these phrases when improving the local commands, so this measures regression coverage. It cannot estimate success on unseen requests.
+
+We repeated both CRM studies after fixing named-owner filters and calendar navigation. The [earlier release](https://github.com/RafeedIqbal/personal-site/commit/0d536eef242765311c6212865ae4998afb58c33f) still supplies the cycling site and wording results below. The [intervening changes](https://github.com/RafeedIqbal/personal-site/compare/0d536eef242765311c6212865ae4998afb58c33f...d757963921167d1f1a070c32962531c59ded5bef) left the cycling page renderer, local website commands and model routing unchanged. The compiled production Worker was byte-for-byte identical.
 
 ## How long does a website change take?
 

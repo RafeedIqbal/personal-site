@@ -347,12 +347,13 @@ test("The adaptive benchmark has every typed command and both timing boundaries 
   const data = JSON.parse(readFileSync("public/fluid/benchmarks/adaptive.json", "utf8"));
   assert.equal(data.build, "production");
   assert.equal(data.environment.host, "www.rafeed.dev");
-  assert.equal(data.environment.revision, fluidSession.commit);
+  // The two CRM studies run together. The cycling study has its own production revision.
+  assert.match(data.environment.revision, /^[a-f0-9]{40}$/);
   assert.equal(fluidSession.host, data.environment.host);
   assert.match(fluidSession.commit, /^[a-f0-9]{40}$/);
   const everyday = JSON.parse(readFileSync("public/fluid/benchmarks/requests.json", "utf8"));
   assert.equal(everyday.host, data.environment.host);
-  assert.equal(everyday.revision, fluidSession.commit);
+  assert.equal(everyday.revision, data.environment.revision);
   assert.equal(everyday.results.length, 43);
   assert.equal(everyday.passed, everyday.results.length);
   assert.equal(everyday.calls, 0);
