@@ -9,6 +9,7 @@ import costsStudy from "../public/fluid/benchmarks/costs.json";
 import modelStudy from "../public/fluid/benchmarks/providers.json";
 import extraBuilds from "../public/fluid/benchmarks/builds.json";
 import { dollars } from "../lib/fluid/usage";
+import { contrast } from "../lib/fluid/colors";
 import { prompts, services, trials, time, type Service } from "../lib/fluid/report/builders";
 
 const opener = (page: Page) => page.getByRole("button", { name: "Learn More" });
@@ -382,6 +383,31 @@ test("the newer club example preserves a bookmark and open FAQ during both compa
   await heroMark.click();
   const faq = stage.locator(".fd-faq details").first();
   await faq.locator("summary").click();
+  const checkAnswer = async () => {
+    await expect(faq.locator("summary")).toBeVisible();
+    await expect(faq.locator("p")).toBeVisible();
+    // Visibility and the open attribute alone miss text painted in the background color.
+    const colors = await faq.locator("summary, p").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        for (let parent: Element | null = node; parent; parent = parent.parentElement) {
+          const bg = getComputedStyle(parent).backgroundColor;
+          if (bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") {
+            return { text: getComputedStyle(node).color, bg };
+          }
+        }
+        throw new Error("The open FAQ needs a solid surface");
+      }),
+    );
+    const hex = (rgb: string) => {
+      const channels = rgb.match(/\d+/g);
+      expect(channels).toHaveLength(3);
+      return "#" + channels!.map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+    };
+    for (const { text, bg } of colors) {
+      expect(contrast(hex(text), hex(bg))).toBeGreaterThanOrEqual(4.5);
+    }
+  };
+  await checkAnswer();
   const examples = page.getByRole("group", { name: "Try a comparison prompt" });
   for (const [step, label] of ["Change headline", "Add histogram"].entries()) {
     await examples.getByRole("button", { name: label }).click();
@@ -397,6 +423,7 @@ test("the newer club example preserves a bookmark and open FAQ during both compa
       "true",
     );
     await expect(faq).toHaveAttribute("open", "");
+    await checkAnswer();
     if (!step) await page.setViewportSize({ width: 360, height: 720 });
   }
   await expect(examples).toHaveCount(0);
