@@ -71,7 +71,16 @@ export default function Adaptive() {
         at <code>{earlier.environment.revision.slice(0, 7)}</code> recorded a median of{" "}
         <strong><span className="whitespace-nowrap">{ms(prior.median)}</span> from Enter</strong> and{" "}
         <span className="whitespace-nowrap">{ms(prior.p95)}</span> at the 95th percentile.
-        Both runs used the same {commands.length} commands at the same two widths. Browser timings vary.
+        The{" "}
+        <a
+          href="https://github.com/RafeedIqbal/personal-site/blob/cd8413a184b12d4a4a416cd2818f154d8290e2f6/public/fluid/benchmarks/adaptive.json"
+          target="_blank"
+          rel="noreferrer"
+        >
+          intermediate run
+        </a>{" "}
+        at <code>5215989</code> had a median of <span className="whitespace-nowrap">204.6 ms</span> from Enter.
+        All three runs used the same {commands.length} commands at two widths. Browser timings vary.
       </p>
       <h3>Time to a usable result</h3>
       <p>

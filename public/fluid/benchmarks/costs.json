@@ -48,9 +48,9 @@
       "attempts": 1,
       "reported": 1,
       "input": 3664,
-      "output": 610,
+      "output": 578,
       "unknownOutputs": 0,
-      "nanoUSD": 725725
+      "nanoUSD": 709725
     },
     {
       "label": "Live · wording tests",
@@ -58,9 +58,9 @@
       "attempts": 7,
       "reported": 7,
       "input": 19835,
-      "output": 406,
+      "output": 381,
       "unknownOutputs": 0,
-      "nanoUSD": 2681850
+      "nanoUSD": 2669350
     },
     {
       "label": "Preview · wording tests",
@@ -84,21 +84,21 @@
     }
   ],
   "production": {
-    "revision": "521598927f95e284e0504f19be67408e7c36e113",
+    "revision": "82848f3bb23b763c5338f1d03d30dfea4aa022be",
     "prompts": 43,
     "attempts": 8,
     "reported": 8,
     "input": 23499,
-    "output": 1016,
+    "output": 959,
     "unknownOutputs": 0,
-    "nanoUSD": 3407575
+    "nanoUSD": 3379075
   },
   "summary": {
     "attempts": 423,
     "reported": 419,
     "input": 1434757,
-    "output": 222392,
+    "output": 222335,
     "unknownOutputs": 0,
-    "nanoUSD": 208420653
+    "nanoUSD": 208392153
   }
 }

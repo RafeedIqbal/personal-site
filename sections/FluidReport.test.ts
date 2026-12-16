@@ -494,7 +494,7 @@ test("the wording study exposes every synthetic prompt, latency and receipt with
       await expect(study).toContainText("39 of 40 passed. The last chart in set B took 11.29 s");
       await expect(study).toContainText("in minutes and keeps all 12 values in four bins");
       await expect(study).toContainText("The edit took " + duration(last.elapsedMs) + " in the browser");
-      await expect(study.getByRole("link", { name: "previous run" })).toHaveAttribute(
+      await expect(study.getByRole("link", { name: "earlier run" })).toHaveAttribute(
         "href", /\/wording\.json#L1186-L1223$/,
       );
     }
@@ -751,6 +751,10 @@ test("CRM timings include both clocks and viewport medians without a filter", as
   await expect(panel.getByRole("link", { name: "earlier production run" })).toHaveAttribute(
     "href", "/fluid/benchmarks/adaptive-4519fad.json",
   );
+  await expect(panel.getByRole("link", { name: "intermediate run" })).toHaveAttribute(
+    "href", "https://github.com/RafeedIqbal/personal-site/blob/cd8413a184b12d4a4a416cd2818f154d8290e2f6/public/fluid/benchmarks/adaptive.json",
+  );
+  await expect(panel).toContainText("5215989 had a median of 204.6 ms from Enter");
   await expect(panel).toContainText(rank(previous) + " from Enter");
   await expect(panel).toContainText(rank(previous, 0.95) + " at the 95th percentile");
   await expect(panel).toContainText(rank(crm.observations.map((row) => row.submitMs), 0.95));

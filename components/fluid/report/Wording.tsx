@@ -63,7 +63,7 @@ export default function Wording() {
             target="_blank"
             rel="noreferrer"
           >
-            previous run
+            earlier run
           </a>
           , 39 of 40 passed. The last chart in set B took <span className="whitespace-nowrap">11.29 s</span>{" "}
           and lost its unit. With the same prompt, Fluid now labels “Time in the saddle” in minutes and

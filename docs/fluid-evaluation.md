@@ -6,14 +6,14 @@ Open [**Learn More**](https://www.rafeed.dev/fluid/demo#learn) from the top righ
 
 Open [CRM timings](https://www.rafeed.dev/fluid/demo#learn/crm), [wording results](https://www.rafeed.dev/fluid/demo#learn/wording), [model results](https://www.rafeed.dev/fluid/demo#learn/models) or [costs and tokens](https://www.rafeed.dev/fluid/demo#learn/costs) to jump straight to the measurements.
 
-The [adaptive study](../public/fluid/benchmarks/adaptive.json) checks a fixed sequence of 11 local changes in 12 rounds at 1440 × 960 and 390 × 844. Each viewport gets a fresh Chromium context. Their order alternates each round. We tested the public site on 16 December 2026 at `5215989` with default motion. Each session checked the deployed revision before timing. Both widths run on the same computer. The small viewport measures a phone layout, without simulating the processor or network of a phone.
+The [adaptive study](../public/fluid/benchmarks/adaptive.json) checks a fixed sequence of 11 local changes in 12 rounds at 1440 × 960 and 390 × 844. Each viewport gets a fresh Chromium context. Their order alternates each round. We tested the public site on 16 December 2026 at `82848f3` with default motion. Each session checked the deployed revision before timing. Both widths run on the same computer. The small viewport measures a phone layout, without simulating the processor or network of a phone.
 
 The 264 observations include switching to an owner board, adding Priority, computing commission, charting it, plotting a histogram, changing appearance, switching between three roles, creating a pipeline stage and showing only selected deals. Each operation must produce its own visible state. The setup edits Northstar to $60,000 and selects it. After the second prompt the test sets priority to High and starts an unsaved note. The final check reopens the draft and verifies the amount, $4,800 commission, stage options, note, selection and priority. Setup and form actions are untimed. Any mismatch or API request fails the run.
 
 | Timer start | Median | 95th percentile | Maximum |
 | --- | ---: | ---: | ---: |
-| Completed prompt input event | 300.7 ms | 458.8 ms | 616.2 ms |
-| Enter keydown | 204.6 ms | 364.9 ms | 541.7 ms |
+| Completed prompt input event | 299.8 ms | 509.7 ms | 686.9 ms |
+| Enter keydown | 215.7 ms | 399.0 ms | 573.6 ms |
 
 The input clock includes the automation delay before Enter. The editor can start previewing during that interval. Both clocks stop on the second consecutive animation frame with the expected result, an empty composer and an active canvas. This approximates readiness in the browser. It excludes initial page load, human typing, physical display latency and remote planning. Percentiles use nearest rank. There were no API calls, model tokens or model charges in this study. Its workflow and timing boundaries differ from the website comparison.
 
@@ -27,13 +27,15 @@ In the [production regression run](../public/fluid/benchmarks/requests.json), 35
 
 The [earlier production sample](../public/fluid/benchmarks/adaptive-4519fad.json) at `4519fad` recorded a median of **202.6 ms from Enter** and a 95th percentile of 327.2 ms. The median from full input was 286.3 ms. Each run used the same commands, 24 sessions and 264 observations. We report them separately. Browser scheduling and machine load can change the timings between runs.
 
+The [intermediate run](https://github.com/RafeedIqbal/personal-site/blob/cd8413a184b12d4a4a416cd2818f154d8290e2f6/public/fluid/benchmarks/adaptive.json) measured 204.6 ms from Enter. Its [40 wording edits](https://github.com/RafeedIqbal/personal-site/blob/cd8413a184b12d4a4a416cd2818f154d8290e2f6/public/fluid/benchmarks/wording.json) passed the content and state checks. Visual review showed that the expanded FAQ on the saved page used the same color for the text and background. We fixed the contrast and reran the CRM, cycling and wording studies with the same prompts and timing rules. The [separate browser test](../sections/FluidReport.test.ts) also checks the contrast of the open question and answer before and after edits.
+
 ## How long does a website change take?
 
-On 16 December 2026, a [single public run](../public/fluid/benchmarks/builders.json) at `5215989` took **7.424 s** to build the cycling club page, **185 ms** to change its headline and **314 ms** to add the histogram. GPT-6 Luna · Low handled the first prompt. Both edits ran locally. Model calls accounted for 6.154 s of the initial wait. Transport, rendering, validation and observation account for the other 1.270 s combined.
+On 16 December 2026, a [single public run](../public/fluid/benchmarks/builders.json) at `82848f3` took **7.344 s** to build the cycling club page, **184 ms** to change its headline and **229 ms** to add the histogram. GPT-6 Luna · Low handled the first prompt. Both edits ran locally. Model calls accounted for 5.389 s of the initial wait. Transport, rendering, validation and observation account for the other 1.955 s combined.
 
-The headline and histogram commands were developed with the club brief in mind. All **40 of 40** production replays passed. Every edit kept the saved ride and open question. The 33 local edits took a median of 195 ms. The 7 model-backed edits took a median of 2.092 s including rendering and network time. These known prompts test for regressions.
+The headline and histogram commands were developed with the club brief in mind. All **40 of 40** production replays passed. Every edit kept the saved ride and open question. The 33 local edits took a median of 198 ms. The 7 model-backed edits took a median of 2.049 s including rendering and network time. These known prompts test for regressions.
 
-On the [earlier run](https://github.com/RafeedIqbal/personal-site/blob/4519fadebde329f2d3a8d6144b869e3e4c9aaab2/public/fluid/benchmarks/wording.json#L1186-L1223), 39 of 40 passed. Set B’s last histogram lost its unit. It took 11.288 s and used a model. With the same wording on this release, the browser drew “Time in the saddle” in 192 ms, including the minutes label, all 12 observations and four bins with counts 4, 3, 2 and 3. That edit used no model tokens.
+On the [earlier run](https://github.com/RafeedIqbal/personal-site/blob/4519fadebde329f2d3a8d6144b869e3e4c9aaab2/public/fluid/benchmarks/wording.json#L1186-L1223), 39 of 40 passed. Set B’s last histogram lost its unit. It took 11.288 s and used a model. With the same wording on this release, the browser drew “Time in the saddle” in 199 ms, including the minutes label, all 12 observations and four bins with counts 4, 3, 2 and 3. That edit used no model tokens.
 
 [North Loop](https://www.rafeed.dev/fluid/demo/club) is a separate saved generation of the first prompt. Bookmark a ride, open the first question and try both suggested changes. The editor keeps the saved ride and open question while the page changes. Its receipt covers the site plan. The [built-in cycling artwork](fluid-assets.md#generated-cycling-image) is separate. We captured this example again on production without timing it.
 
@@ -53,7 +55,7 @@ Each time links to the actual capture. A range brackets the last check without t
 
 | Tool | Plan | Model or mode | First preview | Headline | Histogram | Observations |
 | --- | --- | --- | ---: | ---: | ---: | --- |
-| Fluid | Production API | GPT-6 Luna · Low | [7.424 s](../public/fluid/benchmarks/fluid-1.jpg) | [0.185 s](../public/fluid/benchmarks/fluid-2.jpg) | [0.314 s](../public/fluid/benchmarks/fluid-3.jpg) | Oak Loop leads the four-ride schedule. Each ride has a save button. The FAQ opened and closed. |
+| Fluid | Production API | GPT-6 Luna · Low | [7.344 s](../public/fluid/benchmarks/fluid-1.jpg) | [0.184 s](../public/fluid/benchmarks/fluid-2.jpg) | [0.229 s](../public/fluid/benchmarks/fluid-3.jpg) | Canopy Loop leads the four-ride schedule. Each ride has a save button. The FAQ opened and closed. |
 | Lovable | Free | Unrecorded | [111.006–149.642 s](../public/fluid/benchmarks/lovable-1.jpg) | [15.379 s](../public/fluid/benchmarks/lovable-2.jpg) | [38.850 s](../public/fluid/benchmarks/lovable-3.jpg) | Five rides and a group photo. Contiguous bins matched the expected counts. |
 | Vercel v0 | Free | v0 Max | [92.591 s](../public/fluid/benchmarks/v0-1.jpg) | [13.5–66.401 s](../public/fluid/benchmarks/v0-2.jpg) | [26.379 s](../public/fluid/benchmarks/v0-3.jpg) | Five rides, sticky navigation. The preview appeared while checks continued. |
 | Bolt.new | Free | Standard | [66.433–105.819 s](../public/fluid/benchmarks/bolt-1.jpg) | [48.600–65.216 s](../public/fluid/benchmarks/bolt-2.jpg) | [50.844 s](../public/fluid/benchmarks/bolt-3.jpg) | The first answer reopened on edit. Correct counts with gaps between bars. |
@@ -67,7 +69,7 @@ Also see the separate saved Fluid [build](../public/fluid/benchmarks/club-1.jpg)
 
 The expected five equal-width intervals span 5–35 km. Lower boundaries belong to each interval. The last interval includes 35. The expected counts are **5, 4, 2, 3, 2** with a median ride of 13 km. Other defensible binning conventions exist. Only a working preview counted. Suggestions, code and a progress indicator were insufficient. Screenshots capture full pages or relevant portions. We kept the projects private.
 
-The table shows one run per tool. We timed Fluid on `5215989` with a browser script and kept the original observations for the six other tools. Time includes any prompts to choose defaults, opening a generated view and delays between observations. Accounts, models, networks, preview sizes and cache warmth differed. Lovable and Bolt overlapped with each other and part of the follow-up API study. Figma and Gemini also overlapped. Claude ran during other browser activity. v0 ran separately. This sample cannot establish a universal speed ranking or equal visual quality.
+The table shows one run per tool. We timed Fluid on `82848f3` with a browser script and kept the original observations for the six other tools. Time includes any prompts to choose defaults, opening a generated view and delays between observations. Accounts, models, networks, preview sizes and cache warmth differed. Lovable and Bolt overlapped with each other and part of the follow-up API study. Figma and Gemini also overlapped. Claude ran during other browser activity. v0 ran separately. This sample cannot establish a universal speed ranking or equal visual quality.
 
 Fluid is a single-page interface demonstration. It can change existing interactions using registered components. It cannot publish an independent app, write arbitrary code, add authentication or a database to a generated site, send real form submissions, or complete purchases. The test gives builders capable of shipping full applications little opportunity to show those strengths.
 
@@ -79,8 +81,8 @@ We collected ten ways to request a literal headline and ten ways to ask for a hi
 
 | Set | Revision | Passed | Local edits | Browser median | Estimated model cost |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Production · set A | `5215989` | 20/20 | 19 | 0.1955 s | $0.00038355 |
-| Production · set B | `5215989` | 20/20 | 14 | 0.201 s | $0.0022983 |
+| Production · set A | `82848f3` | 20/20 | 19 | 0.1955 s | $0.00038055 |
+| Production · set B | `82848f3` | 20/20 | 14 | 0.248 s | $0.0022888 |
 | Preview · first twenty (set A) | `4e28c97` | 20/20 | 2 | 4.460 s | $0.009512755 |
 | Preview · same twenty after parser changes | `53bd5b2` | 20/20 | 16 | 0.052 s | $0.002318950 |
 | Preview · new requests after the changes (set B) | `53bd5b2` | 20/20 | 8 | 3.491 s | $0.006184225 |
@@ -141,11 +143,11 @@ The 40 calls used 41,328 input and 7,240 output tokens for an estimated **$0.001
 
 ## How much did it cost?
 
-The [cost ledger](../public/fluid/benchmarks/costs.json) totals the published experiments using integer billionths of a US dollar. The timed cycling site and two production wording replays needed 8 model calls for 43 prompts. Their receipts reported 23,499 input and 1,016 output tokens, worth **$0.003407575** at list prices. The browser-only CRM studies made no provider requests.
+The [cost ledger](../public/fluid/benchmarks/costs.json) totals the published experiments using integer billionths of a US dollar. The timed cycling site and two production wording replays needed 8 model calls for 43 prompts. Their receipts reported 23,499 input and 959 output tokens, worth **$0.003379075** at list prices. The browser-only CRM studies made no provider requests.
 
-Including the direct studies and earlier examples, we recorded 419 receipts for 423 attempts. The known subtotal is **$0.208420653** for 1,434,757 input and 222,392 output tokens. Four calls had no usage data. Development, [Claude Code reviews](fluid-cli-review.md), hosting, subscriptions, other verification requests and third-party tools are separate.
+Including the direct studies and earlier examples, we recorded 419 receipts for 423 attempts. The known subtotal is **$0.208392153** for 1,434,757 input and 222,335 output tokens. Four calls had no usage data. Development, [Claude Code reviews](fluid-cli-review.md), hosting, subscriptions, other verification requests and third-party tools are separate.
 
-The timed Fluid page cost an estimated $0.000725725 for 3,664 input and 610 output tokens. Both edits ran on the device. The Lovable Free run used 3 credits. A separate pilot used 3.1. Figma Make showed 29, 6 and 22 credits for the three stages. We kept vendor units separate because a credit buys different things across plans. An unavailable meter is recorded as unknown.
+The timed Fluid page cost an estimated $0.000709725 for 3,664 input and 578 output tokens. Both edits ran on the device. The Lovable Free run used 3 credits. A separate pilot used 3.1. Figma Make showed 29, 6 and 22 credits for the three stages. We kept vendor units separate because a credit buys different things across plans. An unavailable meter is recorded as unknown.
 
 ## Reproducing the checks
 

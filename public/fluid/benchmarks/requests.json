@@ -1,7 +1,7 @@
 {
   "host": "www.rafeed.dev",
-  "revision": "521598927f95e284e0504f19be67408e7c36e113",
-  "ranAt": "2026-12-16T20:54:40.556Z",
+  "revision": "82848f3bb23b763c5338f1d03d30dfea4aa022be",
+  "ranAt": "2026-12-16T21:39:46.957Z",
   "fixtureDate": "2026-12-16T12:00:00Z",
   "browser": "Headless Chromium 159.0.8154.6",
   "method": "Known regression prompts, each with a fresh demo and a fixed date. A guard passes when the action is declined and all records and totals remain intact. API and third-party requests are intercepted and counted.",
