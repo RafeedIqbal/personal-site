@@ -1,0 +1,1658 @@
+{
+  "version": 1,
+  "model": "gpt-6-luna",
+  "method": "One pair per brief, alternating order. Legacy uses top-level instructions and the default prompt cache. Shared marks just the constant patch protocol in a developer message. Time in milliseconds includes API transport and validation. Estimated costs in nanodollars. No fallback. New pages and follow-up edits are separate groups.",
+  "cases": [
+    {
+      "id": "bakery",
+      "task": "build",
+      "prompt": "A warm one-page site for Ember Oven, a Danish bakery. Add a pastry menu with at least four options, opening hours and a table reservation picker.",
+      "checks": [
+        "Mentions “Ember Oven”",
+        "menu ≥ 4 rows",
+        "hours",
+        "reservation"
+      ]
+    },
+    {
+      "id": "cinema",
+      "task": "build",
+      "prompt": "Design a printed program for the Lyric Cinema. Give me showtimes for three films, a seat picker and a physical-looking ticket.",
+      "checks": [
+        "Mentions “Lyric”",
+        "schedule ≥ 3 rows",
+        "seating",
+        "ticket"
+      ]
+    },
+    {
+      "id": "shop",
+      "task": "build",
+      "prompt": "Make a storefront for Tin Box, a small toy maker. Show four toys in a product grid with a cart, a discount coupon and a collapsible FAQ.",
+      "checks": [
+        "Mentions “Tin Box”",
+        "products ≥ 4 rows",
+        "coupon",
+        "faq ≥ 2 rows"
+      ]
+    },
+    {
+      "id": "board",
+      "task": "build",
+      "prompt": "I need a project management app for an animation team, with a Kanban board I can switch to a list. Start with at least five tasks. No landing page.",
+      "checks": [
+        "workspace ≥ 5 rows",
+        "No marketing hero"
+      ]
+    },
+    {
+      "id": "wildlife",
+      "task": "photo",
+      "prompt": "Build a wildlife photography portfolio for Teo Park, with a photo gallery featuring at least four animals and a contact form.",
+      "checks": [
+        "Mentions “Teo Park”",
+        "gallery ≥ 4 rows",
+        "4 unique images",
+        "form"
+      ]
+    },
+    {
+      "id": "jazz",
+      "task": "photo",
+      "prompt": "Design a moody concert photographer portfolio. Start with a hero called “In the wings”, add a three-shot filmstrip and a testimonial quote.",
+      "checks": [
+        "Exact headline",
+        "filmstrip ≥ 3 rows",
+        "3 unique images",
+        "quote"
+      ]
+    },
+    {
+      "id": "homes",
+      "task": "photo",
+      "prompt": "Architectural photography for Reed Studio. Use a navigation bar, an editorial hero and a gallery with at least five different building photos and captions.",
+      "checks": [
+        "Mentions “Reed Studio”",
+        "navbar",
+        "hero",
+        "gallery ≥ 5 rows",
+        "5 unique images"
+      ]
+    },
+    {
+      "id": "garden",
+      "task": "photo",
+      "prompt": "A bright experimental photo zine about wildflowers, with an asymmetrical photo collage, a short article on pollinators and a guestbook.",
+      "checks": [
+        "collage",
+        "3 unique images",
+        "article",
+        "guestbook"
+      ]
+    },
+    {
+      "id": "trends",
+      "task": "data",
+      "prompt": "Create a compact transit dashboard. Show weekday ridership in a line chart with these five samples in order: 78, 80, 89, 86, 95. Put a weekly activity heatmap below.",
+      "checks": [
+        "trend · 78, 80, 89, 86, 95",
+        "heatmap"
+      ]
+    },
+    {
+      "id": "sectors",
+      "task": "data",
+      "prompt": "I need a donut chart showing our audience shares: mobile 52, desktop 33, tablet 15. Also add a searchable table of the same three devices.",
+      "checks": [
+        "donut · 52, 33, 15",
+        "table ≥ 3 rows",
+        "Each device appears in the table"
+      ]
+    },
+    {
+      "id": "waits",
+      "task": "data",
+      "prompt": "Build a histogram of wait times with this data in minutes: 2, 3, 3, 4, 7, 8, 12, 15, 19. Use 4 bins.",
+      "checks": [
+        "histogram · 2, 3, 3, 4, 7, 8, 12, 15, 19",
+        "4 bins"
+      ]
+    },
+    {
+      "id": "ops",
+      "task": "data",
+      "prompt": "Build a logistics dashboard with three KPIs, a searchable shipment table with four deliveries, and a ranking of our three best routes. Use sample data.",
+      "checks": [
+        "dashboard ≥ 3 rows",
+        "table ≥ 4 rows",
+        "ranking ≥ 3 rows"
+      ]
+    },
+    {
+      "id": "tagline",
+      "task": "edit",
+      "prompt": "Rewrite just the hero description. Mention the phrase ‘live from Detroit’. Keep the title and the rest of the page.",
+      "checks": [
+        "Exact phrase + original headline",
+        "Unchanged navbar + guestbook",
+        "No added sections"
+      ]
+    },
+    {
+      "id": "faq",
+      "task": "edit",
+      "prompt": "Add three collapsible FAQ entries about tuning in, submitting songs and volunteering. Don't change the existing page.",
+      "checks": [
+        "faq ≥ 3 rows",
+        "Unchanged navbar + hero + guestbook"
+      ]
+    },
+    {
+      "id": "swap",
+      "task": "edit",
+      "prompt": "Replace the guestbook with a contact form titled “Request a song”. Leave everything else in place.",
+      "checks": [
+        "Exact form title",
+        "Unchanged navbar + hero",
+        "Guestbook gone"
+      ]
+    },
+    {
+      "id": "air",
+      "task": "edit",
+      "prompt": "Put a schedule of four radio shows between the hero and guestbook, including an evening program called After Hours.",
+      "checks": [
+        "schedule ≥ 4 rows",
+        "Mentions “After Hours”",
+        "Unchanged navbar + hero + guestbook",
+        "Correct order"
+      ]
+    },
+    {
+      "id": "swiss",
+      "task": "restyle",
+      "prompt": "Give the site the look of a Swiss grid typographic poster.",
+      "checks": [
+        "Style · swiss",
+        "Sections, order, copy and images intact"
+      ]
+    },
+    {
+      "id": "retro",
+      "task": "restyle",
+      "prompt": "Give this a playful 1990s homepage vibe.",
+      "checks": [
+        "Style · orbital",
+        "Sections, order, copy and images intact"
+      ]
+    },
+    {
+      "id": "y2k",
+      "task": "restyle",
+      "prompt": "I want the shiny Y2K aesthetic.",
+      "checks": [
+        "Style · y2k",
+        "Sections, order, copy and images intact"
+      ]
+    },
+    {
+      "id": "modernism",
+      "task": "restyle",
+      "prompt": "Apply a geometric Bauhaus style.",
+      "checks": [
+        "Style · bauhaus",
+        "Sections, order, copy and images intact"
+      ]
+    },
+    {
+      "id": "festival",
+      "task": "build",
+      "prompt": "Build a late-90s site for a local punk festival called Side Door. Give it a headline, a schedule of four gigs and a guestbook.",
+      "checks": [
+        "Mentions “Side Door”",
+        "hero",
+        "schedule ≥ 4 rows",
+        "guestbook"
+      ]
+    },
+    {
+      "id": "mixtapes",
+      "task": "build",
+      "prompt": "Make a Y2K homepage called MiniDisc Diary. Include a playlist with three tracks and a poll about the next mixtape.",
+      "checks": [
+        "Mentions “MiniDisc Diary”",
+        "playlist ≥ 3 rows",
+        "poll ≥ 2 rows"
+      ]
+    },
+    {
+      "id": "studio",
+      "task": "build",
+      "prompt": "Create a one-page dance school website with the headline “Take the floor”, our weekly class schedule, three membership options and an FAQ.",
+      "checks": [
+        "Requested headline",
+        "schedule ≥ 3 rows",
+        "pricing ≥ 3 rows",
+        "faq ≥ 2 rows"
+      ]
+    },
+    {
+      "id": "campers",
+      "task": "build",
+      "prompt": "Build a website for Camp Meridian with three upcoming hikes, a checklist of gear to pack and answers to three common questions. Use moss green and ivory.",
+      "checks": [
+        "Mentions “Camp Meridian”",
+        "schedule ≥ 3 rows",
+        "packing ≥ 3 rows",
+        "faq ≥ 3 rows"
+      ]
+    },
+    {
+      "id": "merch",
+      "task": "build",
+      "prompt": "I sell colourful woven scarves under the name Loom. Build a one-page shop, show four products with prices and a shopping cart. Include a small newsletter sign-up form.",
+      "checks": [
+        "Mentions “Loom”",
+        "products ≥ 4 rows",
+        "checkout",
+        "form"
+      ]
+    },
+    {
+      "id": "clubhouse",
+      "task": "build",
+      "prompt": "Build an interactive chess club website called File and Rank with a navigation bar, a hero and three upcoming meetups. Add a guestbook.",
+      "checks": [
+        "Mentions “File and Rank”",
+        "navbar",
+        "hero",
+        "schedule ≥ 3 rows",
+        "guestbook"
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "scope": "create",
+      "id": "bakery",
+      "index": 0,
+      "kind": "shared",
+      "effort": "low",
+      "request": "de5273550e5fd8e902c5bc86595020fee089280a0a34eb86bd3372fabfad25d5",
+      "at": "2026-12-16T16:38:07.616Z",
+      "status": 200,
+      "ms": 9945,
+      "tokens": {
+        "input": 3334,
+        "output": 543,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 409330,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "bakery",
+      "index": 0,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "de5273550e5fd8e902c5bc86595020fee089280a0a34eb86bd3372fabfad25d5",
+      "at": "2026-12-16T16:38:17.567Z",
+      "status": 200,
+      "ms": 5323,
+      "tokens": {
+        "input": 3334,
+        "output": 571,
+        "cached": 0,
+        "write": 3331,
+        "longWrite": 0
+      },
+      "estimated": 702175,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "garden",
+      "index": 1,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "e5233249ce01a20af0ec4a6d3e3e5914b766325ddc992790fd4b3c75d74a4709",
+      "at": "2026-12-16T16:38:22.896Z",
+      "status": 200,
+      "ms": 7138,
+      "tokens": {
+        "input": 3439,
+        "output": 497,
+        "cached": 0,
+        "write": 3436,
+        "longWrite": 0
+      },
+      "estimated": 678300,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "garden",
+      "index": 1,
+      "kind": "shared",
+      "effort": "low",
+      "request": "e5233249ce01a20af0ec4a6d3e3e5914b766325ddc992790fd4b3c75d74a4709",
+      "at": "2026-12-16T16:38:30.037Z",
+      "status": 200,
+      "ms": 6661,
+      "tokens": {
+        "input": 3439,
+        "output": 446,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 371330,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "studio",
+      "index": 2,
+      "kind": "shared",
+      "effort": "low",
+      "request": "adcd3abaee60b33ad8c8a69cf7e4f9553eaa865df882d156a8611983d1ada104",
+      "at": "2026-12-16T16:38:36.731Z",
+      "status": 200,
+      "ms": 10231,
+      "tokens": {
+        "input": 3515,
+        "output": 795,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0,
+        "reasoning": 130
+      },
+      "estimated": 553430,
+      "valid": true,
+      "passed": false,
+      "checks": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "studio",
+      "index": 2,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "adcd3abaee60b33ad8c8a69cf7e4f9553eaa865df882d156a8611983d1ada104",
+      "at": "2026-12-16T16:38:46.964Z",
+      "status": 200,
+      "ms": 8832,
+      "tokens": {
+        "input": 3515,
+        "output": 656,
+        "cached": 0,
+        "write": 3512,
+        "longWrite": 0
+      },
+      "estimated": 767300,
+      "valid": true,
+      "passed": false,
+      "checks": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "board",
+      "index": 3,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "b24fcab1ed55e03659560188c29290f49c7cd76c17730329dcc1f8cb03d63ba1",
+      "at": "2026-12-16T16:38:55.800Z",
+      "status": 200,
+      "ms": 4933,
+      "tokens": {
+        "input": 3592,
+        "output": 282,
+        "cached": 0,
+        "write": 3589,
+        "longWrite": 0
+      },
+      "estimated": 589925,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "board",
+      "index": 3,
+      "kind": "shared",
+      "effort": "low",
+      "request": "b24fcab1ed55e03659560188c29290f49c7cd76c17730329dcc1f8cb03d63ba1",
+      "at": "2026-12-16T16:39:00.735Z",
+      "status": 200,
+      "ms": 3206,
+      "tokens": {
+        "input": 3592,
+        "output": 244,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 285630,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "waits",
+      "index": 4,
+      "kind": "shared",
+      "effort": "low",
+      "request": "1d7e562b701f32023fe296b35672e615e99e27c7192678881e32b5a4fa2b4ad2",
+      "at": "2026-12-16T16:39:03.945Z",
+      "status": 200,
+      "ms": 4805,
+      "tokens": {
+        "input": 3241,
+        "output": 365,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0,
+        "reasoning": 103
+      },
+      "estimated": 311030,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "waits",
+      "index": 4,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "1d7e562b701f32023fe296b35672e615e99e27c7192678881e32b5a4fa2b4ad2",
+      "at": "2026-12-16T16:39:08.752Z",
+      "status": 200,
+      "ms": 3686,
+      "tokens": {
+        "input": 3241,
+        "output": 383,
+        "cached": 0,
+        "write": 3238,
+        "longWrite": 0,
+        "reasoning": 130
+      },
+      "estimated": 596550,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "clubhouse",
+      "index": 5,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "5fa2c66f28496fad69459e50df8fcc0947cf9e155b881ac7cecd4dce191aae73",
+      "at": "2026-12-16T16:39:12.440Z",
+      "status": 200,
+      "ms": 6074,
+      "tokens": {
+        "input": 3496,
+        "output": 372,
+        "cached": 0,
+        "write": 3493,
+        "longWrite": 0
+      },
+      "estimated": 622925,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "clubhouse",
+      "index": 5,
+      "kind": "shared",
+      "effort": "low",
+      "request": "5fa2c66f28496fad69459e50df8fcc0947cf9e155b881ac7cecd4dce191aae73",
+      "at": "2026-12-16T16:39:18.516Z",
+      "status": 200,
+      "ms": 4100,
+      "tokens": {
+        "input": 3496,
+        "output": 364,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 336030,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "homes",
+      "index": 6,
+      "kind": "shared",
+      "effort": "low",
+      "request": "4257efc76039b3dc5350843fd8ec42e6ee68d4401954887b345c7c33085841f4",
+      "at": "2026-12-16T16:39:22.623Z",
+      "status": 200,
+      "ms": 5865,
+      "tokens": {
+        "input": 3496,
+        "output": 364,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 336030,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "homes",
+      "index": 6,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "4257efc76039b3dc5350843fd8ec42e6ee68d4401954887b345c7c33085841f4",
+      "at": "2026-12-16T16:39:28.490Z",
+      "status": 200,
+      "ms": 3614,
+      "tokens": {
+        "input": 3496,
+        "output": 337,
+        "cached": 0,
+        "write": 3493,
+        "longWrite": 0
+      },
+      "estimated": 605425,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "mixtapes",
+      "index": 7,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "8a6d2b64c7acea4e6c32b4fa574741ce05add5bee35db03252e395d3fc808313",
+      "at": "2026-12-16T16:39:32.106Z",
+      "status": 200,
+      "ms": 4788,
+      "tokens": {
+        "input": 3515,
+        "output": 354,
+        "cached": 0,
+        "write": 3512,
+        "longWrite": 0
+      },
+      "estimated": 616300,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "mixtapes",
+      "index": 7,
+      "kind": "shared",
+      "effort": "low",
+      "request": "8a6d2b64c7acea4e6c32b4fa574741ce05add5bee35db03252e395d3fc808313",
+      "at": "2026-12-16T16:39:36.911Z",
+      "status": 200,
+      "ms": 5614,
+      "tokens": {
+        "input": 3515,
+        "output": 462,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0,
+        "reasoning": 103
+      },
+      "estimated": 386930,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "shop",
+      "index": 8,
+      "kind": "shared",
+      "effort": "low",
+      "request": "4eaf3f3a183aa1aea45871c8e836bfb7486540bcee2adb1746eff0dde14325db",
+      "at": "2026-12-16T16:39:42.528Z",
+      "status": 200,
+      "ms": 6692,
+      "tokens": {
+        "input": 3606,
+        "output": 567,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 448530,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "shop",
+      "index": 8,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "4eaf3f3a183aa1aea45871c8e836bfb7486540bcee2adb1746eff0dde14325db",
+      "at": "2026-12-16T16:39:49.223Z",
+      "status": 200,
+      "ms": 6537,
+      "tokens": {
+        "input": 3606,
+        "output": 538,
+        "cached": 0,
+        "write": 3603,
+        "longWrite": 0
+      },
+      "estimated": 719675,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "sectors",
+      "index": 9,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "5bcd4a3f242a8f57186eddf6a433424d042ff8373fa0ccac55caf3bc93535002",
+      "at": "2026-12-16T16:39:55.763Z",
+      "status": 200,
+      "ms": 2289,
+      "tokens": {
+        "input": 3216,
+        "output": 232,
+        "cached": 0,
+        "write": 3213,
+        "longWrite": 0
+      },
+      "estimated": 517925,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "sectors",
+      "index": 9,
+      "kind": "shared",
+      "effort": "low",
+      "request": "5bcd4a3f242a8f57186eddf6a433424d042ff8373fa0ccac55caf3bc93535002",
+      "at": "2026-12-16T16:39:58.068Z",
+      "status": 200,
+      "ms": 2164,
+      "tokens": {
+        "input": 3216,
+        "output": 232,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 242030,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "merch",
+      "index": 10,
+      "kind": "shared",
+      "effort": "low",
+      "request": "ba5a57045a556a74f61134760d32d6e9d1e497f57282117a90976d18a30a5d84",
+      "at": "2026-12-16T16:40:00.235Z",
+      "status": 200,
+      "ms": 5861,
+      "tokens": {
+        "input": 3649,
+        "output": 487,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 412830,
+      "valid": true,
+      "passed": false,
+      "checks": [
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "merch",
+      "index": 10,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "ba5a57045a556a74f61134760d32d6e9d1e497f57282117a90976d18a30a5d84",
+      "at": "2026-12-16T16:40:06.099Z",
+      "status": 200,
+      "ms": 6715,
+      "tokens": {
+        "input": 3649,
+        "output": 589,
+        "cached": 0,
+        "write": 3646,
+        "longWrite": 0
+      },
+      "estimated": 750550,
+      "valid": true,
+      "passed": false,
+      "checks": [
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "jazz",
+      "index": 11,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "686714bade71f8de8b5fa9aac0c0d450550c49043b253900d7a343d27faccb1d",
+      "at": "2026-12-16T16:40:12.818Z",
+      "status": 200,
+      "ms": 4540,
+      "tokens": {
+        "input": 3624,
+        "output": 337,
+        "cached": 0,
+        "write": 3621,
+        "longWrite": 0
+      },
+      "estimated": 621425,
+      "valid": true,
+      "passed": false,
+      "checks": [
+        false,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "jazz",
+      "index": 11,
+      "kind": "shared",
+      "effort": "low",
+      "request": "686714bade71f8de8b5fa9aac0c0d450550c49043b253900d7a343d27faccb1d",
+      "at": "2026-12-16T16:40:17.360Z",
+      "status": 200,
+      "ms": 3704,
+      "tokens": {
+        "input": 3624,
+        "output": 321,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 327330,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "festival",
+      "index": 12,
+      "kind": "shared",
+      "effort": "low",
+      "request": "4470af3c4f5689a0d7c317d8a69ef42ff85a46e8268b29ae4d63f0cb7ca42231",
+      "at": "2026-12-16T16:40:21.068Z",
+      "status": 200,
+      "ms": 4734,
+      "tokens": {
+        "input": 3433,
+        "output": 417,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 356230,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "festival",
+      "index": 12,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "4470af3c4f5689a0d7c317d8a69ef42ff85a46e8268b29ae4d63f0cb7ca42231",
+      "at": "2026-12-16T16:40:25.818Z",
+      "status": 200,
+      "ms": 6141,
+      "tokens": {
+        "input": 3433,
+        "output": 440,
+        "cached": 0,
+        "write": 3430,
+        "longWrite": 0
+      },
+      "estimated": 649050,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "cinema",
+      "index": 13,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "117ebc24780a9e6df8abba01f34d4e298d4b52e422686ffb56fa6bb19b4d1801",
+      "at": "2026-12-16T16:40:31.964Z",
+      "status": 200,
+      "ms": 5498,
+      "tokens": {
+        "input": 3056,
+        "output": 497,
+        "cached": 0,
+        "write": 3053,
+        "longWrite": 0,
+        "reasoning": 51
+      },
+      "estimated": 630425,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "cinema",
+      "index": 13,
+      "kind": "shared",
+      "effort": "low",
+      "request": "117ebc24780a9e6df8abba01f34d4e298d4b52e422686ffb56fa6bb19b4d1801",
+      "at": "2026-12-16T16:40:37.464Z",
+      "status": 200,
+      "ms": 6437,
+      "tokens": {
+        "input": 3056,
+        "output": 519,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0,
+        "reasoning": 125
+      },
+      "estimated": 369530,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "trends",
+      "index": 14,
+      "kind": "shared",
+      "effort": "low",
+      "request": "44c7c603cfafabd3a789b78248cf59dd113f8326e9be0a2eda01649cb4a7fa90",
+      "at": "2026-12-16T16:40:43.905Z",
+      "status": 200,
+      "ms": 3110,
+      "tokens": {
+        "input": 3526,
+        "output": 386,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 350030,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "trends",
+      "index": 14,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "44c7c603cfafabd3a789b78248cf59dd113f8326e9be0a2eda01649cb4a7fa90",
+      "at": "2026-12-16T16:40:47.017Z",
+      "status": 200,
+      "ms": 3456,
+      "tokens": {
+        "input": 3526,
+        "output": 284,
+        "cached": 0,
+        "write": 3523,
+        "longWrite": 0
+      },
+      "estimated": 582675,
+      "valid": true,
+      "passed": false,
+      "checks": [
+        false,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "campers",
+      "index": 15,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "7d6441434ddc32aa0e33c26370182829f6b5483f1ef0485a7a0fbe00fa40c22c",
+      "at": "2026-12-16T16:40:50.476Z",
+      "status": 200,
+      "ms": 8847,
+      "tokens": {
+        "input": 3273,
+        "output": 629,
+        "cached": 0,
+        "write": 3270,
+        "longWrite": 0
+      },
+      "estimated": 723550,
+      "valid": true,
+      "passed": false,
+      "checks": [
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "campers",
+      "index": 15,
+      "kind": "shared",
+      "effort": "low",
+      "request": "7d6441434ddc32aa0e33c26370182829f6b5483f1ef0485a7a0fbe00fa40c22c",
+      "at": "2026-12-16T16:40:59.341Z",
+      "status": 200,
+      "ms": 6039,
+      "tokens": {
+        "input": 3273,
+        "output": 626,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 444730,
+      "valid": true,
+      "passed": false,
+      "checks": [
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "wildlife",
+      "index": 16,
+      "kind": "shared",
+      "effort": "low",
+      "request": "7e5d2e80c612e0a90f0e1202cf5008fb569a64ead8502a53e50d47a317939ae0",
+      "at": "2026-12-16T16:41:05.383Z",
+      "status": 200,
+      "ms": 4274,
+      "tokens": {
+        "input": 3606,
+        "output": 455,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0,
+        "reasoning": 65
+      },
+      "estimated": 392530,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "wildlife",
+      "index": 16,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "7e5d2e80c612e0a90f0e1202cf5008fb569a64ead8502a53e50d47a317939ae0",
+      "at": "2026-12-16T16:41:09.659Z",
+      "status": 200,
+      "ms": 4617,
+      "tokens": {
+        "input": 3606,
+        "output": 431,
+        "cached": 0,
+        "write": 3603,
+        "longWrite": 0,
+        "reasoning": 67
+      },
+      "estimated": 666175,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "ops",
+      "index": 17,
+      "kind": "legacy",
+      "effort": "low",
+      "request": "33ed5d2cbbf3cc3c88021c59149c5117fe48b819e2af61ad02481d9a78077fbb",
+      "at": "2026-12-16T16:41:14.280Z",
+      "status": 200,
+      "ms": 4994,
+      "tokens": {
+        "input": 3472,
+        "output": 450,
+        "cached": 0,
+        "write": 3469,
+        "longWrite": 0
+      },
+      "estimated": 658925,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "create",
+      "id": "ops",
+      "index": 17,
+      "kind": "shared",
+      "effort": "low",
+      "request": "33ed5d2cbbf3cc3c88021c59149c5117fe48b819e2af61ad02481d9a78077fbb",
+      "at": "2026-12-16T16:41:19.275Z",
+      "status": 200,
+      "ms": 6266,
+      "tokens": {
+        "input": 3472,
+        "output": 482,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 392630,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "tagline",
+      "index": 0,
+      "kind": "shared",
+      "effort": "medium",
+      "request": "11beee6645228b92b3617508cedc4806c08197841894ecadb69fd884db12e9c0",
+      "at": "2026-12-16T16:41:25.545Z",
+      "status": 200,
+      "ms": 2138,
+      "tokens": {
+        "input": 2614,
+        "output": 93,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0,
+        "reasoning": 43
+      },
+      "estimated": 112330,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "tagline",
+      "index": 0,
+      "kind": "legacy",
+      "effort": "medium",
+      "request": "11beee6645228b92b3617508cedc4806c08197841894ecadb69fd884db12e9c0",
+      "at": "2026-12-16T16:41:27.685Z",
+      "status": 200,
+      "ms": 4678,
+      "tokens": {
+        "input": 2614,
+        "output": 113,
+        "cached": 2611,
+        "write": 0,
+        "longWrite": 0,
+        "reasoning": 62
+      },
+      "estimated": 82910,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "modernism",
+      "index": 1,
+      "kind": "legacy",
+      "effort": "none",
+      "request": "a66ef30bf56cdd45f5f96980ea9e29c0d044a2a4eff4267a09cd7ba7064f9f3c",
+      "at": "2026-12-16T16:41:32.366Z",
+      "status": 200,
+      "ms": 1320,
+      "tokens": {
+        "input": 2648,
+        "output": 53,
+        "cached": 2645,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 53250,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "modernism",
+      "index": 1,
+      "kind": "shared",
+      "effort": "none",
+      "request": "a66ef30bf56cdd45f5f96980ea9e29c0d044a2a4eff4267a09cd7ba7064f9f3c",
+      "at": "2026-12-16T16:41:33.688Z",
+      "status": 200,
+      "ms": 1250,
+      "tokens": {
+        "input": 2648,
+        "output": 53,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 95730,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "y2k",
+      "index": 2,
+      "kind": "shared",
+      "effort": "none",
+      "request": "b5890726e53777f6aeebd867e85ff86a281866e0b2281d1301884f6d812873fd",
+      "at": "2026-12-16T16:41:34.939Z",
+      "status": 200,
+      "ms": 1471,
+      "tokens": {
+        "input": 2637,
+        "output": 49,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 92630,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "y2k",
+      "index": 2,
+      "kind": "legacy",
+      "effort": "none",
+      "request": "b5890726e53777f6aeebd867e85ff86a281866e0b2281d1301884f6d812873fd",
+      "at": "2026-12-16T16:41:36.434Z",
+      "status": 200,
+      "ms": 1598,
+      "tokens": {
+        "input": 2637,
+        "output": 71,
+        "cached": 2634,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 62140,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "retro",
+      "index": 3,
+      "kind": "legacy",
+      "effort": "none",
+      "request": "3b2dd2a80be58000ea113a2280c85e84f6b5cf1660e3a58a649d1a0adb3a24ce",
+      "at": "2026-12-16T16:41:38.036Z",
+      "status": 200,
+      "ms": 1387,
+      "tokens": {
+        "input": 2634,
+        "output": 37,
+        "cached": 2631,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 45110,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "retro",
+      "index": 3,
+      "kind": "shared",
+      "effort": "none",
+      "request": "3b2dd2a80be58000ea113a2280c85e84f6b5cf1660e3a58a649d1a0adb3a24ce",
+      "at": "2026-12-16T16:41:39.439Z",
+      "status": 200,
+      "ms": 1162,
+      "tokens": {
+        "input": 2634,
+        "output": 37,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 86330,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "swiss",
+      "index": 4,
+      "kind": "shared",
+      "effort": "none",
+      "request": "8201e2cfc3b5ee2ba6a37c730067993ca727eadcfd129e2b0188511a48aa8368",
+      "at": "2026-12-16T16:41:40.603Z",
+      "status": 200,
+      "ms": 1243,
+      "tokens": {
+        "input": 2676,
+        "output": 69,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 106530,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "swiss",
+      "index": 4,
+      "kind": "legacy",
+      "effort": "none",
+      "request": "8201e2cfc3b5ee2ba6a37c730067993ca727eadcfd129e2b0188511a48aa8368",
+      "at": "2026-12-16T16:41:41.848Z",
+      "status": 200,
+      "ms": 1636,
+      "tokens": {
+        "input": 2676,
+        "output": 56,
+        "cached": 2673,
+        "write": 0,
+        "longWrite": 0
+      },
+      "estimated": 55030,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "air",
+      "index": 5,
+      "kind": "legacy",
+      "effort": "medium",
+      "request": "74a6f635f6b2f94a834a14de8f1fce85df7901fb50a70c4e2bd54b0229872b67",
+      "at": "2026-12-16T16:41:43.489Z",
+      "status": 200,
+      "ms": 5225,
+      "tokens": {
+        "input": 2738,
+        "output": 440,
+        "cached": 2735,
+        "write": 0,
+        "longWrite": 0,
+        "reasoning": 217
+      },
+      "estimated": 247650,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "air",
+      "index": 5,
+      "kind": "shared",
+      "effort": "medium",
+      "request": "74a6f635f6b2f94a834a14de8f1fce85df7901fb50a70c4e2bd54b0229872b67",
+      "at": "2026-12-16T16:41:48.719Z",
+      "status": 200,
+      "ms": 4963,
+      "tokens": {
+        "input": 2738,
+        "output": 398,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0,
+        "reasoning": 200
+      },
+      "estimated": 277230,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "swap",
+      "index": 6,
+      "kind": "shared",
+      "effort": "medium",
+      "request": "cff53f74ede9927fa14e8f0ed870910e66f78051eaff56df92933dbf00c5a1cc",
+      "at": "2026-12-16T16:41:53.690Z",
+      "status": 200,
+      "ms": 2893,
+      "tokens": {
+        "input": 2660,
+        "output": 185,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0,
+        "reasoning": 126
+      },
+      "estimated": 162930,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "swap",
+      "index": 6,
+      "kind": "legacy",
+      "effort": "medium",
+      "request": "cff53f74ede9927fa14e8f0ed870910e66f78051eaff56df92933dbf00c5a1cc",
+      "at": "2026-12-16T16:41:56.589Z",
+      "status": 200,
+      "ms": 4235,
+      "tokens": {
+        "input": 2660,
+        "output": 305,
+        "cached": 2657,
+        "write": 0,
+        "longWrite": 0,
+        "reasoning": 246
+      },
+      "estimated": 179370,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "faq",
+      "index": 7,
+      "kind": "legacy",
+      "effort": "medium",
+      "request": "86a2e3cf6aef340620f643bae6713cc5ebe84ca5a7f62575b468617c1420aded",
+      "at": "2026-12-16T16:42:00.829Z",
+      "status": 200,
+      "ms": 2904,
+      "tokens": {
+        "input": 3167,
+        "output": 200,
+        "cached": 3164,
+        "write": 0,
+        "longWrite": 0,
+        "reasoning": 52
+      },
+      "estimated": 131940,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "scope": "modify",
+      "id": "faq",
+      "index": 7,
+      "kind": "shared",
+      "effort": "medium",
+      "request": "86a2e3cf6aef340620f643bae6713cc5ebe84ca5a7f62575b468617c1420aded",
+      "at": "2026-12-16T16:42:03.735Z",
+      "status": 200,
+      "ms": 3220,
+      "tokens": {
+        "input": 3167,
+        "output": 237,
+        "cached": 2173,
+        "write": 0,
+        "longWrite": 0,
+        "reasoning": 62
+      },
+      "estimated": 239630,
+      "valid": true,
+      "passed": true,
+      "checks": [
+        true,
+        true
+      ]
+    }
+  ]
+}

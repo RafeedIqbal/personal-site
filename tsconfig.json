@@ -38,6 +38,10 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "output",
+    "node_modules",
+    "worker/*.config.ts",
+    "worker/.cloudflare",
+    "worker/node_modules"
   ]
 }

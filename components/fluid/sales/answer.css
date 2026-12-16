@@ -1,0 +1,197 @@
+.rs .rs-answer {
+  display: grid;
+  grid-template-columns: minmax(175px, 2fr) minmax(0, 3fr);
+  overflow: hidden;
+}
+.rs .rs-result {
+  background: var(--rs-hover);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: start;
+  padding: clamp(16px, 3cqi, 32px);
+}
+.rs .rs-result .rs-inline {
+  color: var(--strong);
+  font-size: 0.91em;
+  font-weight: 650;
+  margin-bottom: 16px;
+  gap: 6px;
+}
+.rs .rs-result strong {
+  font-size: clamp(1.65em, 3.1cqi, 3em);
+  line-height: 1.3;
+  font-weight: 645;
+  letter-spacing: -0.047em;
+  margin: 3px 0;
+}
+.rs .rs-breakdown {
+  padding: 14px clamp(14px, 2cqi, 28px);
+  align-self: center;
+}
+.rs .rs-answer-bars {
+  display: grid;
+  gap: 2px;
+  padding: 7px 0;
+}
+.rs .rs-answer-bars button {
+  display: grid;
+  grid-template-columns: minmax(5em, 3fr) minmax(40px, 6fr) minmax(5em, 3fr);
+  gap: 12px;
+  border-radius: var(--rs-control);
+  padding: 6px;
+  font-weight: 540;
+  font-size: 0.93em;
+  text-align: left;
+  align-items: center;
+  min-height: 34px;
+  overflow-wrap: anywhere;
+}
+.rs .rs-answer-bars button[aria-pressed="true"],
+.rs .rs-answer-bars button:hover {
+  color: var(--strong);
+  background: var(--rs-hover);
+}
+.rs .rs-answer-bars button > span[aria-hidden] {
+  display: block;
+  height: 10px;
+  background: var(--soft);
+  border-radius: var(--rs-control);
+  overflow: hidden;
+}
+.rs .rs-answer-bars i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.rs .rs-answer-bars b {
+  text-align: right;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+.rs .rs-answer .rs-breakdown p {
+  font-size: 0.87em;
+  margin-top: 3px;
+}
+.rs .rs-notice input[name="rate"] {
+  width: 6em;
+}
+@container rs-main (max-width:675px) {
+  .rs .rs-answer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rs .rs-result .rs-inline {
+    margin-bottom: 7px;
+  }
+  .rs .rs-answer-bars button {
+    gap: 6px;
+    min-height: 40px;
+    padding: 5px 3px;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 3.5fr);
+  }
+  .rs .rs-answer-bars span[aria-hidden] {
+    height: 7px;
+  }
+  .rs .rs-breakdown {
+    padding: 10px 14px 15px;
+  }
+}
+
+.rs .rs-range-pair {
+  grid-column: 1/-1;
+  display: flex;
+  padding: 13px 19px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--rs-line);
+}
+.rs .rs-range-pair .rs-inline {
+  gap: 5px;
+}
+.rs .rs-result-delta {
+  border-top: 1px solid var(--rs-mid);
+  width: 100%;
+  padding-top: 13px;
+  margin-top: 16px;
+}
+.rs .rs-result-delta b {
+  font-size: 1.22em;
+}
+.rs .rs-result-delta p:last-child {
+  margin-top: 10px;
+  font-size: 0.86em;
+}
+.rs .rs-answer-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 0 4px;
+  padding-block: 2px;
+}
+.rs .rs-answer-pair > b {
+  grid-row: span 2;
+  text-align: left;
+  font-weight: 550;
+  font-size: 0.94em;
+  overflow-wrap: anywhere;
+}
+.rs .rs-answer-pair > button {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  padding: 3px 6px;
+  min-height: 26px;
+  gap: 8px;
+}
+.rs .rs-answer-pair button + button i,
+.rs .rs-answer-key span + span:before {
+  background: var(--rs-fade);
+}
+.rs .rs-answer-pair button + button b {
+  font-weight: 550;
+  color: var(--muted);
+}
+@container rs-main (max-width:675px) {
+  .rs .rs-answer-pair {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+  }
+  .rs .rs-answer-pair > button {
+    min-height: 36px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.rs .rs-answer-bars button:disabled {
+  cursor: default;
+}
+.rs .rs-answer-key {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 15px;
+}
+.rs .rs-answer-key span:before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 8px;
+  background: var(--accent);
+  border-radius: 4px;
+  margin-right: 5px;
+}
+@container rs-main (max-width:380px) {
+  .rs .rs-range-pair {
+    padding: 12px;
+  }
+  .rs .rs-range-pair .rs-inline {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr);
+    gap: 3px;
+  }
+  .rs .rs-range-pair .rs-choice > span {
+    font-size: 12px;
+    padding: 7px;
+    gap: 2px;
+  }
+}

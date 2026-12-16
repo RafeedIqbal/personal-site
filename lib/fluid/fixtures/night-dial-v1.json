@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "name": "Night Dial",
+  "theme": {
+    "style": "orbital"
+  },
+  "parts": [
+    {
+      "id": "navbar",
+      "version": 1,
+      "kind": "navbar",
+      "title": "Home",
+      "items": [],
+      "settings": {}
+    },
+    {
+      "id": "hero",
+      "version": 1,
+      "kind": "hero",
+      "title": "Broadcasts after dark",
+      "text": "College radio, strange records, and familiar voices from the edge of campus.",
+      "image": "tape",
+      "items": [],
+      "settings": {
+        "variant": "split"
+      }
+    },
+    {
+      "id": "gallery",
+      "version": 1,
+      "kind": "gallery",
+      "title": "Show artwork",
+      "items": [
+        {
+          "title": "Static Garden",
+          "text": "Dream pop, field recordings, and late-night requests.",
+          "tag": "Dream pop",
+          "image": "bloom"
+        },
+        {
+          "title": "Needle Dropout",
+          "text": "Punk singles and basement-show dispatches.",
+          "tag": "Punk",
+          "image": "vinyl"
+        },
+        {
+          "title": "Sunroom FM",
+          "text": "Warm grooves for the walk home.",
+          "tag": "Soul",
+          "image": "rays"
+        },
+        {
+          "title": "Afterimage",
+          "text": "New electronics and hazy transmissions.",
+          "tag": "Electronic",
+          "image": "pulse"
+        }
+      ],
+      "settings": {
+        "crop": "square",
+        "variant": "grid",
+        "filter": true
+      }
+    },
+    {
+      "id": "guestbook",
+      "version": 1,
+      "kind": "guestbook",
+      "title": "Leave a signal",
+      "label": "Guestbook",
+      "text": "Leave a note before you go.",
+      "items": [],
+      "settings": {}
+    },
+    {
+      "id": "footer",
+      "version": 1,
+      "kind": "footer",
+      "title": "Thanks for stopping by.",
+      "text": "Night Dial — independent radio, on your wavelength.",
+      "items": [],
+      "settings": {}
+    }
+  ]
+}

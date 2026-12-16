@@ -1,0 +1,501 @@
+.rs .rs-discover {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rs .rs-discover .rs-start-tour {
+  display: inline-flex;
+  gap: 4px;
+  color: var(--strong);
+  font-size: 0.92em;
+  min-height: 30px;
+  padding-inline: 4px;
+}
+.rs .rs-bottom-ideas .rs-discover {
+  display: contents;
+}
+.rs .rs-bottom-ideas .rs-discover .rs-start-tour {
+  display: none;
+}
+
+/* The stage and prompt stay independent. Only the CRM inside the active
+   canvas is dimmed. The cutout remains a live, focusable part of the app. */
+.rs:has(> .rs-tour) {
+  position: relative;
+}
+.rs .rs-tour {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  overflow: clip;
+  pointer-events: none;
+  font-family: var(--fluid-font);
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.rs .rs-tour-frame {
+  position: absolute;
+  inset-inline: 0;
+  isolation: auto;
+  container: rs-guide / size;
+}
+.rs .rs-tour-veil {
+  position: absolute;
+  inset: 0;
+  background: rgb(17 23 46 / 21%);
+  backdrop-filter: blur(1.8px) saturate(0.86);
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+/* Some browsers draw the dimmer without its backdrop blur. Soften other
+   panels directly while keeping the highlighted control and its parents clear. */
+.rs:has(> .rs-tour[data-guiding])
+  :is(
+    .rs-aside,
+    .rs-main > :not(.rs-board, .rs-kpis, .rs-reports),
+    .rs-kpi,
+    .rs-reports > .rs-panel,
+    .rs-board > .rs-panel-head,
+    .rs-switch-lane,
+    .rs-lane
+  ):not([data-tour-focus], [data-tour-focus] *, :has([data-tour-focus])) {
+  filter: var(--rs-tour-filter, blur(2px));
+}
+@media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+  .rs {
+    --rs-tour-filter: none;
+  }
+}
+.rs[data-dark="true"] .rs-tour-veil {
+  background: rgb(0 0 0 / 36%);
+}
+.rs .rs-tour-frame:not([data-side="center"]) .rs-tour-veil {
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 0,
+    var(--tour-x) var(--tour-start),
+    var(--tour-x) var(--tour-stop),
+    var(--tour-end) var(--tour-stop),
+    var(--tour-end) var(--tour-start),
+    var(--tour-x) var(--tour-start)
+  );
+}
+.rs .rs-spotlight {
+  position: absolute;
+  inset: var(--tour-start) auto auto var(--tour-x);
+  width: calc(var(--tour-end) - var(--tour-x));
+  height: calc(var(--tour-stop) - var(--tour-start));
+  border-radius: calc(var(--rs-round) + 3px);
+  box-shadow:
+    0 0 0 2px var(--rs-panel),
+    0 0 0 5px var(--strong),
+    0 0 0 11px color-mix(in srgb, var(--strong) 16%, transparent);
+}
+.rs .rs-tour-frame[data-side="center"] .rs-spotlight {
+  display: none;
+}
+.rs:has(> .rs-tour[data-guiding][data-step="0"]) [data-tour-record] [data-col="amount"],
+.rs:has(> .rs-tour[data-guiding][data-step="3"]) [data-tour-record] [data-col="commission"] {
+  color: var(--strong);
+  background: var(--rs-hover);
+  font-weight: 700;
+}
+.rs:has(> .rs-tour[data-guiding][data-step="4"]) .rs-point[data-bars="true"]:not([data-tour-owner]) > i {
+  opacity: 0.46;
+}
+.rs:has(> .rs-tour[data-guiding][data-step="4"]) [data-tour-owner] span {
+  font-weight: 760;
+  color: var(--strong);
+}
+.rs .rs-coach {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  inset: var(--tour-top) auto auto var(--tour-left);
+  width: min(378px, 100% - 36px);
+  max-height: calc(100% - 36px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 22px 20px;
+  pointer-events: auto;
+  background: var(--rs-panel);
+  border: 1px solid var(--rs-mid);
+  border-radius: var(--rs-round);
+  box-shadow:
+    0 18px 48px -12px #0b112347,
+    0 2px 7px #0b11231a;
+  color: var(--ink);
+}
+.rs .rs-coach > * {
+  flex-shrink: 0;
+}
+.rs .rs-tour-compact {
+  display: none;
+}
+.rs .rs-coach .rs-fresh-tour {
+  color: var(--strong);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  gap: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rs .rs-tour-frame::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: var(--rs-panel);
+  border: 1px solid var(--rs-mid);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  transform: rotate(var(--angle));
+}
+.rs .rs-tour-frame[data-side="below"]::after {
+  --angle: 45deg;
+  top: calc(var(--tour-top) - 7px);
+  left: calc(var(--tour-left) + var(--tour-pointer) - 8px);
+}
+.rs .rs-tour-frame[data-side="above"]::after {
+  --angle: 225deg;
+  top: calc(var(--tour-bottom) - 9px);
+  left: calc(var(--tour-left) + var(--tour-pointer) - 8px);
+}
+.rs .rs-tour-frame[data-side="right"]::after {
+  --angle: -45deg;
+  top: calc(var(--tour-top) + var(--tour-pointer) - 8px);
+  left: calc(var(--tour-left) - 7px);
+}
+.rs .rs-tour-frame[data-side="left"]::after {
+  --angle: 135deg;
+  top: calc(var(--tour-top) + var(--tour-pointer) - 8px);
+  left: calc(var(--tour-right) - 9px);
+}
+.rs .rs-tour-frame[data-side="center"]::after,
+.rs .rs-tour[data-paused="true"] .rs-tour-frame::after {
+  display: none;
+}
+.rs .rs-tour-tools,
+.rs .rs-tour-progress,
+.rs .rs-tour-dots,
+.rs .rs-tour-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rs .rs-tour-tools {
+  /* The primary action comes first in the keyboard sequence. */
+  order: -1;
+  margin: -5px -10px 10px 0;
+  gap: 1px;
+}
+.rs .rs-tour-tools .rs-icon {
+  min-width: 34px;
+  min-height: 34px;
+  color: var(--rs-fade);
+}
+.rs .rs-tour-progress {
+  margin-right: auto;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--strong);
+}
+.rs .rs-tour-dots {
+  gap: 3px;
+}
+.rs .rs-tour-dots i {
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--rs-mid);
+}
+.rs .rs-tour-dots i[data-lit="true"] {
+  background: var(--strong);
+}
+.fluid-shell .rs .rs-coach h3:focus-visible {
+  outline: none;
+}
+.rs .rs-coach h3 {
+  font-family: inherit;
+  font-size: 22px;
+  line-height: 1.18;
+  margin-bottom: 9px;
+  outline: none;
+}
+.rs .rs-coach p {
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+  margin: 0;
+  color: var(--muted);
+}
+.rs .rs-tour-value {
+  flex-wrap: wrap;
+  font-size: 14px;
+  margin: 15px 0;
+  padding: 10px 0;
+  border-block: 1px solid var(--rs-line);
+  gap: 2px 10px;
+}
+.rs .rs-tour-value .rs-link {
+  min-height: 28px;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 650;
+  white-space: normal;
+  text-align: left;
+}
+.rs .rs-tour-value b {
+  color: var(--strong);
+}
+.rs .rs-tour-value span {
+  font-size: 13px;
+  color: var(--rs-fade);
+}
+.rs .rs-coach .rs-primary {
+  min-height: 42px;
+  padding: 10px 14px;
+  white-space: normal;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.35;
+  flex: 0 0 auto;
+}
+.rs .rs-coach > .rs-primary {
+  width: 100%;
+}
+.rs .rs-coach .rs-inline {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+  gap: 8px;
+}
+.rs .rs-coach form > .rs-link {
+  grid-column: 1/-1;
+  min-height: 32px;
+  font-size: 14px;
+}
+.rs .rs-tour-amount {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.rs .rs-tour-amount span {
+  position: absolute;
+  left: 10px;
+  color: var(--muted);
+}
+.rs .rs-tour-amount input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--rs-control);
+  border: 1px solid var(--field);
+  background: var(--rs-panel);
+  color: var(--ink);
+  padding: 6px 4px 6px 23px;
+  min-height: 42px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.rs .rs-tour[data-paused="true"] .rs-coach {
+  inset: auto 14px 12px auto;
+  width: auto;
+  padding: 4px 7px;
+}
+.rs .rs-tour[data-paused="true"] .rs-tour-tools {
+  margin: 0;
+  gap: 5px;
+}
+@container rs-guide (max-width:500px) or (max-height:550px) {
+  .rs .rs-coach {
+    width: min(360px, 100% - 24px);
+    max-height: calc(100% - 24px);
+    padding: 10px 16px 15px;
+  }
+  .rs .rs-tour-tools {
+    margin-bottom: 3px;
+  }
+  .rs .rs-coach h3 {
+    font-size: 20px;
+    margin-bottom: 6px;
+  }
+  .rs .rs-coach p {
+    font-size: 14px;
+    line-height: 1.42;
+  }
+  .rs .rs-tour-value {
+    padding: 5px 0;
+    margin: 10px 0;
+    font-size: 13px;
+  }
+  .rs .rs-coach .rs-primary {
+    padding-inline: 9px;
+    gap: 4px;
+  }
+  .rs .rs-coach .rs-inline {
+    gap: 5px;
+  }
+}
+@container rs-guide (max-width:355px) {
+  .rs .rs-coach {
+    padding-inline: 12px;
+  }
+  .rs .rs-coach .rs-inline {
+    grid-template-columns: 100px minmax(0, 1fr);
+  }
+  .rs .rs-coach form .rs-primary svg {
+    display: none;
+  }
+}
+/* Make the plot and its axis labels one legible target, even when
+   the prompt and its receipt occupy part of a small phone. */
+@container crm-stage (max-height: 534px) {
+  .rs:has(> .rs-tour[data-guiding][data-step="4"]) .rs-chart {
+    flex: 0 0 auto;
+    grid-template-rows: clamp(85px, 22cqh, 116px) auto;
+    min-height: 0;
+    padding-bottom: 24px;
+  }
+  .rs:has(> .rs-tour[data-guiding][data-step="4"]) .rs-chart .rs-graph {
+    min-height: 0;
+  }
+  .rs:has(> .rs-tour[data-guiding][data-step="4"]) .rs-point > span {
+    top: calc(100% + 6px);
+  }
+}
+.rs:has(> .rs-tour[data-guiding]) .rs-goal > strong {
+  align-self: flex-start;
+}
+@container rs-guide (max-height: 468px) {
+  .rs .rs-coach {
+    padding: 8px 12px 12px;
+  }
+  .rs .rs-tour-value {
+    margin: 6px 0;
+    padding: 3px 0;
+  }
+  .rs .rs-tour-tools {
+    margin-bottom: 0;
+  }
+  .rs .rs-coach p {
+    line-height: 1.35;
+  }
+  .rs .rs-coach h3 {
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .rs .rs-coach .rs-primary {
+    min-height: 38px;
+    padding-block: 6px;
+  }
+}
+/* On a phone in landscape the usual progress row would leave too
+   little room to see the object being explained. */
+@container rs-guide (max-height: 348px) {
+  .rs .rs-coach {
+    width: min(338px, 100% - 16px);
+    max-height: calc(100% - 16px);
+    padding: 10px 12px;
+  }
+  .rs .rs-tour[data-guiding] .rs-tour-tools {
+    position: absolute;
+    right: 6px;
+    top: 2px;
+    margin: 0;
+  }
+  .rs .rs-tour-progress {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .rs .rs-tour-compact {
+    display: inline-block;
+    color: var(--strong);
+    font-size: 13px;
+    margin-inline-end: 8px;
+  }
+  .rs .rs-coach h3 {
+    font-size: 16px;
+    padding-right: 61px;
+    margin-bottom: 7px;
+  }
+  .rs .rs-coach p {
+    font-size: 13px;
+    line-height: 1.32;
+  }
+  .rs .rs-tour-value {
+    margin: 5px 0;
+    padding: 0;
+  }
+  .rs .rs-coach .rs-inline {
+    grid-template-columns: 90px minmax(0, 1fr) auto;
+  }
+  .rs .rs-coach .rs-primary,
+  .rs .rs-coach form > .rs-link {
+    grid-column: auto;
+    padding: 5px;
+    min-height: 34px;
+    font-size: 13px;
+  }
+  .rs .rs-coach form .rs-primary svg {
+    display: none;
+  }
+  .rs .rs-tour-amount input[type="number"] {
+    min-height: 34px;
+    padding: 3px 0 3px 18px;
+  }
+  .rs .rs-tour-amount span {
+    left: 6px;
+  }
+}
+@container rs-guide (max-height: 174px) {
+  .rs .rs-coach {
+    padding: 6px 10px;
+  }
+  .rs .rs-tour-value {
+    margin-block: 3px;
+  }
+  .rs .rs-tour-value .rs-link {
+    min-height: 24px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rs .rs-tour[data-guiding] .rs-coach {
+    animation: rs-coach-in 0.17s ease-out;
+  }
+  @keyframes rs-coach-in {
+    from {
+      opacity: 0.35;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .rs .rs-tour-veil {
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .rs .rs-spotlight {
+    outline: 4px solid Highlight;
+  }
+  .rs .rs-tour-veil {
+    background: none;
+    backdrop-filter: none;
+  }
+  .rs .rs-tour-dots i[data-lit="true"] {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

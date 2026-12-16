@@ -1,0 +1,353 @@
+/* macOS WebKit ignores min-height on an otherwise native dropdown. */
+.fd-page select:not([multiple]) {
+  height: max(44px, 2.9em);
+}
+.fd-page .fw-add select {
+  height: max(40px, 2.5em);
+}
+.fluid-tools .fluid-demo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 5px 14px;
+  margin-inline: 8px;
+  color: #21543e;
+  background: #eef6f1;
+  border-radius: 40px;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.fluid-demo:hover:not(:disabled) {
+  background: #def1e5;
+}
+.fluid-mode-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  border-radius: 20px;
+  min-width: 36px;
+  min-height: 36px;
+  font: 600 13px/1.25 var(--fluid-font);
+  padding: 6px 12px;
+  background: #eef4f1;
+}
+.fluid-mode-picker span {
+  max-width: 120px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.fluid-mode-picker select {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  font-size: 16px;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+}
+.fluid-mode-picker:focus-within {
+  outline: 2px solid #285d40;
+  outline-offset: -2px;
+}
+.fluid-mode-picker:hover {
+  background: #d9ede3;
+}
+@media (max-width: 490px) {
+  .fluid-tools .fluid-demo {
+    font-size: 13px;
+    padding: 4px 10px;
+    margin-inline: 2px;
+  }
+  .fluid-mode-picker {
+    padding-inline: 6px;
+  }
+  .fluid-mode-picker span {
+    display: none;
+  }
+  .fluid-section-tools {
+    gap: 2px;
+  }
+}
+@media (max-width: 380px) {
+  .fluid-dock[data-floating="false"] {
+    width: calc(100% - 18px);
+  }
+  .fluid-tools .fluid-demo svg {
+    display: none;
+  }
+  .fluid-tools .fluid-demo {
+    padding-inline: 7px;
+  }
+  .fluid-dock[data-floating="false"] .fluid-tools {
+    gap: 0;
+  }
+  .fluid-dock[data-floating="false"] .fluid-composer {
+    padding-inline: 14px 10px;
+  }
+  .fluid-dock[data-floating="false"] .fluid-send {
+    margin-left: 2px;
+  }
+  .fluid-dock[data-floating="false"] .fluid-identity {
+    padding-right: 5px;
+    gap: 5px;
+    font-size: 15px;
+  }
+  .fluid-section-tools {
+    padding: 2px;
+    gap: 0;
+  }
+  .fluid-section-tools button:first-child {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 340px) {
+  .fluid-section-tools button:first-child svg {
+    display: none;
+  }
+}
+.fd-page [data-density="compact"] .fx {
+  --space: 12px;
+}
+.fd-page [data-density="roomy"] .fx {
+  --space: clamp(21px, 3.3cqw, 48px);
+}
+.fd-page [data-density="compact"] :where(.fd-grid, .fd-tools, .fd-tile-info) {
+  gap: 10px;
+}
+.fd-page [data-density="roomy"] :where(.fd-grid, .fd-tools, .fd-tile-info) {
+  gap: 24px;
+}
+.fd-page [data-density="compact"] .fd-intro {
+  margin-bottom: 14px;
+}
+.fd-page [data-density="roomy"] .fd-intro {
+  margin-bottom: clamp(28px, 4cqw, 64px);
+}
+
+.fluid-dock[data-floating="true"] .fluid-live-preview {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 21px;
+  font: 500 14px/1.3 var(--fluid-font);
+}
+.fluid-live-preview span {
+  color: var(--suggest-hint);
+  margin-right: auto;
+}
+.fluid-live-preview button {
+  padding: 6px 13px;
+  min-height: 36px;
+  border-radius: 80px;
+  font-weight: 600;
+}
+.fluid-live-preview button:hover {
+  background: var(--suggest-selected);
+}
+.fluid-live-preview button:last-child {
+  color: #16342c;
+  background: #d5faf0;
+}
+.fluid-live-preview button:last-child:hover {
+  background: white;
+}
+@media (max-width: 420px) {
+  .fluid-live-preview span {
+    font-size: 12px;
+  }
+  .fluid-live-preview button {
+    padding-inline: 9px;
+  }
+}
+
+/* The prompts are part of the editor. They disappear when it is minimized. */
+.fluid-editor[data-minimized] .fd-experiment {
+  display: none;
+}
+.fd-experiment,
+.fd-experiment > div,
+.fd-experiment button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.fd-experiment {
+  justify-content: space-between;
+  font-size: max(14px, 0.9em);
+  line-height: 1.4;
+  margin-bottom: clamp(13px, 1.75cqw, 24px);
+}
+.fd-experiment > span {
+  color: var(--muted);
+  font-size: 1.1em;
+}
+.fd-experiment button {
+  min-height: 38px;
+  color: var(--strong);
+  border: 1px solid var(--rule);
+  border-radius: 100px;
+  padding: 6px 13px;
+  font-weight: 550;
+  line-height: 1.3;
+}
+.fd-experiment button span + span {
+  display: none;
+}
+.fd-experiment button:hover {
+  background: var(--wash);
+}
+@container (max-width:1130px) {
+  .fd-experiment > div button:nth-child(n + 4) {
+    display: none;
+  }
+}
+@container (max-width:720px) {
+  .fd-experiment > div button:nth-child(n + 3) {
+    display: none;
+  }
+  .fd-experiment > div {
+    gap: 5px;
+  }
+  .fd-experiment button {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+}
+@container (max-width:560px) {
+  .fd-experiment {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .fd-experiment > span {
+    font-size: 14px;
+  }
+}
+@container (max-width:500px) {
+  .fd-experiment > div button {
+    gap: 4px;
+    padding-inline: 9px;
+    text-transform: none;
+  }
+  .fd-experiment button span:first-child {
+    display: none;
+  }
+  .fd-experiment button span + span {
+    display: inline-block;
+  }
+  .fd-experiment button span + span::first-letter {
+    text-transform: uppercase;
+  }
+}
+@container (max-width:348px) {
+  .fd-experiment button svg {
+    display: none;
+  }
+}
+@container (max-width:273px) {
+  .fd-experiment > div button:nth-child(2) {
+    display: none;
+  }
+}
+
+.fd-page .fd-section[data-part="calculator"] .fd-calculator {
+  margin-inline: var(--start) var(--end);
+}
+.fd-page .fd-section[data-part="calculator"]:only-child .fd-experiment {
+  flex-direction: column;
+  gap: 12px;
+  text-align: var(--place);
+  align-items: var(--row-place);
+}
+.fd-page [data-part="calculator"] .fd-experiment > div {
+  justify-content: var(--row-place);
+}
+.fd-page
+  [data-part="calculator"]:only-child:where(:not([data-variant="machine"], [data-variant="pocket"]))
+  .fd-calculator {
+  padding: 18px;
+  border: 1px solid var(--field);
+  border-radius: max(var(--radius), 10px);
+  background: var(--paper);
+  box-shadow: 0 4px 0 var(--rule);
+}
+.fd-page [data-part="calculator"]:only-child .fd-calculator button {
+  min-height: 50px;
+}
+.fd-page [data-part="calculator"]:only-child .fd-calculator output {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.fluid-continue {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 4px 10px;
+  max-width: 100%;
+  min-height: 36px;
+  border-radius: 12px;
+  background: #f3f6f5;
+  color: #284d40;
+  font-size: 14px;
+  font-weight: 550;
+  text-align: start;
+}
+.fluid-continue span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fluid-continue:hover {
+  background: #e2ede7;
+}
+@media (pointer: coarse) {
+  .fluid-key-hint {
+    display: none;
+  }
+}
+
+/* A suggested command already has Apply and Cancel. Keep its subject
+   visible on short touch screens without duplicating the action row. */
+@media (pointer: coarse) and (max-width: 640px) {
+  .fluid-editor
+    .fluid-dock[data-floating="true"]:has(.fluid-live-preview)
+    .fluid-composer:not(:focus-within)
+    :is(.fluid-tools, .fluid-minimize) {
+    display: none;
+  }
+  .fluid-editor
+    .fluid-dock[data-floating="true"]:has(.fluid-live-preview)
+    .fluid-composer:not(:focus-within) {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 5px;
+  }
+}
+@media (max-height: 735px) and (max-width: 640px) {
+  .fluid-editor .fluid-dock[data-floating="true"] .fluid-composer {
+    padding-block: 4px;
+    gap: 2px;
+  }
+  .fluid-editor .fluid-dock[data-floating="true"] {
+    bottom: calc(max(6px, env(safe-area-inset-bottom)) + var(--fluid-keyboard));
+  }
+  .fluid-editor .fluid-inspector {
+    margin-bottom: 4px;
+  }
+  .fluid-editor .fluid-inspector button {
+    min-height: 32px;
+  }
+  .fluid-editor .fluid-dock .fluid-status {
+    padding-block: 3px;
+    margin-bottom: 4px;
+  }
+}

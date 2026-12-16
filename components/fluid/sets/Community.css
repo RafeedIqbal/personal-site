@@ -1,0 +1,487 @@
+.fc-avatar {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--wash);
+  color: var(--ink);
+  font: 600 1.2em/1 var(--heading);
+  min-width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.fc-questions .fa-columns .fa-spread,
+.fc-notices-0 .fa-columns > div,
+.fc-mentor-2 .fa-columns > div,
+.fc-shifts .fa-columns > div,
+.fc-guests .fa-columns > div,
+.fc-teams .fa-columns > div,
+.fc-tables .fa-columns > div,
+.fc-rules-2 .fa-columns > div {
+  display: grid;
+  align-content: start;
+  padding: var(--space);
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+.fc-questions .fa-columns .fa-spread {
+  grid-template-rows: 1fr auto;
+  align-items: start;
+}
+.fc-questions .fa-columns button {
+  order: 2;
+}
+.fc-questions-1 .fa-columns > div {
+  border-radius: var(--radius) var(--radius) 0 0;
+  border-bottom: 9px solid var(--field);
+  background: var(--wash);
+}
+.fc-questions-1 .fa-columns button {
+  border-radius: 100px;
+  width: fit-content;
+}
+.fc-questions-2 .fa-columns > div {
+  font: 500 1.33em/1.2 var(--heading);
+  background: none;
+  border: 1px solid var(--rule);
+}
+.fc-thread {
+  padding: var(--space);
+  background: var(--soft);
+  border-radius: var(--radius);
+}
+.fc-forum > div:first-child button,
+.fc-present button[aria-pressed],
+.fc-thanks .fa-columns button,
+.fc-thanks .fa-list button,
+.fc-stand summary,
+.fc-ballot li,
+.fc-org button {
+  width: 100%;
+  display: flex;
+  min-height: 44px;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7em;
+  flex-wrap: wrap;
+}
+.fc-forum > div:first-child button {
+  border-top: 1px solid var(--rule);
+}
+.fc-forum > div:first-child button[aria-pressed="true"],
+.fc-thanks button[aria-pressed="true"],
+.fc-org button[aria-pressed="true"] {
+  box-shadow: inset 4px 0 var(--accent);
+  background: var(--wash);
+  border-radius: min(12px, var(--radius));
+}
+.fc-forum-1,
+.fc-ideas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(235px, 1.4fr);
+  gap: var(--space);
+  align-items: start;
+}
+.fc-reply {
+  padding-inline-start: var(--space);
+  border-inline-start: 2px solid var(--field);
+}
+.fc-forum-2 > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+}
+.fc-forum-2 .fc-thread {
+  background: transparent;
+}
+.fc-forum-2 .fc-thread > p,
+.fc-forum-2 .fc-reply {
+  padding: var(--space);
+  background: var(--soft);
+  border-radius: 0 20px 20px;
+  width: fit-content;
+}
+.fc-forum-2 .fc-reply {
+  margin-left: auto;
+  background: var(--wash);
+  border-radius: 20px 0 20px 20px;
+  border: none;
+}
+.fc-notices-0 .fa-columns {
+  padding: 10px;
+}
+.fc-notices-0 .fa-columns > div {
+  box-shadow: 1px 8px 16px #0001;
+  gap: 0.6em;
+  border-radius: 0;
+  border-top: 3px solid var(--accent);
+}
+.fc-notices-0 .fa-columns > div:before {
+  content: "";
+  display: block;
+  height: 13px;
+  width: 13px;
+  border-radius: 50%;
+  margin: auto;
+  background: var(--strong);
+}
+.fc-notices-0 .fa-columns > div:nth-child(even) {
+  background: var(--wash);
+  transform: rotate(0.85deg);
+}
+.fc-notices-1 .fa-list {
+  column-width: 220px;
+  column-gap: 2em;
+  column-rule: 1px solid var(--field);
+  border-block: 3px double var(--ink);
+  padding-block: var(--space);
+  text-align: start;
+}
+.fc-notices-1 .fa-list > div {
+  break-inside: avoid;
+  padding-block: var(--space);
+}
+.fc-notices-2 .fa-list {
+  margin: auto;
+  width: min(100%, 58ch);
+  text-align: start;
+}
+.fc-notices-2 .fa-list small {
+  display: inline-block;
+  background: var(--wash);
+  padding: 0.4em 1em;
+  border-radius: 100px;
+  margin-bottom: 1em;
+}
+.fc-pets .fd-picture {
+  aspect-ratio: 0.92;
+  margin-bottom: var(--space);
+}
+.fc-pets-1 .fa-list > div,
+.fc-shifts-1 .fa-list > div,
+.fc-tables-1 .fa-list > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.fc-pets-1 .fd-picture {
+  width: min(140px, 32%);
+  border-radius: 50%;
+  aspect-ratio: 1;
+  margin: 0;
+}
+.fc-pets-1 .fa-list > div > div {
+  flex: 1 1 min(160px, 100%);
+}
+.fc-pets-2 .fa-list {
+  width: min(100%, 47ch);
+  margin: auto;
+  background: var(--soft);
+  padding: var(--space);
+  border-radius: var(--radius);
+}
+.fc-pets-2 .fd-picture {
+  aspect-ratio: 1.25;
+}
+.fc-mentor-0 .fa-list > div {
+  padding: var(--space);
+  border-inline-start: 4px solid var(--accent);
+}
+.fc-mentor-0 .fc-avatar {
+  width: 2.5em;
+  height: 2.5em;
+  font-size: 2em;
+}
+.fc-mentor-2 .fa-columns > div {
+  align-items: start;
+  gap: 0.8em;
+}
+.fc-shifts-2 .fa-columns > div {
+  background: none;
+  border: 1px solid var(--rule);
+}
+.fc-present .fa-list button[aria-pressed="true"] {
+  background: var(--wash);
+}
+.fc-present-1 .fa-columns {
+  --cell: 134px;
+}
+.fc-present-1 .fa-columns button,
+.fc-thanks .fa-columns button,
+.fc-teams .fa-columns > div > div,
+.fc-org .fa-columns button {
+  flex-direction: column;
+  display: flex;
+  gap: 9px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+.fc-present .fa-choices button[aria-pressed="true"],
+.fc-present-1 .fa-columns button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.fc-present .fa-choices button {
+  width: auto;
+}
+.fc-present-2 .fa-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+}
+.fc-present-2 .fa-list button {
+  border-bottom: 1px dotted var(--field);
+  font-family: monospace;
+}
+.fc-guests-0 .fa-columns > div {
+  justify-items: center;
+  border-radius: 45px 45px var(--radius) var(--radius);
+}
+.fc-guests-0 i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 3px;
+  background: var(--strong);
+  border-radius: 50%;
+}
+.fc-guests-1 .fa-list {
+  padding: clamp(20px, 6cqw, 72px);
+  border: 6px double var(--field);
+  text-align: center;
+  font-family: Georgia, serif;
+}
+.fc-guests-1 .fa-flex {
+  justify-content: center;
+}
+.fc-thanks-0 .fa-columns {
+  --cell: 142px;
+}
+.fc-thanks-1 .fa-list button {
+  border: none;
+}
+.fc-thanks-1 .fa-list button[aria-pressed="true"] {
+  border: 3px double var(--field);
+}
+.fc-thanks-2 .fa-columns {
+  --cell: 156px;
+}
+.fc-thanks-2 .fa-columns button {
+  background: var(--soft);
+  padding-block: var(--space);
+  border-top: 5px solid var(--accent);
+}
+.fc-thanks-2 .fa-columns button[aria-pressed="true"] {
+  background: var(--wash);
+}
+.fc-stand-0 {
+  width: min(100%, 57ch);
+  margin: auto;
+}
+.fc-stand summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.fc-stand details[open] summary {
+  background: var(--wash);
+  margin-bottom: 0.9em;
+}
+.fc-stand-2 label {
+  padding: var(--space);
+  background: var(--soft);
+  border-top: 3px solid var(--accent);
+}
+.fc-teams .fa-columns > div {
+  gap: 0.9em;
+}
+.fc-teams .fa-columns > div > div {
+  border: none;
+}
+.fc-teams .fa-columns > div > div > span,
+.fc-teams .fa-list > div > div > span {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+}
+.fc-teams-1 .fa-columns > div {
+  background: none;
+  border: 1px solid var(--field);
+}
+.fc-teams .fa-list > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+  padding-top: 10px;
+}
+.fc-teams .fa-list > div > div > span {
+  flex-direction: column;
+}
+.fc-ballot li {
+  padding: var(--space);
+  border-top: 1px solid var(--rule);
+}
+.fc-ballot-1 ol {
+  display: grid;
+  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+  gap: 8px;
+}
+.fc-ballot-1 li {
+  flex-direction: column;
+  background: var(--soft);
+  border-top: 3px solid var(--field);
+}
+.fc-ballot-1 li:first-child {
+  padding-block: 2em;
+  background: var(--wash);
+  border-color: var(--accent);
+}
+.fc-ballot-1 b {
+  flex-basis: auto;
+}
+.fc-ballot-2 li {
+  width: auto;
+  background: var(--soft);
+  border-left: 4px solid var(--field);
+  margin-bottom: 0.6em;
+}
+.fc-ballot-2 li:nth-child(n + 2) {
+  margin-left: 5%;
+}
+.fc-ballot-2 li:nth-child(n + 3) {
+  margin-left: 10%;
+}
+.fc-tables .fa-columns > div {
+  gap: 12px;
+  align-content: space-between;
+}
+.fc-tables-0 .fa-columns > div {
+  border: 5px double var(--rule);
+  border-radius: 56px;
+  padding: 21px;
+}
+.fc-tables-0 .fa-flex {
+  justify-content: center;
+}
+.fc-tables-2 .fa-columns > div {
+  background: none;
+  border: 1px solid var(--field);
+}
+.fc-tables-2 .fd-button {
+  order: -1;
+}
+.fc-tables-2 .fa-flex {
+  display: grid;
+}
+.fc-rules-0 .fa-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.fc-rules-0 .fa-list p {
+  flex: 1 1 min(186px, 100%);
+}
+.fc-rules-1 .fa-list {
+  background: var(--soft);
+  padding: clamp(21px, 5cqw, 64px);
+}
+.fc-rules-1 .fa-list strong {
+  font: 600 1.64em var(--heading);
+}
+.fc-rules-2 .fa-columns > div {
+  border-top: 5px solid var(--accent);
+  align-content: space-between;
+}
+.fc-ideas > div:first-child {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: var(--space);
+}
+.fc-ideas-1 {
+  grid-template-columns: 1fr;
+}
+.fc-ideas-1 > div:last-child {
+  order: -1;
+}
+.fc-empty {
+  padding: var(--space);
+  min-height: 9em;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1em;
+  border: 1px dashed var(--field);
+  border-radius: var(--radius);
+}
+.fc-ideas-2 > div:first-child {
+  border-inline: 8px dotted var(--paper);
+  border-block: none;
+  background: var(--soft);
+}
+.fc-ideas-2 > div:last-child {
+  font-family: monospace;
+}
+.fc-ideas-2 .fc-empty {
+  border: 3px double var(--field);
+  min-height: 14em;
+}
+.fc-org small {
+  display: block;
+}
+.fc-org button {
+  justify-content: start;
+  width: fit-content;
+  max-width: 100%;
+}
+.fc-org .fa-columns button {
+  width: 100%;
+  align-items: center;
+  text-align: center;
+}
+.fc-departments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: var(--space);
+}
+.fc-departments > div:first-child {
+  grid-column: 1/-1;
+  border-bottom: 1px solid var(--field);
+}
+.fc-departments > div,
+.fc-departments > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.fc-departments > div {
+  flex-direction: column;
+  gap: 14px;
+}
+.fc-departments > div > div {
+  padding-top: 14px;
+  border-top: 2px solid var(--accent);
+}
+.fc-lineage {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  flex-wrap: wrap;
+}
+.fc-lineage button + button {
+  border-inline-start: 3px solid var(--accent);
+}
+@container (max-width:570px) {
+  .fc-forum-1,
+  .fc-ideas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fc-questions .fa-grow {
+    flex-basis: 126px;
+  }
+  .fc-forum-2 button {
+    font-size: 0.9em;
+  }
+}

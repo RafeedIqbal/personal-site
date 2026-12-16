@@ -1,0 +1,1068 @@
+.fd-signature {
+  flex: none;
+  color: currentColor;
+}
+
+/* Letterforms and graphics follow the selected face even when a visitor
+   changes the theme's default heading and body fonts independently. */
+.fd-page:is([data-display="ornate"], [data-display="elite"], [data-display="swash"], [data-display="stencil"])
+  :is(h1, h2, h3, .fd-brand) {
+  font-synthesis-weight: none;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+.fd-page[data-display="syne"] :is(h1, h2, .fd-brand) {
+  font-weight: 770;
+  letter-spacing: -0.048em;
+}
+.fd-page[data-display="news"] :is(h1, h2, .fd-brand) {
+  font-weight: 500;
+  letter-spacing: -0.046em;
+  font-optical-sizing: auto;
+}
+.fd-page[data-display="bodoni"] :is(h1, h2, .fd-brand) {
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -0.052em;
+}
+.fd-page[data-display="soft"] :is(h1, h2, .fd-brand) {
+  font-weight: 610;
+  letter-spacing: -0.015em;
+}
+.fd-page[data-display="tech"] :is(h1, h2, .fd-brand) {
+  text-transform: uppercase;
+  letter-spacing: 0.015em;
+}
+.fd-page[data-display="chunk"] :is(h1, h2, .fd-brand) {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+.fd-page[data-display="sora"] :is(h1, h2, .fd-brand) {
+  font-weight: 640;
+  letter-spacing: -0.056em;
+}
+.fd-page[data-display="alegreya"] :is(h1, h2, .fd-brand) {
+  font-weight: 500;
+  line-height: 1.06;
+}
+
+.fd-page[data-motif] .fd-intro {
+  position: relative;
+  min-width: 0;
+}
+/* These motifs replace the console banner with an edge pattern. The
+   transparent middle sits on the page, so use the page's text color. */
+.fd-page[data-treatment="console"]:is([data-motif="station"], [data-motif="scope"], [data-motif="punch"])
+  .fd-intro {
+  color: var(--ink);
+}
+.fd-page[data-motif] .fd-intro > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.fd-page[data-motif] .fd-intro:not(:has(p)) :is(h1, h2) {
+  max-width: 100%;
+}
+.fd-page[data-motif] .fd-intro:before {
+  content: none;
+}
+.fd-page[data-motif] .fd-intro:after {
+  pointer-events: none;
+}
+.fd-page[data-motif] .fd-brand span {
+  min-width: 0;
+}
+.fd-page[data-motif] .fd-brand :is(svg, span) {
+  max-width: 100%;
+}
+.fd-page[data-motif] .fd-navbar:not([data-variant="flag"], [data-variant="toolbar"]) .fd-signature {
+  color: var(--strong);
+}
+/* High contrast instruments, transactional tables and workbenches */
+.fd-page[data-motif="station"] .fd-intro {
+  border-block: 1px solid var(--field);
+  padding: 14px 0 14px 18px;
+  background: linear-gradient(var(--accent), var(--accent)) 0 50%/5px 100% no-repeat;
+}
+.fd-page[data-motif="station"] .fd-intro :is(h1, h2)::before {
+  content: none;
+}
+.fd-page[data-motif="station"] :is(.fa-panel, .fx-panel) {
+  border: 1px solid var(--rule);
+  box-shadow: 0 4px var(--soft);
+}
+.fd-page[data-motif="station"] :is(.fa-choices, .fd-choices) button {
+  font-variant-numeric: tabular-nums;
+  border-radius: min(var(--radius), 5px);
+  font-weight: 650;
+}
+.fd-page[data-motif="station"] .fd-jumps a {
+  font-size: 0.86em;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+.fd-page[data-motif="tabular"] .fd-intro {
+  border-block: 4px double;
+  padding-block: 13px;
+}
+.fd-page[data-motif="tabular"] .fd-intro :is(h1, h2) {
+  font-weight: 740;
+}
+.fd-page[data-motif="tabular"] :is(.fa-panel, .fa-pad, .fx-panel) {
+  background: var(--paper);
+  border: 1px solid var(--field);
+  border-left: 6px solid var(--field);
+  font-variant-numeric: tabular-nums;
+}
+.fd-page[data-motif="tabular"] :is(.fd-jumps a, .fa-key, .fd-button, .fd-secondary) {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: max(0.81em, 14px);
+  text-transform: uppercase;
+}
+.fd-page[data-motif="folder"] .fd-intro {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 15px;
+}
+.fd-page[data-motif="folder"] .fd-intro:before {
+  content: "";
+  display: block;
+  background: var(--strong);
+  width: clamp(49px, 10%, 142px);
+  height: clamp(8px, 1.9cqw, 21px);
+  border-radius: 4px 6px 0 0;
+  clip-path: polygon(0 0, 86% 0, 100% 100%, 0 100%);
+  margin-bottom: 15px;
+  margin-inline: var(--start) var(--end);
+}
+.fd-page[data-motif="folder"] :is(.fa-panel, .fx-panel) {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  box-shadow:
+    0 3px var(--soft),
+    0 4px var(--field);
+}
+.fd-page[data-motif="folder"] .fa-choices button {
+  border-radius: calc(var(--radius) + 5px) calc(var(--radius) + 5px) 0 0;
+  border-bottom: 2px solid var(--ink);
+}
+.fd-page[data-motif="scope"] .fd-intro {
+  padding-block: 14px 25px;
+  border-bottom: 1px solid var(--field);
+  background:
+    repeating-linear-gradient(90deg, var(--field) 0 1px, transparent 1px 36px) left bottom/100% 14px no-repeat,
+    repeating-linear-gradient(90deg, var(--field) 0 1px, transparent 1px 6px) left bottom/100% 6px no-repeat;
+}
+.fd-page[data-motif="scope"] :is(.fa-panel, .fx-panel, .fa-frame) {
+  border: 1px solid var(--field);
+  box-shadow: inset 0 0 0 4px var(--paper);
+}
+.fd-page[data-motif="scope"] :is(.fd-jumps a, .fd-button, .fd-secondary) {
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  font:
+    600 max(0.84em, 14px)/1.4 "IBM Plex Mono",
+    monospace;
+}
+.fd-page[data-motif="focus"] .fd-intro {
+  --mark: linear-gradient(currentColor 0 0);
+  --short: 2px 12px;
+  --long: 12px 2px;
+  padding: clamp(14px, 2cqw, 28px);
+  border: none;
+  background:
+    var(--mark) left top/var(--short),
+    var(--mark) left top/var(--long),
+    var(--mark) right top/var(--short),
+    var(--mark) right top/var(--long),
+    var(--mark) left bottom/var(--short),
+    var(--mark) left bottom/var(--long),
+    var(--mark) right bottom/var(--short),
+    var(--mark) right bottom/var(--long);
+  background-repeat: no-repeat;
+}
+.fd-page[data-motif="focus"] :is(.fd-secondary, .fa-frame) {
+  border-color: var(--field);
+}
+.fd-page[data-motif="focus"] .fd-button {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 3px var(--field);
+}
+.fd-page[data-motif="atlas"] .fd-intro {
+  border-block: 1px solid var(--rule);
+  padding-block: 20px;
+  background: repeating-linear-gradient(-60deg, var(--field) 0 1px, transparent 1px 7px) 50% 0/100% 7px
+    no-repeat;
+}
+.fd-page[data-motif="atlas"] :is(.fa-pad, .fa-panel, .fx-panel) {
+  border: 1px dashed var(--field);
+  box-shadow: inset 0 0 0 4px var(--paper);
+}
+.fd-page[data-motif="atlas"] .fa-key {
+  border-radius: 2px;
+}
+.fd-page[data-motif="trail"] .fd-intro {
+  padding-top: 24px;
+  border-top: none;
+}
+.fd-page[data-motif="trail"] .fd-intro:after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 9px;
+  background:
+    radial-gradient(circle at 5px 50%, var(--strong) 0 4px, transparent 4.5px) 0 center/25% 100%,
+    linear-gradient(var(--strong), var(--strong)) center/100% 2px no-repeat;
+}
+.fd-page[data-motif="trail"] .fa-choices button {
+  border-radius: 50px;
+}
+.fd-page[data-motif="trail"] .fd-button {
+  border-radius: 6px 60px 60px 6px;
+}
+.fd-page[data-motif="trail"] :is(.fa-panel, .fx-panel) {
+  border-left: 5px solid var(--strong);
+}
+
+/* Bookbinding, galleries and paper goods */
+.fd-page[data-motif="margin"] .fd-intro {
+  padding: 15px clamp(14px, 4cqw, 48px);
+  border-top: 0;
+  border-left: 1px solid var(--strong);
+  border-right: 1px solid var(--strong);
+  background: linear-gradient(90deg, var(--wash) 0 6px, transparent 6px calc(100% - 6px), var(--wash) 0);
+}
+.fd-page[data-motif="margin"] :is(.fa-panel, .fx-panel) {
+  background: var(--paper);
+  border-left: 2px solid var(--strong);
+  box-shadow: inset 5px 0 var(--wash);
+}
+.fd-page[data-motif="margin"] :is(.fd-jumps a, .fa-key) {
+  font-family: var(--copy);
+  text-underline-offset: 5px;
+}
+.fd-page[data-motif="brass"] .fd-intro {
+  border-top: 3px double var(--strong);
+  border-bottom: 1px solid var(--strong);
+  padding-block: 22px;
+}
+.fd-page[data-motif="brass"] .fd-intro:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  background: var(--strong);
+  width: 11px;
+  aspect-ratio: 1;
+  transform: translate(-50%, -65%) rotate(45deg);
+  box-shadow: 0 0 0 3px var(--paper);
+}
+.fd-page[data-motif="brass"] :is(.fa-panel, .fx-panel) {
+  border: 1px solid var(--field);
+  outline: 1px solid var(--rule);
+  outline-offset: 4px;
+}
+.fd-page[data-motif="brass"] :is(.fd-button, .fa-key) {
+  border-radius: clamp(0px, var(--radius), 1.5em) clamp(0px, var(--radius), 1.5em) 2px 2px;
+  letter-spacing: 0.04em;
+}
+.fd-page[data-motif="plate"] .fd-intro {
+  padding-block: 10px 20px;
+  border-bottom: 1px solid var(--ink);
+}
+.fd-page[data-motif="plate"] .fd-intro:before {
+  content: "";
+  display: block;
+  margin: 0 0 18px;
+  margin-inline: var(--start) var(--end);
+  width: 38px;
+  height: 9px;
+  border-inline: 11px solid var(--accent);
+  background: linear-gradient(currentColor, currentColor) center/10px 100% no-repeat;
+}
+.fd-page[data-motif="plate"] :is(.fd-tile, .fa-panel, .fx-panel, .fa-frame) {
+  box-shadow: 0 4px 17px -7px color-mix(in srgb, var(--ink) 24%, transparent);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+.fd-page[data-motif="plate"] :is(.fd-jumps a, .fd-button, .fd-secondary) {
+  font-size: max(0.83em, 14px);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 500;
+}
+.fd-page[data-motif="cameo"] .fd-intro {
+  padding-top: 21px;
+  border-top: 1px solid var(--rule);
+}
+.fd-page[data-motif="cameo"] .fd-intro:before {
+  content: "";
+  display: block;
+  position: absolute;
+  top: -11px;
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 22px;
+  border: 1px solid var(--field);
+  border-radius: 50%;
+  background: var(--wash);
+  box-shadow:
+    0 0 0 5px var(--paper),
+    inset 0 0 0 2px var(--paper);
+}
+.fd-page[data-motif="cameo"] :is(.fd-button, .fd-secondary, .fa-choices button) {
+  border-radius: 100px;
+}
+.fd-page[data-motif="cameo"] :is(.fa-panel, .fx-panel, .fd-tile) {
+  border-radius: max(15px, var(--radius));
+  background: linear-gradient(145deg, var(--soft), var(--wash));
+}
+.fd-page[data-motif="twine"] .fd-intro {
+  padding-block-end: 23px;
+  border-bottom: 1px solid var(--field);
+}
+.fd-page[data-motif="twine"] .fd-intro:after {
+  content: "";
+  height: 7px;
+  position: absolute;
+  inset: auto 0 3px;
+  background: repeating-linear-gradient(
+    -48deg,
+    transparent 0 2px,
+    var(--strong) 2px 3px,
+    transparent 3px 6px
+  );
+}
+.fd-page[data-motif="twine"] :is(.fa-pad, .fa-panel, .fx-panel) {
+  border: 2px solid var(--paper);
+  outline: 1px dashed var(--field);
+}
+.fd-page[data-motif="twine"] :is(.fd-button, .fa-key) {
+  border-radius: 5px 18px;
+}
+.fd-page[data-motif="suture"] .fd-intro {
+  background: var(--soft);
+  border: none;
+  outline: 1px dashed var(--field);
+  outline-offset: -6px;
+  padding: clamp(16px, 2.4cqw, 32px);
+}
+.fd-page[data-motif="suture"] :is(.fa-panel, .fx-panel, .fd-button, .fd-secondary, .fd-tile) {
+  outline: 1px dashed var(--field);
+  outline-offset: 4px;
+}
+.fd-page[data-motif="suture"] :is(.fa-key, .fa-choices button) {
+  border: 1px dashed var(--ink);
+}
+.fd-page[data-motif="punch"] .fd-intro {
+  padding: 12px 0 27px;
+  border: 0;
+  background: radial-gradient(circle at 8px 8px, var(--field) 3px, transparent 3.75px) left bottom/16px 16px
+    repeat-x;
+}
+.fd-page[data-motif="punch"] :is(.fx-panel, .fa-panel, .fa-pad) {
+  border: 1px dashed var(--ink);
+  border-radius: min(8px, var(--radius));
+}
+.fd-page[data-motif="punch"] :is(.fd-secondary, .fa-key) {
+  border: 2px dotted var(--field);
+}
+.fd-page[data-motif="tape"] .fd-intro {
+  margin-top: 12px;
+  padding: 24px clamp(13px, 3cqw, 32px) 19px;
+  box-shadow:
+    0 3px 6px #10101015,
+    0 0 0 1px var(--rule);
+  background: var(--paper);
+  border: none;
+}
+.fd-page[data-motif="tape"] .fd-intro:after {
+  content: "";
+  position: absolute;
+  inset: -8px 0 auto;
+  width: clamp(55px, 16%, 112px);
+  height: 20px;
+  margin: auto;
+  transform: rotate(-6deg);
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+.fd-page[data-motif="tape"] :is(.fa-pad, .fa-panel, .fx-panel) {
+  box-shadow: 1px 3px 9px #16151416;
+  border: 1px solid var(--rule);
+}
+.fd-page[data-motif="tape"] .fd-button {
+  box-shadow: 3px 3px var(--ink);
+  border-radius: 3px;
+}
+.fd-page[data-motif="stamp"] .fd-intro {
+  border-top: 0;
+  border-bottom: 1px dashed var(--field);
+}
+.fd-page[data-motif="stamp"] .fd-intro :is(h1, h2) {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.18em 0.32em;
+  border: 4px double var(--strong);
+  color: var(--strong);
+  font-weight: 580;
+  text-transform: uppercase;
+}
+.fd-page[data-motif="stamp"] :is(.fx-panel, .fa-panel, .fa-key) {
+  border: 1px solid var(--field);
+  box-shadow: 3px 3px var(--wash);
+}
+.fd-page[data-motif="stamp"] .fd-jumps a {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.fd-page[data-motif="leaflet"] .fd-intro:before {
+  content: "";
+  width: 46px;
+  height: 20px;
+  display: block;
+  margin-inline: var(--start) var(--end);
+  margin-bottom: 18px;
+  background:
+    radial-gradient(ellipse farthest-side at 100% 100%, var(--accent) 98%, transparent) left bottom/48% 100%
+      no-repeat,
+    radial-gradient(ellipse farthest-side at 0 100%, var(--strong) 98%, transparent) right bottom/48% 100%
+      no-repeat;
+}
+.fd-page[data-motif="leaflet"] :is(.fd-button, .fd-secondary, .fa-key) {
+  border-radius: 4px 26px 4px 26px;
+}
+.fd-page[data-motif="leaflet"] :is(.fa-panel, .fx-panel, .fd-tile) {
+  border-radius: max(18px, var(--radius)) 6px max(18px, var(--radius)) 6px;
+}
+.fd-page[data-motif="ribbon"] .fd-intro {
+  border-top: 1px solid var(--field);
+  padding-top: 33px;
+}
+.fd-page[data-motif="ribbon"] .fd-intro:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  margin-inline: var(--start) var(--end);
+  width: 17px;
+  height: 23px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+.fd-page[data-motif="ribbon"] :is(.fd-button, .fa-key) {
+  border-radius: 3px;
+  box-shadow: 0 3px var(--ink);
+}
+.fd-page[data-motif="ribbon"] :is(.fa-panel, .fx-panel) {
+  border-top: 5px solid var(--strong);
+  background: var(--wash);
+}
+
+/* Geometric graphics, sound and movement */
+.fd-page[data-motif="banner"] .fd-intro {
+  position: relative;
+  border-top: 0;
+  padding-block-start: 22px;
+}
+.fd-page[data-motif="banner"] .fd-intro:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 10px;
+  background:
+    repeating-linear-gradient(-60deg, var(--accent) 0 5px, transparent 6px 9px) 0 0/19% 100% no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 100% 50%/80% 4px no-repeat;
+}
+.fd-page[data-motif="banner"] :is(.fd-button, .fa-key) {
+  font-weight: 760;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  box-shadow: inset -5px 0 color-mix(in srgb, currentColor 50%, transparent);
+}
+.fd-page[data-motif="banner"] :is(.fa-panel, .fx-panel, .fd-tile) {
+  border-bottom: 5px solid var(--accent);
+}
+.fd-page[data-motif="duplex"] .fd-intro {
+  border: none;
+  padding: 11px 0;
+}
+.fd-page[data-motif="duplex"] .fd-intro :is(h1, h2) {
+  width: fit-content;
+  max-width: 100%;
+  box-shadow:
+    0 5px var(--paper),
+    0 8px var(--ink);
+  padding: 0.2em 0;
+}
+.fd-page[data-motif="duplex"][data-treatment="graphic"] .fd-intro :is(h1, h2) {
+  padding: 0.2em 0.32em;
+}
+.fd-page[data-motif="duplex"] :is(.fd-button, .fd-tile, .fa-pad, .fx-panel, .fa-key) {
+  border: 2px solid var(--ink);
+  box-shadow:
+    3px 3px var(--paper),
+    5px 5px var(--ink);
+}
+.fd-page[data-motif="quilt"] .fd-intro {
+  border: none;
+  padding-block-start: 19px;
+}
+.fd-page[data-motif="quilt"] .fd-intro:after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 10px;
+  background: conic-gradient(var(--strong) 25%, var(--wash) 25% 50%, var(--ink) 50% 75%, var(--paper) 75%)
+    left/20px 100%;
+}
+.fd-page[data-motif="quilt"] :is(.fa-panel, .fx-panel, .fa-pad) {
+  box-shadow:
+    0 3px var(--strong),
+    0 0 0 1px var(--strong);
+  background: var(--soft);
+}
+.fd-page[data-motif="quilt"] :is(.fd-button, .fd-secondary) {
+  border-radius: min(var(--radius), 4px);
+}
+.fd-page[data-motif="ring"] .fd-intro {
+  padding: 18px 0 0;
+  border-top: 1px solid var(--field);
+}
+.fd-page[data-motif="ring"] .fd-intro:before {
+  content: "";
+  display: block;
+  position: absolute;
+  top: -8px;
+  inset-inline: 0;
+  margin-inline: var(--start) var(--end);
+  width: 46px;
+  height: 15px;
+  background: radial-gradient(
+      circle at center,
+      var(--accent) 2px,
+      var(--paper) 3px 5px,
+      var(--strong) 5.25px 7px,
+      transparent 7.2px
+    )
+    0 0/15px 15px;
+}
+.fd-page[data-motif="ring"] :is(.fd-button, .fd-secondary, .fa-key, .fa-choices button) {
+  border-radius: 99px;
+}
+.fd-page[data-motif="ring"] :is(.fa-panel, .fx-panel, .fa-frame) {
+  border: 1px solid var(--rule);
+  box-shadow:
+    0 0 0 4px var(--paper),
+    0 0 0 5px var(--rule);
+}
+.fd-page[data-motif="satellite"] .fd-intro {
+  padding-inline: clamp(12px, 4cqw, 60px);
+  padding-block: 20px;
+  border-radius: 24px;
+  border: 1px solid var(--rule);
+  background: linear-gradient(145deg, var(--paper), var(--wash));
+}
+.fd-page[data-motif="satellite"] :is(.fa-panel, .fa-pad, .fx-panel) {
+  border: 1px solid var(--rule);
+  box-shadow: 0 6px 24px -6px color-mix(in srgb, var(--accent) 19%, transparent);
+}
+.fd-page[data-motif="satellite"] :is(.fd-button, .fa-key) {
+  border-radius: 28px;
+}
+.fd-page[data-motif="prism"] .fd-intro {
+  border: 0;
+  border-bottom: 4px solid var(--strong);
+  box-shadow: 0 4px var(--ink);
+  padding-bottom: 18px;
+}
+.fd-page[data-motif="prism"] .fd-intro :is(h1, h2) {
+  text-shadow: 0.032em 0.03em color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.fd-page[data-motif="prism"] :is(.fd-button, .fd-secondary, .fa-key, .fa-pad, .fx-panel) {
+  box-shadow:
+    -3px 1px var(--strong),
+    3px -1px var(--field);
+  border: 1px solid var(--ink);
+}
+.fd-page[data-motif="groove"] .fd-intro {
+  border: none;
+  padding-top: 26px;
+  background: repeating-linear-gradient(var(--field) 0 1px, transparent 1px 4px) left top/100% 13px no-repeat;
+}
+.fd-page[data-motif="groove"] :is(.fd-button, .fa-choices button, .fa-key) {
+  border-radius: 28px;
+  box-shadow: 0 2px 0 var(--field);
+}
+.fd-page[data-motif="groove"] :is(.fa-panel, .fx-panel, .fd-tile) {
+  border: 1px solid var(--rule);
+  border-bottom: 5px double var(--field);
+}
+.fd-page[data-motif="pulse"] .fd-intro {
+  padding-bottom: 26px;
+  border: 0;
+  background:
+    repeating-linear-gradient(90deg, var(--strong) 0 2px, transparent 2px 6px) left bottom/100% 5px no-repeat,
+    repeating-linear-gradient(90deg, var(--field) 0 2px, transparent 2px 18px) left bottom/100% 10px no-repeat,
+    repeating-linear-gradient(90deg, var(--strong) 0 2px, transparent 2px 48px) left bottom/100% 16px
+      no-repeat;
+}
+.fd-page[data-motif="pulse"] :is(.fd-button, .fa-key) {
+  box-shadow: 0 0 14px -5px var(--accent);
+}
+.fd-page[data-motif="pulse"] :is(.fa-pad, .fx-panel, .fa-panel) {
+  border: 1px solid var(--field);
+  background: linear-gradient(160deg, var(--paper), var(--wash));
+}
+
+.fd-page[data-motif] :is(.fd-button, .fd-secondary, .fa-key):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 5px;
+}
+@media (forced-colors: active) {
+  .fd-page[data-motif] :is(.fd-button, .fd-secondary, .fa-key):focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* Shared layouts also take cues from the subject. These treatments are
+   scoped to a single pairing and leave visitor adjustments alone. */
+
+/* Signet's faceted stone and Gavel's double brass picture frame. */
+.fd-page:where([data-edition="atlas"])[data-style="signet"] .fh[data-layout="obelisk"] .fh-original {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 30%, 84% 78%, 50% 100%, 16% 78%, 0 30%);
+}
+.fd-page:where([data-edition="atlas"])[data-style="signet"] .fh[data-layout="obelisk"] .fh-mark {
+  bottom: 33%;
+  left: 0;
+  width: 100%;
+  height: 16%;
+  border: 0;
+  background: linear-gradient(120deg, var(--paper), transparent);
+  transform: skewY(-19deg);
+  border-radius: 0;
+}
+.fd-page:where([data-edition="atlas"])[data-style="gavel"] .fh[data-layout="obelisk"] .fh-original {
+  border: 7px double var(--strong);
+  border-radius: 0;
+  margin-block: 3cqw;
+}
+.fd-page:where([data-edition="atlas"])[data-style="gavel"]
+  .fh[data-layout="obelisk"]
+  .fh-original
+  .fd-picture {
+  padding: clamp(7px, 1.4cqw, 20px);
+}
+.fd-page:where([data-edition="atlas"])[data-style="gavel"] .fh[data-layout="obelisk"] .fh-mark {
+  translate: 0 0;
+  bottom: 1%;
+  width: 32%;
+  left: 34%;
+  aspect-ratio: 3;
+  border-radius: 1px;
+}
+.fd-page:where([data-edition="atlas"])[data-style="carbon"] .fh[data-layout="dispatch"] .fh-art {
+  background: repeating-linear-gradient(transparent 0 11%, var(--rule) 11% 11.5%);
+  border-inline-start: 2px solid var(--accent);
+}
+.fd-page:where([data-edition="atlas"])[data-style="carbon"] .fh[data-layout="dispatch"] .fh-original {
+  inset: 4% 7% 6% 6%;
+  rotate: -3deg;
+  filter: grayscale(1);
+  border: 1.3cqw solid var(--paper);
+  box-shadow: 0 4px 17px #0003;
+}
+.fd-page:where([data-edition="atlas"])[data-style="carbon"] .fh[data-layout="dispatch"] .fh-title:before {
+  background: linear-gradient(to bottom, var(--ink) 50%, var(--accent) 50%);
+  width: 34%;
+  height: 12px;
+}
+.fd-page:where([data-edition="atlas"])[data-style="threshold"] .fh[data-layout="dispatch"] .fh-title:before {
+  background: repeating-linear-gradient(to right, var(--ink) 0 1px, transparent 1px 5%);
+}
+.fd-page:where([data-edition="atlas"])[data-style="threshold"] .fh[data-layout="dispatch"] .fh-original {
+  inset: 0 0 16%;
+  border-radius: 0 0 50% 50%;
+}
+.fd-page:where([data-edition="atlas"])[data-style="decoder"] .fh[data-layout="dispatch"] .fh-art:after {
+  position: absolute;
+  content: "";
+  inset: 13% 15% auto 5%;
+  height: 9%;
+  background: var(--ink);
+  box-shadow:
+    2cqw 6cqw var(--ink),
+    -1cqw 12cqw var(--ink);
+}
+.fd-page:where([data-edition="atlas"])[data-style="startingline"] .fh[data-layout="billboard"] .fh-title {
+  color: var(--ink);
+  background: var(--paper);
+  font-style: italic;
+  border-bottom: clamp(8px, 1.35cqw, 22px) solid var(--accent);
+}
+.fd-page:where([data-edition="atlas"])[data-style="startingline"] .fh[data-layout="billboard"] .fh-art {
+  clip-path: polygon(16% 0, 100% 0, 84% 100%, 0 100%);
+}
+.fd-page:where([data-edition="atlas"])[data-style="startingline"] .fh[data-layout="billboard"] {
+  background: var(--paper);
+  border: 0;
+  border-top: clamp(14px, 3.2cqw, 46px) solid;
+  border-image: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%) 24 / 28px 0 0 repeat;
+}
+.fd-page:where([data-edition="atlas"])[data-style="selvedge"] .fd-hero[data-layout="diptych"] .fd-picture {
+  border-radius: 5% 5% 50% 50% / 4% 4% 18% 18%;
+  width: 86%;
+  height: 92%;
+  margin: auto;
+  outline: 2px dashed currentColor;
+  outline-offset: 7px;
+}
+.fd-page:where([data-edition="atlas"])[data-style="selvedge"] .fd-hero[data-layout="diptych"] .fd-hero-copy {
+  border: 1px solid var(--field);
+  outline: 1px dashed var(--field);
+  outline-offset: -8px;
+}
+.fd-page:where([data-edition="atlas"])[data-style="moss"] .fd-hero[data-layout="diptych"] .fd-picture {
+  border-radius: 45% 1% 45% 1%;
+}
+.fd-page:where([data-edition="atlas"])[data-style="annotations"] .fd-hero[data-layout="spine"] .fd-hero-copy {
+  border-inline-start: 3px double var(--accent);
+  padding-inline: clamp(18px, 5.2cqw, 90px) 5%;
+}
+.fd-page:where([data-edition="atlas"])[data-style="annotations"] .fd-hero[data-layout="spine"] .fd-picture {
+  width: 74%;
+  margin: auto;
+  border: 8px solid var(--paper);
+  box-shadow:
+    1px 1px 2px #0003,
+    0 8px 20px #0002;
+  rotate: -4deg;
+}
+.fd-page:where([data-edition="atlas"])[data-style="ink"] .fd-hero[data-layout="spine"] .fd-picture {
+  clip-path: ellipse(44% 50% at 54% 50%);
+  filter: grayscale(1) contrast(1.2);
+}
+.fd-page:where([data-edition="atlas"])[data-style="coast"] .fd-hero[data-layout="stack"] .fd-picture {
+  width: 89%;
+  margin-inline: auto;
+  clip-path: ellipse(70% 100% at 50% 100%);
+}
+.fd-page:where([data-edition="atlas"])[data-style="index"] .fd-hero[data-layout="stack"] .fd-hero-copy {
+  border-top: 2px solid var(--ink);
+  padding-block-start: 1.5cqw;
+}
+.fd-page:where([data-edition="atlas"])[data-style="gallery"] .fd-hero[data-layout="editorial"] .fd-picture {
+  width: 74%;
+  margin: 0 auto;
+  outline: 1px solid var(--field);
+  outline-offset: 7px;
+}
+.fd-page:where([data-edition="atlas"])[data-style="gazette"] .fd-hero[data-layout="editorial"] .fd-picture {
+  filter: grayscale(1);
+  border-block: 3px double;
+}
+.fd-page:where([data-edition="atlas"])[data-style="library"] .fd-hero[data-layout="frame"] .fd-picture {
+  border-width: 0;
+  outline: 1px solid var(--strong);
+  outline-offset: 4px;
+  width: 83%;
+  margin-inline: auto;
+  aspect-ratio: 4/5;
+  border-radius: 48% 48% 3px 3px;
+  padding: 0;
+}
+.fd-page:where([data-edition="atlas"])[data-style="gold"] .fd-hero[data-layout="frame"] .fd-picture {
+  padding: 0;
+  clip-path: polygon(
+    0 24%,
+    9% 24%,
+    9% 12%,
+    19% 12%,
+    19% 6%,
+    32% 6%,
+    32% 0,
+    68% 0,
+    68% 6%,
+    81% 6%,
+    81% 12%,
+    91% 12%,
+    91% 24%,
+    100% 24%,
+    100% 100%,
+    0 100%
+  );
+}
+.fd-page:where([data-edition="atlas"])[data-style="court"] .fd-hero[data-layout="frame"] {
+  outline: 2px solid;
+  outline-offset: clamp(-22px, -1.5cqw, -7px);
+  border: 0;
+  background: linear-gradient(90deg, transparent 49.9%, var(--rule) 49.9% 50.1%, transparent 50.1%);
+}
+.fd-page:where([data-edition="atlas"])[data-style="court"] .fd-hero[data-layout="frame"] .fd-picture {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  padding: 0;
+  transform: scale(0.85);
+  border: clamp(5px, 1cqw, 16px) solid var(--accent);
+}
+.fd-page:where([data-edition="atlas"])[data-style="blueprint"] .fd-hero[data-layout="frame"] .fd-picture {
+  filter: grayscale(1) contrast(1.4);
+  mix-blend-mode: luminosity;
+}
+.fd-page:where([data-edition="atlas"])[data-style="marine"] .fd-hero[data-layout="panorama"] .fd-picture {
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 87% 94%, 70% 86%, 47% 100%, 18% 86%, 0 95%);
+}
+.fd-page:where([data-edition="atlas"])[data-style="noir"] .fd-hero[data-layout="panorama"] .fd-picture {
+  aspect-ratio: 3.8;
+  border-block: clamp(5px, 1cqw, 18px) dashed var(--paper);
+}
+.fd-page:where([data-edition="atlas"])[data-style="odometer"] .fd-hero[data-layout="panorama"] .fd-picture {
+  margin-inline: auto;
+  width: 84%;
+  border-radius: 65% 65% 10px 10px;
+  border-block-end: clamp(7px, 1.6cqw, 20px) solid var(--accent);
+}
+.fd-page:where([data-edition="atlas"])[data-style="odometer"] .fd-hero[data-layout="panorama"] .fd-hero-copy {
+  border-block-start: 1px solid;
+  padding-block-start: var(--pad);
+}
+.fd-page:where([data-edition="atlas"])[data-style="alpine"] .fd-hero[data-layout="panorama"] .fd-picture {
+  order: 2;
+  clip-path: polygon(0 32%, 19% 0, 32% 13%, 65% 0, 78% 14%, 93% 8%, 100% 15%, 100% 100%, 0 100%);
+}
+/* Photographs with a subject near the upper edge need the full skyline. */
+.fd-page[data-style="alpine"] .fd-hero[data-layout="panorama"] .fd-picture[data-top-subject] {
+  clip-path: none;
+  border-radius: max(10px, var(--radius));
+}
+.fd-page[data-style="alpine"] .fd-section:not([data-crop]) .fd-hero[data-layout="panorama"] .fd-picture[data-top-subject] {
+  aspect-ratio: 2.08;
+}
+@container (max-width: 680px) {
+  .fd-page[data-style="alpine"] .fd-section:not([data-crop]) .fd-hero[data-layout="panorama"] .fd-picture[data-top-subject] {
+    aspect-ratio: 1.5;
+  }
+}
+
+/* Physical frames for prints, devices and instruments. */
+.fd-page:where([data-edition="atlas"])[data-style="petal"] .fd-hero[data-layout="arch"] .fd-picture {
+  border-radius: 50% 5% 50% 5%;
+  width: 90%;
+  margin: auto;
+  outline: 1px solid var(--accent);
+  outline-offset: 7px;
+}
+.fd-page:where([data-edition="atlas"])[data-style="lavender"] .fd-hero[data-layout="float"] .fd-picture {
+  border-radius: 50%;
+  width: 82%;
+  transform: none;
+  box-shadow:
+    3cqw 2cqw 0 var(--wash),
+    -3cqw -2cqw 0 var(--rule);
+}
+.fd-page:where([data-edition="atlas"])[data-style="spa"] .fd-hero[data-layout="float"] .fd-picture {
+  border-radius: 64% 36% 52% 48% / 52% 56% 44% 48%;
+  transform: rotate(-4deg);
+  border: none;
+}
+.fd-page:where([data-edition="atlas"])[data-style="candy"] .fd-hero[data-layout="split"] .fd-picture {
+  border-radius: 42px;
+  box-shadow: 5px 6px 0 var(--ink);
+  clip-path: polygon(
+    5% 0,
+    26% 7%,
+    33% 0,
+    68% 0,
+    77% 9%,
+    95% 0,
+    100% 55%,
+    96% 100%,
+    71% 92%,
+    63% 100%,
+    36% 100%,
+    28% 93%,
+    4% 100%,
+    0 42%
+  );
+}
+.fd-page:where([data-edition="atlas"])[data-style="seal"] .fd-hero[data-layout="stamp"] .fd-picture {
+  border-radius: 50%;
+  width: 80%;
+  margin: auto;
+  box-shadow:
+    0 0 0 8px var(--accent),
+    0 0 0 12px var(--paper),
+    0 0 0 13px var(--ink);
+}
+.fd-page:where([data-edition="atlas"])[data-style="keystroke"] .fd-hero[data-layout="console"] {
+  box-shadow: 0 8px 0 var(--field);
+  border-radius: var(--radius);
+}
+.fd-page:where([data-edition="atlas"])[data-style="keystroke"] .fd-hero[data-layout="console"] .fd-picture {
+  filter: none;
+  width: 84%;
+  margin: auto;
+  border: clamp(4px, 0.8cqw, 14px) solid var(--strong);
+  border-radius: 2cqw;
+  box-shadow: 0 10px var(--field);
+}
+.fd-page:where([data-edition="atlas"])[data-style="atelier"] .fd-hero[data-layout="window"] .fd-picture {
+  aspect-ratio: 0.84;
+  mask: linear-gradient(
+    to right,
+    black 0 31%,
+    transparent 31% 34.5%,
+    black 34.5% 65.5%,
+    transparent 65.5% 69%,
+    black 69% 100%
+  );
+}
+.fd-page:where([data-edition="atlas"])[data-style="atelier"] .fd-hero[data-layout="window"]::before {
+  background: repeating-linear-gradient(90deg, var(--field) 0 1px, var(--paper) 1px 12%);
+}
+.fd-page:where([data-edition="atlas"])[data-style="vapor"] .fd-hero[data-layout="window"] .fd-picture {
+  clip-path: circle(42% at center);
+  filter: saturate(1.5) hue-rotate(19deg);
+}
+.fd-page:where([data-edition="atlas"])[data-style="afterglow"] .fh[data-layout="monitor"] .fh-original {
+  border-radius: 16% / 25%;
+  border-color: var(--accent);
+  box-shadow: 0 0 3cqw var(--accent);
+  inset: 0 10% 14%;
+}
+.fd-page:where([data-edition="atlas"])[data-style="afterglow"] .fh[data-layout="monitor"] .fh-art {
+  width: 85%;
+  background: repeating-linear-gradient(120deg, var(--field) 0 3px, transparent 3px 9px);
+  clip-path: polygon(0 0, 100% 0, 96% 84%, 100% 100%, 0 100%, 4% 84%);
+}
+.fd-page:where([data-edition="atlas"])[data-style="radial"] .fh[data-layout="radar"] .fh-original {
+  inset: 21%;
+}
+.fd-page:where([data-edition="atlas"])[data-style="radial"] .fh[data-layout="radar"] .fh-art {
+  background: repeating-conic-gradient(var(--field) 0 1deg, var(--paper) 1deg 6deg);
+}
+.fd-page:where([data-edition="atlas"])[data-style="aperture"] .fh[data-layout="radar"] .fh-art {
+  border-radius: 4px;
+  outline: 4px dashed var(--ink);
+  outline-offset: -4px;
+}
+.fd-page:where([data-edition="atlas"])[data-style="aperture"] .fh[data-layout="radar"] .fh-original {
+  border-radius: 0;
+  inset: 3%;
+  opacity: 1;
+}
+.fd-page:where([data-edition="atlas"])[data-style="meridian"] .fh[data-layout="porthole"] .fh-original {
+  inset: 16%;
+  border-radius: 50% 50% 0 0;
+  border: none;
+}
+.fd-page:where([data-edition="atlas"])[data-style="meridian"] .fh[data-layout="porthole"] .fh-art {
+  background: conic-gradient(var(--accent) 25%, var(--rule) 25% 75%, var(--soft) 75%);
+}
+.fd-page:where([data-edition="atlas"])[data-style="stylus"] .fh[data-layout="disc"] .fh-art {
+  aspect-ratio: 1.7;
+  rotate: -6deg;
+  width: 93%;
+  margin: auto;
+}
+.fd-page:where([data-edition="atlas"])[data-style="stylus"] .fh[data-layout="disc"] .fh-original {
+  right: 38%;
+  border: 5px solid;
+  filter: contrast(1.25);
+}
+.fd-page:where([data-edition="atlas"])[data-style="decibel"] .fh[data-layout="orbits"] .fh-art {
+  border-radius: 10%;
+  border: 2px dashed var(--accent);
+}
+.fd-page:where([data-edition="atlas"])[data-style="decibel"] .fh[data-layout="orbits"] .fh-tile {
+  border-radius: 16%;
+  rotate: 8deg;
+}
+.fd-page:where([data-edition="atlas"])[data-style="layers"] .fh[data-layout="shards"] .fh-art {
+  background: linear-gradient(140deg, var(--accent), var(--paper) 68%, var(--ink));
+}
+.fd-page:where([data-edition="atlas"])[data-style="layers"] .fh[data-layout="shards"] .fh-tile {
+  mix-blend-mode: luminosity;
+  scale: 1.15;
+  opacity: 0.72;
+}
+.fd-page:where([data-edition="atlas"])[data-style="archive"] .fh[data-layout="cardfile"] .fh-original {
+  border-radius: 0;
+  rotate: 3deg;
+  border: 0.85cqw solid var(--paper);
+  box-shadow: 0 6px 12px #0002;
+}
+.fd-page:where([data-edition="atlas"])[data-style="airmail"] .fh[data-layout="concertina"] .fh-art {
+  rotate: -5deg;
+  width: 86%;
+  margin: auto;
+}
+.fd-page:where([data-edition="atlas"])[data-style="airmail"] .fh[data-layout="concertina"] .fh-art:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(transparent 48%, var(--ink) 48% 50%, transparent 50%),
+    linear-gradient(90deg, transparent 75%, var(--ink) 75% 76%, transparent 76%);
+  z-index: 2;
+}
+.fd-page:where([data-edition="atlas"])[data-style="pipeworks"] .fh[data-layout="rails"] .fh-tile {
+  border-radius: 0;
+  background: var(--strong);
+  mask: repeating-linear-gradient(transparent 0 9px, black 9px 33px);
+}
+@container fd-measure (max-width:43rem) {
+  .fd-page:where([data-edition="atlas"])[data-style="gavel"] .fh[data-layout="obelisk"] {
+    --areas: "art" "title" "deck";
+  }
+  .fd-page:where([data-edition="atlas"])[data-style="gavel"] .fh[data-layout="obelisk"] .fh-art {
+    margin-inline: 10%;
+    min-height: 60cqw;
+  }
+  .fd-page:where([data-edition="atlas"])[data-style="threshold"] .fh[data-layout="dispatch"] {
+    --areas: "title" "deck" "art";
+    --media: 47cqw;
+  }
+  .fd-page:where([data-edition="atlas"])[data-style="annotations"] .fd-hero[data-layout="spine"] .fd-picture,
+  .fd-page:where([data-edition="atlas"])[data-style="selvedge"] .fd-hero[data-layout="diptych"] .fd-picture,
+  .fd-page:where([data-edition="atlas"])[data-style="lavender"] .fd-hero[data-layout="float"] .fd-picture,
+  .fd-page:where([data-edition="atlas"])[data-style="keystroke"] .fd-hero[data-layout="console"] .fd-picture {
+    order: 3;
+  }
+  .fd-page:where([data-edition="atlas"])[data-style="spa"] .fd-hero[data-layout="float"] .fd-picture,
+  .fd-page:where([data-edition="atlas"])[data-style="seal"] .fd-hero[data-layout="stamp"] .fd-picture,
+  .fd-page:where([data-edition="atlas"])[data-style="gallery"] .fd-hero[data-layout="editorial"] .fd-picture,
+  .fd-page:where([data-edition="atlas"])[data-style="atelier"] .fd-hero[data-layout="window"] .fd-picture {
+    order: -2;
+    max-height: 60cqw;
+  }
+  .fd-page:where([data-edition="atlas"])[data-style="meridian"] .fh[data-layout="porthole"] {
+    --areas: "title" "art" "deck";
+  }
+  .fd-page:where([data-edition="atlas"])[data-style="archive"] .fh[data-layout="cardfile"] {
+    --areas: "title" "deck" "art";
+  }
+  .fd-page:where([data-edition="atlas"])[data-style="startingline"] .fh[data-layout="billboard"] {
+    --areas: "title" "art" "deck";
+  }
+  .fd-page:where([data-edition="atlas"])[data-style="afterglow"] .fh[data-layout="monitor"] {
+    --areas: "art" "title" "deck";
+  }
+  .fd-page:where([data-edition="atlas"])[data-style="pipeworks"] .fh[data-layout="rails"] {
+    border-block: 8px double var(--accent);
+    --pad: 11cqw;
+  }
+}
+
+/* Early personal homepages often made navigation read like a set of
+   inline links. Use the contrast-checked accent on the paper and rail. */
+.fd-page[data-edition="atlas"][data-style="orbital"] .fd-jumps a {
+  color: var(--strong);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.fd-page[data-edition="atlas"][data-style="orbital"] .fd-jumps a:hover {
+  text-decoration-thickness: 2px;
+}

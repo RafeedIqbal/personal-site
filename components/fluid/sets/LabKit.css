@@ -1,0 +1,206 @@
+/* Shared by the creative-coding devices and the sound instruments. A stage
+   sits beside a console of native controls and stacks above it when the
+   section is narrow. Every rule is scoped to a lab- class, and colors come
+   from the section tokens. */
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space);
+  align-items: start;
+}
+.lab-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  justify-self: center;
+  width: min(100%, 720px);
+  aspect-ratio: 1;
+  max-height: min(84dvh, 720px);
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 20px);
+  background: var(--soft);
+}
+.lab-stage > :is(canvas, svg) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lab-wide {
+  aspect-ratio: 4 / 3;
+}
+.lab-glass {
+  --fluid-focus: #fff;
+  border-color: transparent;
+  box-shadow:
+    inset 0 0 0 2px #0007,
+    inset 0 0 44px #0008;
+}
+.lab-glass > canvas {
+  mix-blend-mode: normal;
+  z-index: -1;
+}
+.lab-console {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--space) * 0.8);
+}
+.fd-page .lab-console.fx-panel {
+  padding: clamp(14px, 2.4cqw, 28px);
+}
+.lab-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 12px 20px;
+}
+.fx .lab-slider {
+  gap: 2px;
+}
+.lab-slider > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 10px;
+  font-size: 0.9em;
+  font-weight: 550;
+  line-height: 1.3;
+}
+.lab-slider b {
+  flex-shrink: 0;
+  color: var(--strong);
+  font-weight: 600;
+}
+.fd-page .fx .lab-slider input {
+  min-height: 34px;
+  background: transparent;
+}
+.lab-inks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: -4px;
+}
+.fd-page .lab-inks button {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.lab-inks button::before,
+.lab-inks button::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.lab-inks button::before {
+  inset: 9px;
+  background: currentColor;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+.lab-inks button[aria-pressed="true"]::after {
+  inset: 3px;
+  border: 2px solid var(--ink);
+}
+.lab-field {
+  display: grid;
+  gap: 7px;
+}
+.lab-field > small,
+.lab-note {
+  color: var(--muted);
+  font-size: 0.86em;
+  line-height: 1.45;
+}
+.lab-note {
+  max-width: 48ch;
+}
+.lab-code {
+  overflow-wrap: anywhere;
+  font:
+    500 0.88em/1.45 "IBM Plex Mono",
+    ui-monospace,
+    monospace;
+}
+.fd-page .lab-console .fd-choices button {
+  padding: 8px 13px;
+  font-size: 0.88em;
+}
+
+/* Stages that respond to a press or a sideways drag keep vertical scrolling. */
+.lab-turn > canvas {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.lab-tap > canvas {
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.lab-sheet {
+  background: var(--paper);
+}
+
+/* Stages whose handles must stay on the drawing keep their shape at any height. */
+.lab-square {
+  max-height: none;
+}
+.lab-draw > canvas {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* A point that can be dragged or moved with the arrow keys. */
+.fd-page .lab-handle {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border: 2px solid var(--strong);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 6px #0003;
+  font: 650 12px/1 var(--copy);
+  cursor: grab;
+  touch-action: none;
+}
+.lab-handle::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+}
+.fd-page .lab-handle:active {
+  cursor: grabbing;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.fd-page .lab-handle[data-shape="square"] {
+  border-radius: 7px;
+}
+.fd-page .lab-handle[data-shape="dot"] {
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-color: var(--paper);
+  background: var(--strong);
+}
+
+@container (min-width: 760px) {
+  .lab {
+    grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+  }
+  .lab-stage {
+    width: 100%;
+  }
+}
+@media (forced-colors: active) {
+  .lab-stage,
+  .lab-handle {
+    border-color: CanvasText;
+  }
+}

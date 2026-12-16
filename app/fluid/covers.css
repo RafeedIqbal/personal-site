@@ -1,0 +1,447 @@
+/* Pattern colors follow the design when visitors change the palette. */
+.fd-page {
+  --wash: color-mix(in srgb, var(--accent) 9%, transparent);
+  --wash-2: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.fd-page[data-pattern="gingham"] {
+  background-image:
+    linear-gradient(90deg, var(--wash) 50%, transparent 50%),
+    linear-gradient(var(--wash) 50%, transparent 50%);
+  background-size: 38px 38px;
+}
+.fd-page[data-pattern="lines"] {
+  background-image: linear-gradient(transparent 96%, var(--wash) 96%);
+  background-size: 100% 34px;
+}
+.fd-page[data-pattern="weave"] {
+  background-image:
+    linear-gradient(90deg, var(--wash-2) 1px, transparent 1px),
+    linear-gradient(var(--wash-2) 1px, transparent 1px);
+  background-size: 5px 4px;
+}
+.fd-page[data-pattern="crosses"] {
+  background-image:
+    linear-gradient(90deg, transparent 49%, var(--wash) 49% 51%, transparent 51%),
+    linear-gradient(transparent 49%, var(--wash) 49% 51%, transparent 51%);
+  background-size: 46px 46px;
+}
+.fd-page[data-pattern="halftone"] {
+  background-image:
+    radial-gradient(circle, var(--wash-2) 1px, transparent 1.4px),
+    radial-gradient(circle, var(--wash-2) 1px, transparent 1.4px);
+  background-size: 8px 8px;
+  background-position:
+    0 0,
+    4px 4px;
+}
+.fd-page[data-pattern="mesh"] {
+  /* Keep each glow inside its repeat interval on long pages. */
+  background-image:
+    radial-gradient(ellipse 72% 36% at 85% 37%, color-mix(in srgb, var(--accent) 25%, transparent), transparent),
+    radial-gradient(ellipse 78% 34% at 5% 65%, #8b5efa24, transparent),
+    radial-gradient(ellipse 55% 21% at 48% 21%, #39bedf1c, transparent);
+  background-size: 100% 1200px;
+}
+.fd-page[data-pattern="blueprint"] {
+  background-image:
+    linear-gradient(var(--wash) 1px, transparent 1px),
+    linear-gradient(90deg, var(--wash) 1px, transparent 1px),
+    linear-gradient(var(--wash-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--wash-2) 1px, transparent 1px);
+  background-size:
+    100px 100px,
+    100px 100px,
+    20px 20px,
+    20px 20px;
+}
+.fd-page[data-pattern="confetti"] {
+  background-image:
+    radial-gradient(4px 5px at 33% 22%, var(--wash), transparent),
+    radial-gradient(5px 4px at 83% 42%, var(--wash), transparent),
+    radial-gradient(4px 4px at 28% 72%, var(--wash-2), transparent),
+    radial-gradient(3px 3px at 82% 87%, var(--wash), transparent);
+  background-size: 83px 93px;
+}
+.fd-page[data-pattern="grain"] {
+  background-image: repeating-radial-gradient(
+    ellipse at 80% 60%,
+    transparent 0 2px,
+    var(--wash-2) 3px,
+    transparent 4px
+  );
+  background-size: 6px 7px;
+}
+.fd-page[data-pattern="ripple"] {
+  background-image: repeating-radial-gradient(
+    ellipse at 90% -35%,
+    transparent 0 44px,
+    var(--wash) 45px,
+    transparent 46px
+  );
+  background-size: 100% 1220px;
+}
+.fd-page[data-pattern="blocks"] {
+  background-image: conic-gradient(var(--wash-2) 25%, transparent 0 50%, var(--wash-2) 0 75%, transparent 0);
+  background-size: 64px 64px;
+}
+.fd-page[data-pattern="scanlines"] {
+  background-image: linear-gradient(var(--wash-2) 1px, transparent 1px);
+  background-size: 100% 5px;
+}
+.fd-navbar[data-variant="line"] {
+  border-bottom: 3px double;
+}
+.fd-navbar[data-variant="line"] .fd-nav-content {
+  min-height: var(--height, 64px);
+}
+.fd-navbar[data-variant="flag"] .fd-brand {
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 14px 20px;
+  align-self: stretch;
+}
+.fd-navbar[data-variant="flag"] .fd-nav-content {
+  min-height: var(--height, 70px);
+}
+.fd-navbar[data-variant="tabs"] {
+  border-bottom: 2px solid;
+}
+.fd-navbar[data-variant="tabs"] .fd-jumps {
+  gap: 0;
+  align-self: stretch;
+}
+.fd-navbar[data-variant="tabs"] .fd-jumps a {
+  align-self: stretch;
+  padding-inline: clamp(14px, 1.7cqw, 30px);
+  border-inline-start: 1px solid;
+}
+.fd-navbar[data-variant="tabs"] .fd-jumps a:last-child {
+  border-inline-end: 1px solid;
+}
+.fd-navbar[data-variant="tabs"] .fd-jumps a:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+  text-decoration: none;
+}
+.fd-navbar[data-variant="stitch"] {
+  border-bottom: 2px dashed var(--strong);
+}
+.fd-navbar[data-variant="stitch"]:not([data-icon]) .fd-brand:not(:has(svg))::before {
+  content: "✳";
+  font-family: system-ui, sans-serif;
+  color: var(--strong);
+  font-size: 1.1em;
+}
+
+/* One cover structure, many independently selectable compositions. */
+.fd-hero {
+  --pad: clamp(20px, 3.8cqw, 70px);
+  --hairline: 1px solid var(--ink);
+}
+.fd-hero .fd-picture {
+  min-width: 0;
+}
+.fd-hero[data-layout="reverse"] .fd-picture {
+  order: -1;
+  aspect-ratio: 1.23;
+}
+.fd-hero[data-layout="arch"] .fd-picture {
+  aspect-ratio: 4/5;
+  border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+  outline: 1px solid var(--strong);
+  outline-offset: 9px;
+  width: 95%;
+  justify-self: center;
+}
+.fd-hero[data-layout="circle"] .fd-picture {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 1.2cqw 1.4cqw 0 var(--accent);
+  width: 94%;
+  justify-self: center;
+  max-width: var(--height, 610px);
+}
+.fd-hero[data-layout="editorial"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 3cqw, 40px);
+}
+.fd-hero[data-layout="editorial"] .fd-hero-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.52fr);
+  column-gap: var(--pad);
+  align-items: end;
+  padding-block: clamp(20px, 2.5cqw, 44px);
+  border-block: var(--hairline);
+}
+.fd-hero[data-layout="editorial"] h1 {
+  grid-row: span 2;
+  line-height: 0.96;
+}
+.fd-hero[data-layout="editorial"] p {
+  margin: 0;
+}
+.fd-hero[data-layout="editorial"] .fd-picture {
+  aspect-ratio: 3.4;
+  min-height: 190px;
+}
+.fd-hero[data-layout="ticket"] {
+  border: 2px solid;
+  gap: 0;
+  align-items: stretch;
+  background: var(--paper);
+  box-shadow: clamp(5px, 0.8cqw, 12px) clamp(5px, 0.8cqw, 12px) 0 var(--ink);
+  border-radius: var(--radius);
+}
+.fd-hero:is([data-layout="ticket"], [data-layout="splitband"], [data-layout="diptych"]) .fd-hero-copy {
+  padding: var(--pad);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.fd-hero[data-layout="ticket"] .fd-picture {
+  align-self: center;
+  border-left: 2px dashed var(--ink);
+  padding: var(--pad);
+  height: 100%;
+  border-radius: 0;
+}
+.fd-hero[data-layout="splitband"] {
+  --accent: var(--accent-inv);
+  --on-accent: var(--on-accent-inv);
+  --strong: var(--strong-inv);
+  --fluid-focus: var(--strong-inv);
+  gap: 0;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: var(--radius);
+  overflow: hidden;
+  align-items: stretch;
+}
+.fd-hero[data-layout="splitband"] .fd-hero-copy {
+  border-top: clamp(10px, 1.6cqw, 30px) solid var(--accent);
+}
+.fd-hero[data-layout="splitband"] .fd-secondary {
+  border-color: currentColor;
+  color: inherit;
+}
+.fd-hero[data-layout="splitband"] .fd-picture {
+  height: 100%;
+  border-radius: 0;
+  max-height: none;
+}
+.fd-hero[data-layout="frame"] {
+  padding: var(--pad);
+  outline: var(--hairline);
+  outline-offset: -9px;
+  border: 2px solid;
+  border-radius: var(--radius);
+}
+.fd-hero[data-layout="frame"] .fd-picture {
+  border: var(--hairline);
+  padding: 8px;
+  aspect-ratio: 0.93;
+}
+.fd-hero[data-layout="panorama"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.fd-hero[data-layout="panorama"] .fd-picture {
+  order: -1;
+  aspect-ratio: 2.75;
+  max-height: var(--height, 540px);
+}
+.fd-hero[data-layout="panorama"] .fd-hero-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 22px;
+}
+.fd-hero[data-layout="panorama"] p {
+  flex: 1 1 300px;
+  margin: 0;
+}
+.fd-hero[data-layout="panorama"] .fd-shortcuts {
+  margin: 0;
+}
+.fd-hero[data-layout="print"] .fd-picture {
+  order: -1;
+  background: #fffef6;
+  box-shadow: 0 7px 14px #241a1221;
+  padding: 4% 4% 12%;
+  width: 90%;
+  transform: rotate(-4deg);
+  margin: auto;
+  aspect-ratio: 4/5;
+  border-radius: 1px;
+}
+.fd-hero[data-layout="monument"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.fd-hero[data-layout="monument"] .fd-hero-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 26px;
+  padding-bottom: var(--pad);
+}
+.fd-hero[data-layout="monument"] h1 {
+  line-height: 1;
+  text-transform: uppercase;
+  width: 100%;
+}
+.fd-hero[data-layout="monument"] :is(.fd-shortcuts, p) {
+  margin: 0;
+}
+.fd-hero[data-layout="monument"] .fd-picture {
+  aspect-ratio: 3.5;
+}
+.fd-hero[data-layout="window"] {
+  border: 2px solid;
+  position: relative;
+  padding: calc(var(--pad) + 32px) var(--pad) var(--pad);
+  box-shadow: 7px 7px 0 var(--ink);
+  background: var(--paper);
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+.fd-hero[data-layout="window"]::before {
+  content: "";
+  height: 34px;
+  inset: 0 0 auto;
+  position: absolute;
+  border-bottom: 2px solid var(--ink);
+  background:
+    radial-gradient(circle at 18px center, var(--on-accent) 4px, transparent 5px),
+    radial-gradient(circle at 34px center, var(--on-accent) 4px, transparent 5px),
+    radial-gradient(circle at 50px center, var(--on-accent) 4px, transparent 5px), var(--accent);
+}
+.fd-hero[data-layout="diptych"] {
+  gap: clamp(14px, 2cqw, 30px);
+  align-items: stretch;
+}
+.fd-hero[data-layout="diptych"] .fd-hero-copy {
+  background: var(--soft);
+}
+.fd-hero[data-layout="diptych"] .fd-picture {
+  order: -1;
+  aspect-ratio: 0.95;
+  height: 100%;
+  max-height: none;
+}
+.fd-hero[data-layout="spine"] {
+  border-block: var(--hairline);
+  padding-block: var(--pad);
+  gap: var(--pad);
+  align-items: start;
+}
+.fd-hero[data-layout="spine"] .fd-hero-copy {
+  padding-left: var(--pad);
+  border-left: clamp(8px, 1.2cqw, 24px) solid var(--accent);
+}
+.fd-hero[data-layout="spine"] .fd-picture {
+  aspect-ratio: 3/4;
+}
+.fd-hero[data-layout="float"] .fd-picture {
+  aspect-ratio: 1.12;
+  box-shadow: 0 16px 60px color-mix(in srgb, var(--accent) 26%, transparent);
+  border: 7px solid color-mix(in srgb, var(--paper) 76%, transparent);
+  transform: rotate(3deg);
+  width: 93%;
+  margin: auto;
+}
+.fd-hero[data-layout="vinyl"] .fd-picture {
+  width: 85%;
+  margin: auto;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  max-width: 560px;
+  border: clamp(24px, 5cqw, 92px) solid #181718;
+  outline: 1px solid var(--rule);
+  outline-offset: 8px;
+  box-shadow:
+    0 0 0 4px #303032,
+    0 0 0 9px #0e0e0f,
+    9px 16px 0 3px var(--accent);
+  order: -1;
+}
+.fd-hero[data-layout="badge"] {
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+  justify-items: center;
+  gap: clamp(20px, 3cqw, 48px);
+}
+.fd-hero[data-layout="badge"] .fd-hero-copy {
+  width: min(100%, 970px);
+}
+.fd-hero[data-layout="badge"] p {
+  margin-inline: auto;
+}
+.fd-hero[data-layout="badge"] .fd-shortcuts {
+  justify-content: center;
+}
+.fd-hero[data-layout="badge"] .fd-picture {
+  order: -1;
+  width: min(73%, 300px);
+  aspect-ratio: 1.45;
+  transform: rotate(-6deg);
+  border: 6px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 7px 9px var(--accent);
+}
+.fd-hero[data-layout="stamp"] .fd-picture {
+  aspect-ratio: 1;
+  transform: rotate(6deg);
+  padding: 4%;
+  width: 86%;
+  justify-self: center;
+  background: var(--accent);
+  border-radius: 0;
+  outline: 9px dotted var(--accent);
+  outline-offset: -1px;
+}
+.fd-hero[data-layout="console"] {
+  position: relative;
+  align-items: start;
+  border: 1px solid;
+  padding: var(--pad);
+  box-shadow: inset 0 0 55px var(--wash);
+}
+.fd-hero[data-layout="console"] h1::before {
+  content: "› ";
+  color: var(--strong);
+}
+.fd-hero[data-layout="console"] .fd-picture {
+  filter: grayscale(1) sepia(0.8) hue-rotate(78deg);
+  border: 1px solid;
+  aspect-ratio: 1.42;
+}
+@container (min-width:43rem) {
+  .fd-hero[data-layout="spine"][data-art="true"],
+  .fd-hero[data-layout="ticket"][data-art="true"] {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+  .fd-hero[data-layout="reverse"][data-art="true"] {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+@container (max-width:43rem) {
+  .fd-hero[data-layout="panorama"] .fd-picture,
+  .fd-hero[data-layout="monument"] .fd-picture {
+    aspect-ratio: 1.65;
+  }
+  .fd-hero[data-layout="diptych"] .fd-picture {
+    aspect-ratio: 1.4;
+  }
+  .fd-hero[data-layout="arch"] .fd-picture {
+    width: min(86%, 370px);
+    aspect-ratio: 1;
+  }
+  .fd-hero:is([data-layout="stamp"], [data-layout="circle"], [data-layout="vinyl"]) .fd-picture {
+    max-width: min(84%, 370px);
+  }
+  .fd-hero[data-layout="window"] .fd-picture {
+    aspect-ratio: 1.5;
+  }
+}

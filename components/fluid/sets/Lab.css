@@ -1,0 +1,305 @@
+/* Styles that belong to a single creative-coding device. The stage, console
+   and controls they sit in are in LabKit.css. */
+/* Plots drawn as SVG keep their ratio so handles sit on their points. */
+.lab-plot {
+  aspect-ratio: 4 / 3;
+  max-height: none;
+}
+.lab-guide,
+.lab-build,
+.lab-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lab-guide {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 6;
+}
+.lab-line {
+  stroke: var(--strong);
+  stroke-width: 3.5;
+}
+.lab-build {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+.lab-build[data-level="2"] {
+  stroke: var(--strong);
+  opacity: 0.9;
+}
+.lab-node {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.lab-pen {
+  fill: var(--accent);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.lab-frame {
+  fill: var(--paper);
+  stroke: var(--rule);
+}
+.lab-axis {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.lab-track {
+  position: relative;
+  height: 34px;
+  border: 1px solid var(--rule);
+  border-radius: 17px;
+  background: var(--paper);
+}
+.lab-track :is(i, b) {
+  position: absolute;
+  top: 50%;
+  border-radius: 50%;
+}
+.lab-track i {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: var(--muted);
+}
+.lab-track b {
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 2px solid var(--ink);
+  background: var(--accent);
+}
+
+/* Lissajous table */
+.lab-table {
+  display: grid;
+  gap: clamp(4px, 1.1cqw, 10px);
+}
+.fd-page .lab-table button {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 7% 7% 5%;
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 12px);
+  background: var(--soft);
+  color: var(--ink);
+}
+.fd-page .lab-table button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.lab-table svg {
+  width: 100%;
+  aspect-ratio: 1;
+}
+.lab-table small {
+  font-size: 11px;
+  line-height: 1.2;
+}
+.lab-table path,
+.lab-figure path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.075;
+  stroke-linejoin: round;
+}
+.lab-figure {
+  width: min(100%, 210px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  color: var(--strong);
+}
+.lab-figure path {
+  stroke-width: 0.045;
+}
+
+/* Pixel editor. Each square is a button, and one of them holds the tab stop. */
+.lab-pixels {
+  display: grid;
+  grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
+  width: 100%;
+  aspect-ratio: 1;
+  background: conic-gradient(var(--paper) 25%, var(--soft) 0 50%, var(--paper) 0 75%, var(--soft) 0) 0 0 /
+    calc(200% / var(--cells)) calc(200% / var(--cells));
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.lab-stage > .lab-pixels {
+  height: 100%;
+}
+.lab-console .lab-pixels {
+  width: min(100%, 300px);
+  border: 1px solid var(--rule);
+}
+.fd-page .lab-pixels button {
+  position: relative;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--ink) 16%, transparent);
+  transition: none;
+}
+.fd-page .lab-pixels button:focus-visible {
+  z-index: 1;
+  outline-offset: -3px;
+}
+.lab-thumb {
+  display: block;
+  image-rendering: pixelated;
+}
+.lab-proofs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.lab-proofs > span {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 8px;
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 8px);
+  background: var(--paper);
+}
+.lab-proofs > span:nth-child(3) {
+  background: var(--ink);
+}
+.lab-proofs > .lab-slider {
+  flex: 1 1 8rem;
+}
+.lab-frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fd-page .lab-frames button {
+  display: grid;
+  place-items: center;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 4px;
+  border: 2px solid var(--rule);
+  border-radius: min(var(--radius), 8px);
+  background: var(--paper);
+}
+.fd-page .lab-frames button[aria-pressed="true"] {
+  border-color: var(--strong);
+}
+
+/* Voronoi */
+.lab-leaded polygon {
+  stroke: var(--ink);
+  stroke-linejoin: round;
+}
+.lab-facets polygon {
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+}
+.lab-facets[data-edges="true"] polygon {
+  stroke: var(--ink);
+}
+
+/* Tessellation */
+.lab-tiles {
+  display: grid;
+  grid-template: repeat(var(--cells), minmax(0, 1fr)) / repeat(var(--cells), minmax(0, 1fr));
+  width: 100%;
+  height: 100%;
+}
+.fd-page .lab-tiles button {
+  position: relative;
+  border-radius: 0;
+  color: var(--strong);
+  transition: none;
+}
+.fd-page .lab-tiles button:hover {
+  background: var(--wash);
+}
+.fd-page .lab-tiles button:focus-visible {
+  z-index: 1;
+  outline-offset: -3px;
+}
+.lab-tiles svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lab-tiles path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.lab-tiles[data-style="bands"] path {
+  stroke-linecap: round;
+}
+.lab-tiles[data-style="wedges"] path {
+  fill: currentColor;
+  stroke: none;
+}
+.lab-interlock path {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.lab-interlock path[data-tone="1"] {
+  fill: var(--accent);
+}
+.lab-interlock .lab-home {
+  fill: none;
+  stroke-width: 4px;
+}
+.lab-stars path {
+  fill: none;
+  stroke-linejoin: round;
+}
+.lab-stars [data-star="fill"] {
+  fill: color-mix(in srgb, var(--accent) 24%, var(--paper));
+}
+.lab-stars [data-star="band"] {
+  stroke: var(--ink);
+  stroke-width: var(--weight);
+}
+.lab-stars [data-star="core"] {
+  stroke: var(--paper);
+  stroke-width: calc(var(--weight) * 0.56);
+}
+
+/* Loom */
+.lab-tieup {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 44px));
+  gap: 4px;
+}
+.fd-page .lab-tieup button {
+  aspect-ratio: 1;
+  border: 1px solid var(--rule);
+  border-radius: min(var(--radius), 6px);
+  background: var(--paper);
+}
+.fd-page .lab-tieup button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--accent);
+}
+.lab-sett {
+  display: grid;
+  gap: 2px;
+}
+.lab-sett .lab-inks {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 0 -8px;
+}
+.lab-sett .lab-slider {
+  flex: 1;
+}

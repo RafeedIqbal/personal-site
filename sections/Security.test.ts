@@ -17,7 +17,7 @@ async function watchViolations(page: Page) {
 }
 
 test("every route sends the security headers and the production CSP", async ({ request }) => {
-  for (const path of ["/"]) {
+  for (const path of ["/", "/fluid", "/fluid/s/" + "a".repeat(32)]) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
     const headers = response.headers();
@@ -62,4 +62,47 @@ test("the portfolio's terminal, help and image dialog run without CSP violations
   await expect(page.getByRole("dialog", { name: "Icon Training product website" }).locator("img")).toBeVisible();
   await page.keyboard.press("Escape");
   expect(violations).toEqual([]);
+});
+
+test("Fluid and its static shared viewer respect the portfolio CSP", async ({ page }) => {
+  const violations = await watchViolations(page);
+  await page.goto("/fluid");
+  const field = page.getByRole("textbox", { name: "Describe your website or edit" });
+  await field.fill("Add a gallery");
+  await field.press("Enter");
+  await page.locator(".fd-tile").first().click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Create link" }).click();
+  const url = await page.getByLabel("Shared link", { exact: true }).inputValue();
+  await page.goto(url);
+  await expect(page.locator(".fd-tile")).toHaveCount(6);
+  expect(violations).toEqual([]);
+});
+
+test("Fluid mutations require a same-origin request with bounded JSON", async ({ request, baseURL }) => {
+  const data = { design: null, prompt: "Add a navbar", focus: "", id: crypto.randomUUID() };
+  const foreign = await request.post("/api/fluid/edit", {
+    headers: { origin: "https://example.org" },
+    data,
+  });
+  expect(foreign.status()).toBe(403);
+  expect(foreign.headers()["access-control-allow-origin"]).toBeUndefined();
+  const text = await request.post("/api/fluid/edit", {
+    headers: { origin: baseURL!, "content-type": "text/plain" },
+    data: JSON.stringify(data),
+  });
+  expect(text.status()).toBe(415);
+  const huge = await request.post("/api/fluid/edit", {
+    headers: { origin: baseURL! },
+    data: { ...data, extra: "a".repeat(90_000) },
+  });
+  expect(huge.status()).toBe(413);
+  const extra = await request.post("/api/fluid/edit", {
+    headers: { origin: baseURL! },
+    data: { ...data, prompts: ["Unrelated history"] },
+  });
+  expect(extra.status()).toBe(400);
+  expect(extra.headers()["cache-control"]).toContain("no-store");
+  expect(await extra.text()).not.toContain("Unrelated history");
 });

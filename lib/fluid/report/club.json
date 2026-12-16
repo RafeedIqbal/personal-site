@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "edition": "atlas",
+  "name": "North Loop",
+  "theme": {
+    "align": "auto",
+    "style": "summit",
+    "background": "#fff7de",
+    "ink": "#164734",
+    "accent": "#2b5743",
+    "pattern": "plain",
+    "radius": 14,
+    "body": "outfit",
+    "heading": "serif"
+  },
+  "parts": [
+    {
+      "id": "navbar",
+      "version": 1,
+      "kind": "navbar",
+      "title": "Home",
+      "items": [],
+      "settings": {
+        "variant": "bar"
+      }
+    },
+    {
+      "id": "hero",
+      "version": 1,
+      "kind": "hero",
+      "title": "Ride together",
+      "label": "North Loop Cycling Club",
+      "text": "Find your people and ride the city, park paths, and open roads. Join a welcoming local ride and set your own pace.",
+      "image": "oakride",
+      "items": [],
+      "settings": {
+        "feature": "event",
+        "variant": "stack"
+      }
+    },
+    {
+      "id": "schedule",
+      "version": 1,
+      "kind": "schedule",
+      "title": "Upcoming rides",
+      "items": [
+        {
+          "rowId": "r1",
+          "title": "Park Loop",
+          "text": "Meet at the north entrance to Mueller Lake Park. Easy pace on shaded paths; 12 km.",
+          "tag": "Easy",
+          "meta": "Sat, Dec 19 · 9:00 AM"
+        },
+        {
+          "rowId": "r2",
+          "title": "East Side Spin",
+          "text": "Meet at the Plaza Saltillo station plaza. Steady city streets with a coffee stop; 18 km.",
+          "tag": "Steady",
+          "meta": "Sun, Dec 20 · 10:00 AM"
+        },
+        {
+          "rowId": "r3",
+          "title": "Greenbelt Gravel",
+          "text": "Meet at the Barton Springs Pool lot. Mixed gravel and trail; bring water and a helmet; 26 km.",
+          "tag": "Moderate",
+          "meta": "Sat, Dec 26 · 8:30 AM"
+        },
+        {
+          "rowId": "r4",
+          "title": "Sunset Boulevard",
+          "text": "Meet at the Seaholm plaza. A relaxed roll along protected lanes; lights required; 15 km.",
+          "tag": "Social",
+          "meta": "Sun, Dec 27 · 4:00 PM"
+        }
+      ],
+      "settings": {
+        "variant": "route"
+      }
+    },
+    {
+      "id": "faq",
+      "version": 1,
+      "kind": "faq",
+      "title": "Ride details",
+      "label": "FAQ",
+      "text": "The little things that make it easier to roll out.",
+      "items": [
+        {
+          "rowId": "r1",
+          "title": "Can beginners join?",
+          "text": "Absolutely. Choose an easy ride or tell the ride leader what pace feels comfortable."
+        },
+        {
+          "rowId": "r2",
+          "title": "What should I bring?",
+          "text": "A working bike, helmet, water, and lights for any ride near dusk."
+        },
+        {
+          "rowId": "r3",
+          "title": "Where do we meet?",
+          "text": "Each ride lists its meeting point. Look for the group a few minutes before departure."
+        },
+        {
+          "rowId": "r4",
+          "title": "What if it rains?",
+          "text": "Check the ride listing before heading out; unsafe weather may mean a cancellation."
+        }
+      ],
+      "settings": {
+        "variant": "bands"
+      }
+    },
+    {
+      "id": "footer",
+      "version": 1,
+      "kind": "footer",
+      "title": "North Loop",
+      "text": "North Loop · Good rides, good company.",
+      "items": [],
+      "settings": {
+        "variant": "simple"
+      }
+    }
+  ],
+  "siteStyle": "summit"
+}

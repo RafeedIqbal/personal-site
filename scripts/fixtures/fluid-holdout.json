@@ -1,0 +1,26 @@
+{
+  "headline": [
+    "Change the hero headline to \"All wheels welcome\"",
+    "Please replace the headline \"Ride together\" with \"All wheels welcome\"",
+    "Could you reword the main heading? It should say \"All wheels welcome\"",
+    "I think \"All wheels welcome\" would work better as the headline, can you make that change?",
+    "make the hero heading say All wheels welcome",
+    "It'd be great if the hero title said \"All wheels welcome\" instead",
+    "We've outgrown \"Ride together\" as a headline. Let's go with \"All wheels welcome\"",
+    "Where the hero says \"Ride together\", I'd like it to say \"All wheels welcome\"",
+    "Set the headline to \"All wheels welcome\", thanks",
+    "hey, can we have the headline say \"All wheels welcome\" rather than \"Ride together\"?"
+  ],
+  "histogram": [
+    "Add a histogram titled \"Time in the saddle\" with 4 equal-width bins for these durations in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75",
+    "Here are some ride durations in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75. Could you add a histogram of them called \"Time in the saddle\" with four equally sized bins?",
+    "I want visitors to see how long our rides tend to be. Can you put a histogram with 4 bins of equal width on the page? Title it \"Time in the saddle\" and use these durations in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75",
+    "can we get a histogram for these ride times in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75? title \"Time in the saddle\", 4 equal-sized bins",
+    "Would it be possible to include a histogram called \"Time in the saddle\"? The durations in minutes are 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75 and it should have four bins of the same width",
+    "Please add a histogram of the durations 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75 (all in minutes) with four bins of equal size and the title \"Time in the saddle\"",
+    "I've got a list of ride durations in minutes (15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75) and I'd like the page to show it as a histogram with 4 evenly sized bins, titled \"Time in the saddle\"",
+    "Add a histogram, 4 equal-width bins, title \"Time in the saddle\", durations in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75",
+    "Let's add a histogram with four equal-width bins for these ride durations in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75. Call it \"Time in the saddle\"",
+    "The page could use a chart of how long our rides last. Make it a histogram titled \"Time in the saddle\" with 4 equal-width buckets, using these durations in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75"
+  ]
+}

@@ -1,0 +1,84 @@
+import { Download } from "lucide-react";
+import { distribution } from "@/lib/fluid/report/adaptive";
+import study from "@/public/fluid/benchmarks/adaptive.json";
+import { ReportTable } from "./ReportTable";
+
+const ms = (value: number | null) => (value === null ? "—" : value.toFixed(1) + " ms");
+const { observations, environment, commands, completed } = study;
+const input = distribution(observations, "inputMs");
+const submitted = distribution(observations);
+const [desktop, phone] = environment.viewports;
+const timings = commands.map(({ id, text }) => {
+  const samples = observations.filter((v) => v.step === id);
+  const fromEnter = distribution(samples);
+  return {
+    id,
+    heading: text,
+    values: [
+      ms(distribution(samples, "inputMs").median),
+      ms(fromEnter.median),
+      ms(fromEnter.p95),
+      ms(distribution(samples.filter((v) => v.width === desktop.width)).median),
+      ms(distribution(samples.filter((v) => v.width === phone.width)).median),
+    ] as const,
+  };
+});
+
+export default function Adaptive() {
+  const date = new Date(study.ranAt).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  return (
+    <>
+      <p className="fr-kicker">Local CRM test · {date}</p>
+      <h2>{commands.length} changes to one CRM</h2>
+      <p className="fr-intro">
+        We changed Northstar to $60,000, selected the deal and left a note unfinished. All {completed}{" "}
+        sessions kept the value, $4,800 commission, priority, selection and draft note through the last
+        change.
+      </p>
+      <dl className="fr-measures">
+        <div>
+          <dt>Median from input</dt>
+          <dd>{ms(input.median)}</dd>
+        </div>
+        <div>
+          <dt>Median from Enter</dt>
+          <dd>{ms(submitted.median)}</dd>
+        </div>
+        <div>
+          <dt>Model cost for {observations.length} edits</dt>
+          <dd>{"$" + study.modelCostUSD}</dd>
+        </div>
+      </dl>
+      <p>
+        Each command ran in the browser after page load. Half were ready within {ms(submitted.median)} of
+        pressing Enter and 95% within {ms(submitted.p95)}. Creative requests that need a model can take
+        seconds.
+      </p>
+      <h3>Time to a usable result</h3>
+      <p>
+        Fluid can preview a change while you type. The first timer starts when the complete prompt arrives.
+        The others start at Enter. The last two columns split the median by browser width.
+      </p>
+      <ReportTable
+        title="CRM prompt timings"
+        subject="Prompt"
+        columns={["Full input", "Enter", "95th percentile", desktop.width + " px", phone.width + " px"]}
+        rows={timings}
+      />
+      <p className="fr-caption">
+        {study.rounds} fresh sessions per width in {environment.browser} on one computer. The narrow window
+        tests a phone layout on desktop hardware. Each clock stops after two consecutive frames with the
+        result visible, the prompt cleared and the workspace active. Typing, loading and manual form edits are
+        excluded.
+      </p>
+      <a className="fr-ref" href="/fluid/benchmarks/adaptive.json" download>
+        <Download size={16} aria-hidden /> Download CRM timings
+      </a>
+    </>
+  );
+}

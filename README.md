@@ -4,6 +4,18 @@ Terminal-style personal portfolio built with Next.js 16, React 19, and Tailwind 
 
 The reading view, mobile section menu, and case disclosures work without JavaScript. Screenshot previews open in a full-color dialog with JavaScript or link directly to the image without it. Capture provenance and redesign verification are recorded in [docs/portfolio-redesign.md](docs/portfolio-redesign.md).
 
+## Fluid
+
+Open [/fluid](http://localhost:3000/fluid) and select **Try live demo**, open [Relay CRM](http://localhost:3000/fluid/demo) directly, or [follow a deal through five changes](http://localhost:3000/fluid/demo#tour). Select Northstar and ask “Set Northstar value to $60k”, “Calculate 8% commission” and “Chart commission by owner”. Switch from a sales rep's day to the team dashboard or finance view. The same deal now contributes $4,800 in commission. Selections and unfinished forms follow the data. Records are local examples and reset on reload. [Night Market](http://localhost:3000/fluid/demo/tasks) demonstrates the same idea with tasks.
+
+You can also start with a blank prompt and build a single-page website. This route uses JavaScript. The demo, catalog and direct edits work without provider credentials.
+
+Try “What if Northstar closes?” to test a discount against current deals, or “Compare this quarter to last quarter” to drill into the records behind a chart. Use **Switch role** to change how you work without changing the data.
+
+Select [**Learn More**](http://localhost:3000/fluid/demo#learn) for the CRM walkthrough, a look inside the renderer, model costs and a comparison of seven tools. The [evaluation guide](docs/fluid-evaluation.md) includes the prompts, results and instructions for repeating the tests. Try both follow-up edits on [a later version of the cycling club](http://localhost:3000/fluid/demo/club).
+
+See [the interactive catalog](docs/fluid-catalog.md) for examples and design references. [Development and deployment](docs/fluid.md) covers generation, private drafts, fixed snapshots and the preview service.
+
 ## Development
 
 Use Node.js 24 LTS (also used in CI) and npm. No environment variables are required.
@@ -20,7 +32,9 @@ npm run dev
 - `npm run start`: serve the production build locally
 - `npm run lint`: run ESLint
 - `npm run test:dependencies`: check the ESLint dependency replacements (fast-glob and minimatch)
-- `npm run test:ui`: build the app and run the Playwright browser and axe accessibility checks
+- `npm run test:fluid` checks the editor, provider routing and snapshot store offline.
+- `npm run test:ui` builds the app and runs the Playwright browser and axe accessibility checks
+- `npm run eval:fluid:requests` verifies 43 plain-language sales requests against a local build. `npm run eval:fluid:adaptive` measures how quickly the same deal carries across 11 interface changes. See the [local setup and timing definitions](docs/fluid-evaluation.md#changing-a-working-crm).
 - `npm run typecheck`: generate route types and check TypeScript without emitting files
 
 ## Verification
@@ -30,6 +44,7 @@ Pull requests and pushes run a locked dependency install, ESLint, TypeScript, a 
 ```bash
 npm run lint
 npm run test:dependencies
+npm run test:fluid
 npm run typecheck
 npm audit --audit-level=moderate
 npx playwright install chromium

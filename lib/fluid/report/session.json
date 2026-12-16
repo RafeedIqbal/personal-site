@@ -1,0 +1,52 @@
+{
+  "commit": "144f07b25fb2b5de2f2128194e25628b5ca51307",
+  "host": "preview",
+  "effort": "low",
+  "steps": [
+    {
+      "submitted": "2026-12-15T16:52:59.072Z",
+      "ms": 11426,
+      "faqToggled": true,
+      "sha256": "9efd7921c4ddef388d6329fb33e52b2bcdd5eaaba861e8f23253b570b06988c8",
+      "receipt": {
+        "route": "openai",
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ok": true,
+            "ms": 7563,
+            "tokens": {
+              "input": 3413,
+              "output": 491,
+              "cached": 0,
+              "write": 3410,
+              "longWrite": 0
+            },
+            "nanoUSD": 672050
+          }
+        ]
+      }
+    },
+    {
+      "submitted": "2026-12-15T16:53:11.395Z",
+      "ms": 192,
+      "faqToggled": true,
+      "sha256": "a4def78ab4a0f01edc2591ef62e0a0f79a6e94eaa9d9278b24c87073794937ba",
+      "receipt": {
+        "route": "direct",
+        "calls": []
+      }
+    },
+    {
+      "submitted": "2026-12-15T16:53:12.443Z",
+      "ms": 822,
+      "faqToggled": true,
+      "sha256": "cd49241647a6d5b4fef59d1a1dc48deb1bf1debfb011d335d2c0058ed81440fa",
+      "receipt": {
+        "route": "direct",
+        "calls": []
+      }
+    }
+  ]
+}

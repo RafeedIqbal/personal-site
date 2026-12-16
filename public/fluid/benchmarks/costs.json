@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "method": "Estimated Fluid model usage in these published experiments only. One USD is one billion nanoUSD. The total excludes calls with no receipt. Input includes cached tokens. Unreported free output counts are omitted. No hosting, development, competitor or subscription costs are included.",
+  "groups": [
+    {
+      "label": "Model comparison",
+      "file": "providers.json",
+      "attempts": 252,
+      "reported": 249,
+      "input": 972811,
+      "output": 161074,
+      "unknownOutputs": 0,
+      "nanoUSD": 147228537
+    },
+    {
+      "label": "Extra build trials",
+      "file": "builds.json",
+      "attempts": 36,
+      "reported": 36,
+      "input": 125270,
+      "output": 18430,
+      "unknownOutputs": 0,
+      "nanoUSD": 14701480
+    },
+    {
+      "label": "Cache comparison",
+      "file": "cache.json",
+      "attempts": 52,
+      "reported": 52,
+      "input": 167726,
+      "output": 18350,
+      "unknownOutputs": 0,
+      "nanoUSD": 20456155
+    },
+    {
+      "label": "Wording tests",
+      "file": "wording.json",
+      "attempts": 34,
+      "reported": 34,
+      "input": 104074,
+      "output": 10616,
+      "unknownOutputs": 0,
+      "nanoUSD": 18015930
+    },
+    {
+      "label": "Timed build and saved demo",
+      "file": "builders.json",
+      "attempts": 2,
+      "reported": 2,
+      "input": 7081,
+      "output": 1069,
+      "unknownOutputs": 0,
+      "nanoUSD": 1419475
+    }
+  ],
+  "summary": {
+    "attempts": 376,
+    "reported": 373,
+    "input": 1376962,
+    "output": 209539,
+    "unknownOutputs": 0,
+    "nanoUSD": 201821577
+  }
+}
