@@ -42,7 +42,9 @@ export default function Wording() {
   const one = wordingSummary([sample]);
   return (
     <section className="fr-wording" aria-label="Wording study">
-      <h3>How much does phrasing matter?</h3>
+      <h3 id="fr-wording-title" tabIndex={-1}>
+        How much does phrasing matter?
+      </h3>
       <p>
         The two fast edits in the comparison use familiar wording. On {date("releaseA")}, we repeated
         both sets of prompts on the public site. {release.passed} of {release.samples} passed. The{" "}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { comparisonPath, type Comparison } from "@/lib/fluid/report/links";
+import { comparisonPath, type Comparison, type ReportTopic } from "@/lib/fluid/report/links";
 import dynamic from "next/dynamic";
 import { BookOpen, Waves } from "lucide-react";
 import { displayTheme } from "@/lib/fluid/directions";
@@ -31,7 +31,7 @@ export default function ReportEntry({
   design,
   editButton,
   comparison,
-  stock,
+  topic,
   receipts,
   open,
   show,
@@ -40,7 +40,7 @@ export default function ReportEntry({
   design: Design | null;
   editButton: ReactNode;
   comparison: Comparison | null;
-  stock: boolean;
+  topic: ReportTopic | null;
   receipts?: (Receipt | null)[];
   open: boolean;
   show: () => void;
@@ -85,8 +85,8 @@ export default function ReportEntry({
       {open && (
         <Dialog name="Learn More about Fluid" className="fr-dialog" onClose={close}>
           <Report
-            key={stock ? "stock" : comparison && comparisonPath(comparison)}
-            stock={stock}
+            key={comparison ? comparisonPath(comparison) : topic}
+            topic={topic}
             comparison={comparison}
             design={design}
             receipts={receipts}

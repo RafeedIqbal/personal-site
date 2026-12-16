@@ -1,5 +1,16 @@
 import { services, type Service, type Step } from "./builders.ts";
 
+// Accept only known public report anchors. Keep arbitrary URL fragments
+// out of DOM selectors and preserve the editor’s own tour and seed links.
+const topics = [
+  "crm", "architecture", "stock", "comparison", "wording", "screenshots", "models", "costs",
+] as const;
+export type ReportTopic = "overview" | (typeof topics)[number];
+export function readReport(hash: string): ReportTopic | null {
+  if (hash === "#learn") return "overview";
+  return topics.find((id) => hash === "#learn/" + id) ?? null;
+}
+
 export type Comparison = { other: Exclude<Service, "fluid">; all: boolean; step: Step };
 export const initialComparison: Comparison = { other: "lovable", all: false, step: 0 };
 const stages = ["build", "headline", "histogram"] as const;

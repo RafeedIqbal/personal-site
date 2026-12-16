@@ -69,7 +69,7 @@ import { markTextEdit, SessionActivity, AppFilters, type ViewOptions } from "./I
 import { taskScopeHint } from "@/lib/fluid/workspace";
 import Dialog from "./Dialog";
 import ReportEntry from "./report/ReportEntry";
-import { readComparison, type Comparison } from "@/lib/fluid/report/links";
+import { readComparison, readReport, type Comparison, type ReportTopic } from "@/lib/fluid/report/links";
 import { History, Share as ShareDialog } from "./Library";
 import {
   Conflict,
@@ -147,7 +147,7 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
     "history" | "share" | "unsaved" | "explore" | "usage" | "copy" | "report" | null
   >(null);
   const [linkedTour, setLinkedTour] = useState(false);
-  const [linkedStock, setLinkedStock] = useState(false);
+  const [linkedTopic, setLinkedTopic] = useState<ReportTopic | null>(null);
   const [linkedComparison, setLinkedComparison] = useState<Comparison | null>(null);
   const [exploreQuery, setExploreQuery] = useState("");
   const [pending, setPending] = useState<Draft | null>(null);
@@ -410,14 +410,21 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
   useEffect(() => {
     if (shared) return;
     const visit = (event?: HashChangeEvent) => {
-      const link = readComparison(window.location);
-      const hash = window.location.hash;
+      // The router can clear the fragment between popstate and hashchange
+      // when a second report link opens soon after Escape. Use the destination
+      // from the event, scoped to the same page and query.
+      const url = event?.newURL ? new URL(event.newURL) : window.location;
+      if (url.origin !== location.origin || url.pathname !== location.pathname || url.search !== location.search)
+        return;
+      const link = readComparison(url);
+      const { hash } = url;
       setLinkedTour(demo?.id === "relay-v1" && hash === "#tour");
-      if (!link && hash !== "#learn" && hash !== "#learn/stock") {
+      const topic = readReport(hash);
+      if (!link && !topic) {
         // Back from a report fragment should show the current editor.
         if (event) {
           setLinkedComparison(null);
-          setLinkedStock(false);
+          setLinkedTopic(null);
           setModal((current) => (current === "report" ? null : current));
         }
         return;
@@ -425,10 +432,11 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
       if (!root.current || root.current.hasAttribute("data-visual")) return;
       const trigger = root.current.querySelector<HTMLButtonElement>(".fr-learn");
       if (!trigger || document.querySelector("dialog[open]:not(.fr-dialog)")) return;
+      if (hash !== location.hash) window.history.replaceState(null, "", hash);
       // A direct link still needs a focus target in the underlying editor.
       trigger.focus({ preventScroll: true });
       setLinkedComparison(link);
-      setLinkedStock(hash === "#learn/stock");
+      setLinkedTopic(topic);
       setModal("report");
     };
     const frame = requestAnimationFrame(() => visit());
@@ -1294,17 +1302,16 @@ export default function Editor({ shared = false, demo }: { shared?: boolean; dem
           design={rendered}
           receipts={draft?.receipts}
           open={modal === "report"}
-          stock={linkedStock}
+          topic={linkedTopic}
           comparison={linkedComparison}
           show={() => setModal("report")}
           close={() => {
-            if (
-              ["#learn", "#learn/stock"].includes(window.location.hash) ||
-              (linkedComparison && readComparison(window.location))
-            )
-              window.history.replaceState(window.history.state, "", location.pathname + location.search);
+            if (readReport(window.location.hash) || (linkedComparison && readComparison(window.location))) {
+              // Use the public History API so the App Router tracks the cleared fragment.
+              window.history.replaceState(null, "", location.pathname + location.search);
+            }
             setLinkedComparison(null);
-            setLinkedStock(false);
+            setLinkedTopic(null);
             setModal(null);
           }}
         />

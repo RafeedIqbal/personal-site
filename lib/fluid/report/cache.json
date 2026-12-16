@@ -6,24 +6,24 @@
     "passed": 13,
     "reported": 18,
     "hits": 0,
-    "median": 5158.5,
-    "nanoUSD": 11699275,
+    "median": 4105,
+    "nanoUSD": 11846775,
     "input": 62089,
     "cached": 0,
-    "output": 7879
+    "output": 8174
   },
   {
     "scope": "create",
     "mode": "shared",
     "attempts": 18,
-    "passed": 15,
+    "passed": 13,
     "reported": 18,
     "hits": 18,
-    "median": 5737.5,
-    "nanoUSD": 6726140,
+    "median": 3818,
+    "nanoUSD": 6746140,
     "input": 62089,
     "cached": 39114,
-    "output": 8075
+    "output": 8115
   },
   {
     "scope": "modify",
@@ -32,11 +32,11 @@
     "passed": 8,
     "reported": 8,
     "hits": 8,
-    "median": 2270,
-    "nanoUSD": 857400,
+    "median": 1216.5,
+    "nanoUSD": 855900,
     "input": 21774,
     "cached": 21750,
-    "output": 1275
+    "output": 1272
   },
   {
     "scope": "modify",
@@ -45,10 +45,10 @@
     "passed": 8,
     "reported": 8,
     "hits": 8,
-    "median": 1804.5,
-    "nanoUSD": 1173340,
+    "median": 1323,
+    "nanoUSD": 1101340,
     "input": 21774,
     "cached": 17384,
-    "output": 1121
+    "output": 977
   }
 ]

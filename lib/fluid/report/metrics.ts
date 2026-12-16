@@ -27,6 +27,15 @@ export function passed(sample: Measurement) {
   return sample.ok && sample.checks.length > 0 && sample.checks.every(Boolean);
 }
 
+// The wording, stock and cache studies average the two middle values.
+// CRM and model timings keep their original nearest-rank convention.
+export function midpointMedian(times: readonly number[]) {
+  if (!times.length) return null;
+  const sorted = [...times].sort((a, b) => a - b);
+  const k = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[k] : (sorted[k - 1] + sorted[k]) / 2;
+}
+
 // Report nearest ranks. Durations are defined only for accepted designs.
 // Every attempt counts toward cost, coverage and the task pass rate.
 export function percentile(values: number[], fraction: number) {

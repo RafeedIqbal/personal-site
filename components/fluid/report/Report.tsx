@@ -4,7 +4,7 @@ import { styleNames } from "@/lib/fluid/directions";
 import { workspaceLooks } from "@/lib/fluid/sales/appearance";
 import type { Design } from "@/lib/fluid/design";
 import type { Receipt } from "@/lib/fluid/usage";
-import { comparisonPath, initialComparison, type Comparison } from "@/lib/fluid/report/links";
+import { comparisonPath, initialComparison, type Comparison, type ReportTopic } from "@/lib/fluid/report/links";
 import Adaptive from "./Adaptive";
 import Architecture from "./Architecture";
 import { Builders, Screenshots } from "./Builders";
@@ -52,12 +52,12 @@ function readFrom(target: HTMLElement) {
 export default function Report({
   design,
   comparison,
-  stock,
+  topic,
   receipts,
 }: {
   design: Design | null;
   comparison: Comparison | null;
-  stock: boolean;
+  topic: ReportTopic | null;
   receipts?: (Receipt | null)[];
 }) {
   const [selection, setSelection] = useState<Comparison>(comparison ?? { ...initialComparison, all: true });
@@ -69,7 +69,7 @@ export default function Report({
   useEffect(() => {
     if (comparison && window.location.pathname === "/fluid/demo/club") {
       const hash = new URL(comparisonPath(selection), location.origin).hash;
-      if (hash !== location.hash) window.history.replaceState(window.history.state, "", hash);
+      if (hash !== location.hash) window.history.replaceState(null, "", hash);
     }
   }, [comparison, selection]);
 
@@ -90,12 +90,12 @@ export default function Report({
         String(Math.max(0, Math.min(el.scrollTop / (range || 1), 1))),
       );
     };
-    // The dialog enters the top layer after its children mount. Start at a
-    // shared screenshot only once it has real geometry.
+    // Wait until the dialog enters the top layer before measuring the linked heading.
     const frame = requestAnimationFrame(() => {
-      const target = stock
-        ? el.querySelector<HTMLElement>("#fr-stock-title")
-        : comparison && el.querySelector<HTMLElement>('[data-revision="' + comparison.step + '"]');
+      const anchor = topic === "stock" || topic === "wording" ? topic + "-title" : topic;
+      const target = comparison
+        ? el.querySelector<HTMLElement>('[data-revision="' + comparison.step + '"]')
+        : anchor && anchor !== "overview" && el.querySelector<HTMLElement>("#fr-" + anchor);
       if (target) readFrom(target);
       else if (document.activeElement === el.closest("dialog")?.querySelector(".fd-close")) {
         // Page Down and Space should work as soon as reading can begin.
@@ -112,7 +112,7 @@ export default function Report({
       el.removeEventListener("scroll", measure);
       observer.disconnect();
     };
-  }, [comparison, stock]);
+  }, [comparison, topic]);
 
   useLayoutEffect(() => {
     const rail = nav.current!;
