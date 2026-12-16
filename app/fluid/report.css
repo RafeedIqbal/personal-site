@@ -285,10 +285,11 @@
 }
 /* A chapter can be many screens tall. Mark the reading position beside
    its heading so the focus indicator stays clear of the text. */
-.fluid-shell :is(.fr-revision, .fr-article > section, #fr-stock-title):focus-visible {
+.fluid-shell :is(.fr-revision, .fr-article > section, #fr-stock-title, #fr-wording-title):focus-visible {
   outline: none;
 }
 #fr-stock-title:focus-visible,
+#fr-wording-title:focus-visible,
 .fr-article > section:focus-visible .fr-kicker,
 .fr-revision:focus-visible > .fr-line h3 {
   margin-inline-start: -12px;
@@ -1137,7 +1138,8 @@
   font-weight: 650;
   color: var(--strong);
 }
-#fr-stock-title {
+#fr-stock-title,
+#fr-wording-title {
   scroll-margin-top: clamp(20px, 3cqi, 32px);
 }
 .fr-stock {

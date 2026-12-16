@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { changes, frames, distribution, type Observation } from "./report/adaptive.ts";
-import { comparisonPath, initialComparison, readComparison } from "./report/links.ts";
-import { breakdown, metrics, percentile, ranked, tasks, type Study } from "./report/metrics.ts";
+import { comparisonPath, initialComparison, readComparison, readReport } from "./report/links.ts";
+import { breakdown, metrics, midpointMedian, percentile, ranked, tasks, type Study } from "./report/metrics.ts";
 import {
   prompts,
   services,
@@ -144,6 +144,15 @@ test("task priors track the winning effort within each provider, with specialist
     assert.equal(effort, policy[task].effort);
   }
 });
+
+test("timing summaries retain the convention used for each study", () => {
+  const even = Object.freeze([300, 100, 200, 201]);
+  assert.equal(percentile([...even], 0.5), 200);
+  assert.equal(midpointMedian(even), 200.5);
+  assert.equal(midpointMedian([300, 100, 200]), 200);
+  assert.equal(midpointMedian([]), null);
+});
+
 test("passing-only nearest rank timing and observed cost include different denominators", () => {
   const m = study.runs.find((r) => r.tokens && r.ok && r.checks.every(Boolean))!;
   const results = metrics([
@@ -320,6 +329,16 @@ test("all report downloads reconcile with the editor, model choices and pricing 
   }
   assert.deepEqual(groups.slice(0, 3).map((g: { attempts: number }) => g.attempts), [252, 36, 52]);
   assert(summary.reported > 0 && summary.reported <= summary.attempts);
+});
+
+test("Learn More accepts only named destinations inside the report", () => {
+  assert.equal(readReport("#learn"), "overview");
+  for (const section of [
+    "crm", "stock", "wording", "models", "comparison", "costs", "architecture", "screenshots",
+  ])
+    assert.equal(readReport("#learn/" + section), section);
+  for (const invalid of ["", "#tour", "#learn/", "#learn/other", "#learn/crm/more", "#learn/crm?x=1", "#learn/#fr-crm"])
+    assert.equal(readReport(invalid), null);
 });
 
 test("comparison links address only known report outputs on the club example", () => {

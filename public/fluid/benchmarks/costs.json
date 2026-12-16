@@ -7,20 +7,20 @@
       "file": "providers.json",
       "attempts": 252,
       "reported": 249,
-      "input": 972811,
-      "output": 161074,
+      "input": 972827,
+      "output": 164102,
       "unknownOutputs": 0,
-      "nanoUSD": 147228537
+      "nanoUSD": 148494242
     },
     {
       "label": "Extra build trials",
       "file": "builds.json",
       "attempts": 36,
-      "reported": 36,
-      "input": 125270,
-      "output": 18430,
+      "reported": 35,
+      "input": 121635,
+      "output": 20302,
       "unknownOutputs": 0,
-      "nanoUSD": 14701480
+      "nanoUSD": 15469550
     },
     {
       "label": "Cache comparison",
@@ -28,9 +28,9 @@
       "attempts": 52,
       "reported": 52,
       "input": 167726,
-      "output": 18350,
+      "output": 18538,
       "unknownOutputs": 0,
-      "nanoUSD": 20456155
+      "nanoUSD": 20550155
     },
     {
       "label": "Jev · stock requests",
@@ -95,10 +95,10 @@
   },
   "summary": {
     "attempts": 432,
-    "reported": 429,
-    "input": 1468281,
-    "output": 222064,
+    "reported": 428,
+    "input": 1464662,
+    "output": 227152,
     "unknownOutputs": 0,
-    "nanoUSD": 212410153
+    "nanoUSD": 214537928
   }
 }

@@ -1,3 +1,4 @@
+import { midpointMedian } from "./metrics.ts";
 import type { MeasuredCall } from "../usage.ts";
 import { totals } from "../usage.ts";
 
@@ -21,13 +22,6 @@ export type WordingSample = {
 export type WordingRun = { revision: string; fixtureHash: string; rows: WordingSample[] };
 export type WordingStudy = Record<WordingStage, WordingRun>;
 
-function median(times: number[]) {
-  if (!times.length) return null;
-  const sorted = [...times].sort((a, b) => a - b);
-  const k = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[k] : (sorted[k - 1] + sorted[k]) / 2;
-}
-
 export function wordingSummary(rows: WordingSample[]) {
   const direct = rows.filter((r) => r.path === "local");
   const model = rows.filter((r) => r.path === "model");
@@ -43,9 +37,9 @@ export function wordingSummary(rows: WordingSample[]) {
     passed: rows.filter((r) => r.pass).length,
     kept: rows.filter((r) => r.checks.continuity).length,
     model: model.length,
-    elapsed: median(rows.map((r) => r.elapsedMs)),
-    localElapsed: median(direct.map((r) => r.elapsedMs)),
-    modelElapsed: median(model.map((r) => r.elapsedMs)),
-    modelProcessing: median(model.map((r) => r.calls.reduce((sum, call) => sum + call.ms, 0))),
+    elapsed: midpointMedian(rows.map((r) => r.elapsedMs)),
+    localElapsed: midpointMedian(direct.map((r) => r.elapsedMs)),
+    modelElapsed: midpointMedian(model.map((r) => r.elapsedMs)),
+    modelProcessing: midpointMedian(model.map((r) => r.calls.reduce((sum, call) => sum + call.ms, 0))),
   };
 }

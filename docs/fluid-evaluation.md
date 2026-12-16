@@ -4,6 +4,8 @@ Open [**Learn More**](https://www.rafeed.dev/fluid/demo#learn) from the top righ
 
 ## Changing a working CRM
 
+Open [CRM timings](https://www.rafeed.dev/fluid/demo#learn/crm), [wording results](https://www.rafeed.dev/fluid/demo#learn/wording), [model results](https://www.rafeed.dev/fluid/demo#learn/models) or [costs and tokens](https://www.rafeed.dev/fluid/demo#learn/costs) to jump straight to the measurements.
+
 The [adaptive study](../public/fluid/benchmarks/adaptive.json) checks a fixed sequence of 11 local changes in 12 rounds at 1440 × 960 and 390 × 844. Each viewport gets a fresh Chromium context. Their order alternates each round. We tested the public site on 16 December 2026 at `4519fad` with default motion. Each session checked the deployed revision before timing. Both widths run on the same computer. The small viewport measures a phone layout, without simulating the processor or network of a phone.
 
 The 264 observations include switching to an owner board, adding Priority, computing commission, charting it, plotting a histogram, changing appearance, switching between three roles, creating a pipeline stage and showing only selected deals. Each operation must produce its own visible state. The setup edits Northstar to $60,000 and selects it. After the second prompt the test sets priority to High and starts an unsaved note. The final check reopens the draft and verifies the amount, $4,800 commission, stage options, note, selection and priority. Setup and form actions are untimed. Any mismatch or API request fails the run.
@@ -85,13 +87,23 @@ The [literal text parser](../lib/fluid/literal.ts) and [distribution parser](../
 
 ## Picking a model
 
-On 16 December 2026 the [main study](../public/fluid/benchmarks/providers.json) used four briefs per task and three rounds. Each brief went to GPT-6 Luna with three reasoning settings and Claude Haiku 5.5. Jev chose among existing styles on the four restyle briefs. The runner sent one request at a time with no automatic fallback. Of 252 attempts, 238 returned a valid change and 232 passed every requirement in the [task definitions](../scripts/fluid-cases.mts).
+On 16 December 2026 the [main study](../public/fluid/benchmarks/providers.json) used four briefs per task and three rounds. Each brief went to GPT-6 Luna with three reasoning settings and Claude Haiku 5.5. Jev chose among existing styles on the four restyle briefs. The runner sent one request at a time with no automatic fallback. Of 252 attempts, 239 returned a valid change and 237 passed every requirement in the [task definitions](../scripts/fluid-cases.mts).
 
 We count a pass only if the response validates and all requested details pass their checks. For example, a page can render successfully and still omit a requested control. Pass rates include failures. Latency percentiles in the provider table use the nearest rank among passing requests and exclude the browser. The estimated cost per pass includes known charges for failed attempts. These checks measure brief coverage. Use the screenshots to judge visual quality.
 
-Low and medium reasoning each passed all 12 initial build trials. Low had the shorter median among passes (5.066 s against 9.289 s). On [six additional briefs](../public/fluid/benchmarks/builds.json) repeated three times, low effort returned 18 valid changes and passed 9. With reasoning off the results were 16 valid changes and 8 passes. Both settings missed every attempt on three of these harder briefs. The follow-up only breaks a primary tie between low and no reasoning. Here it did not alter the selection.
+The [routing table](../lib/fluid/server/policy.ts) starts each provider with results from 12 primary trials per task. The table shows the OpenAI setting Fluid selected and the median time among passing attempts for each provider.
 
-The [routing table](../lib/fluid/server/policy.ts) uses low effort for new builds, photo briefs and data, medium for edits, and no extra reasoning for an OpenAI restyle. Jev can pick a theme on eligible requests. Each provider’s starting estimates come from that setting’s 12 primary trials. Available credentials, budget, recent success, cost and latency affect the actual provider choice. The provider tests call the same generator directly. They exclude the website, browser and production relay.
+| Task | GPT-6 Luna effort | Luna passed | Luna median | Haiku 5.5 passed | Haiku median |
+| --- | --- | ---: | ---: | ---: | ---: |
+| New sites and tools | low | 12/12 | 4.704 s | 11/12 | 10.990 s |
+| Photography | low | 12/12 | 3.663 s | 12/12 | 10.818 s |
+| Data | none | 11/12 | 2.871 s | 9/12 | 6.861 s |
+| Edits | medium | 12/12 | 2.350 s | 12/12 | 4.036 s |
+| Themes | none | 12/12 | 1.097 s | 12/12 | 3.499 s |
+
+Jev passed 12/12 theme selections with a 0.326 s median. Available credentials, budget, recent success, cost and latency also affect the live provider choice. These tests call the generator directly and exclude the website, browser and production relay.
+
+On [six additional briefs](../public/fluid/benchmarks/builds.json), each repeated three times, low effort returned 18 valid changes and passed 9 of 18 trials. With reasoning off, 16 changes were valid and 8 of 18 passed. Neither setting passed any attempt on 3 of those six briefs. We only use this study to break a tie when those two settings share the best OpenAI pass rate on the original builds. It did not affect the choice in this run.
 
 ## Which instructions are worth caching?
 
@@ -99,12 +111,12 @@ We ran [26 paired comparisons](../public/fluid/benchmarks/cache.json), alternati
 
 | Task and strategy | Cache hits | Passed | Median request | Estimated model cost |
 | --- | ---: | ---: | ---: | ---: |
-| New pages, original | 0/18 | 13/18 | 5.1585 s | $0.011699275 |
-| New pages, shared prefix | 18/18 | 15/18 | 5.7375 s | $0.006726140 |
-| Changes, original | 8/8 | 8/8 | 2.2700 s | $0.000857400 |
-| Changes, shared prefix | 8/8 | 8/8 | 1.8045 s | $0.001173340 |
+| New pages, original | 0/18 | 13/18 | 4.1050 s | $0.011846775 |
+| New pages, shared prefix | 18/18 | 13/18 | 3.8180 s | $0.00674614 |
+| Changes, original | 8/8 | 8/8 | 1.2165 s | $0.0008559 |
+| Changes, shared prefix | 8/8 | 8/8 | 1.3230 s | $0.00110134 |
 
-Fluid uses the shared prefix for new pages and the default policy for edits. The runner used the selected reasoning effort in each matched pair and timed all attempts. Cache hit rates use responses with usage receipts. A single pair per brief cannot separate model variability from the cache effect. A busy sequence of test requests also gives the cache more opportunities to hit than occasional visits.
+Fluid uses the shared prefix for new pages and the default policy for edits. The runner used the selected reasoning effort in each matched pair and timed all attempts. Medians average the two middle observations. Cache hit rates use responses with usage receipts. A single pair per brief cannot separate model variability from the cache effect. A busy sequence of test requests also gives the cache more opportunities to hit than occasional visits.
 
 ## Can a generated screen protect a draft?
 
@@ -123,13 +135,13 @@ The app supplies the records, request key and revision checks. The same test run
 
 The interactive example renders the recorded controls and uses these same handlers with 18 notebooks. All records are fictional and held in memory. It simulates a lost response and a second editor. Concurrent database writes and real authorization are outside this test.
 
-The 40 calls used 41,328 input and 7,240 output tokens for an estimated **$0.001735776**. The median was 514 ms per attempt, averaging the two middle values. This times both direct provider calls, composition and the local checks. It excludes a browser, the production Worker and page load. Opening the replay costs no model tokens.
+The 40 calls used 41,328 input and 7,240 output tokens for an estimated **$0.001735776**. The median was 535.5 ms per attempt, averaging the two middle values. This times both direct provider calls, composition and the local checks. It excludes a browser, the production Worker and page load. Opening the replay costs no model tokens.
 
 ## How much did it cost?
 
-The [cost ledger](../public/fluid/benchmarks/costs.json) adds the published experiments using integer billionths of a US dollar. The timed workflow and the two production wording replays needed 17 model calls for 43 prompts. Their receipts reported 53,404 input and 5,776 output tokens, worth **$0.00952485** at list prices. The browser-only CRM studies made no provider requests.
+The [cost ledger](../public/fluid/benchmarks/costs.json) totals the published experiments using integer billionths of a US dollar. The timed cycling site and two production wording replays needed 17 model calls for 43 prompts. Their receipts reported 53,404 input and 5,776 output tokens, worth **$0.00952485** at list prices. The browser-only CRM studies made no provider requests.
 
-Including the direct studies and earlier examples, we recorded 429 receipts for 432 attempts. The known subtotal is **$0.212410153** for 1,468,281 input and 222,064 output tokens. Missing receipts leave 3 costs unknown. Development, [Claude Code reviews](fluid-cli-review.md), hosting, subscriptions, other verification requests and third-party tools are separate.
+Including the direct studies and earlier examples, we recorded 428 receipts for 432 attempts. The known subtotal is **$0.214537928** for 1,464,662 input and 227,152 output tokens. We did not receive usage for 4 calls. Development, [Claude Code reviews](fluid-cli-review.md), hosting, subscriptions, other verification requests and third-party tools are separate.
 
 The timed Fluid page cost an estimated $0.000704925 for 3,671 input and 567 output tokens. Both edits ran on the device. The Lovable Free run used 3 credits. A separate pilot used 3.1. Figma Make showed 29, 6 and 22 credits for the three stages. We kept vendor units separate because a credit buys different things across plans. An unavailable meter is recorded as unknown.
 
@@ -171,6 +183,7 @@ Review the stock results before using `OUT=output/fluid/recheck-stock npm run ev
 
 To measure production, set `FLUID_COMPARE_URL=https://www.rafeed.dev` and `FLUID_COMPARE_REVISION` to its full Git commit hash. The harness checks the response revision before timing. For a protected preview, `FLUID_COMPARE_ACCESS_FILE` may point to a private local file with a temporary access URL for that exact HTTPS origin. Browser measurements may also use credits.
 
-- `npm run eval:fluid:builders -- --capture` runs the three steps against Fluid. For a public run, review the captures and use `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-record.mts output/fluid/comparisons/run-XXXXX --export`. Update the picture descriptions and chart crop, then run `npm run eval:fluid:builders -- --export`. A new date for Fluid leaves the other tools’ dates and credits unchanged. Check screenshots for account information before inclusion. Update [the observations](../lib/fluid/report/builders.ts) and run `npm run eval:fluid:builders -- --export`.
+- Use separate empty `OUT` directories for `npm run eval:fluid:adaptive` and `npm run eval:fluid:requests`. Confirm the revision, browser settings, complete sequence, state checks and zero API calls before publishing the resulting `adaptive.json` and `results.json` as `adaptive.json` and `requests.json` under `public/fluid/benchmarks/`.
+- `npm run eval:fluid:builders -- --capture` runs the three steps against Fluid. Review the screenshots for account information first. Import a public run with `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-record.mts output/fluid/comparisons/run-XXXXX --export`. Update the [descriptions, observations and chart crop](../lib/fluid/report/builders.ts), then run `npm run eval:fluid:builders -- --export`. A fresh Fluid observation leaves the other tools’ dates and credits unchanged.
 - `npm run eval:fluid:wording -- --capture` tests set A. Add `--holdout` for set B. Each writes `output/fluid/wording/run-*/run.json`. To import the two reviewed production files use `npm run eval:fluid:wording -- --export path/to/set-A/run.json path/to/set-B/run.json`. The three preview records remain intact.
 - `npm run eval:fluid:costs -- --export` rebuilds the ledger from the published studies. Run the offline checks again and review the changes in the report, including at phone width.

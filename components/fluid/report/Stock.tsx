@@ -6,6 +6,7 @@ import {
   type ComponentRenderProps,
 } from "@json-render/react";
 import { BookMarked, RotateCcw } from "lucide-react";
+import { midpointMedian } from "@/lib/fluid/report/metrics";
 import { labels, startStock, stockStep, type Command } from "@/lib/fluid/report/stock";
 import { dollars } from "@/lib/fluid/usage";
 import study from "@/public/fluid/benchmarks/stock.json";
@@ -14,6 +15,7 @@ import study from "@/public/fluid/benchmarks/stock.json";
 // provider calls. The same registry and handlers serve all three controls.
 const spec = study.specs[0];
 const calls = study.trials.flatMap((t) => t.calls);
+const median = midpointMedian(study.trials.map((trial) => trial.ms));
 const spend = calls.reduce((total, call) => total + call.nanoUSD, 0);
 const registry: ComponentRegistry = {
   Request: ({ children }) => <div className="fr-stock-actions">{children}</div>,
@@ -110,7 +112,8 @@ export default function Stock() {
         buttons. The app handled the retry and checked each revision.
       </p>
       <p className="fr-caption">
-        The {calls.length} Jev calls cost an estimated {dollars(spend)}.{" "}
+        The {calls.length} Jev calls cost an estimated {dollars(spend)}. The median was {median} ms
+        per screen, including both calls and the local checks. Replaying the example is free.{" "}
         <a href="/fluid/benchmarks/stock.json" download>
           Download prompts, screens and receipts
         </a>

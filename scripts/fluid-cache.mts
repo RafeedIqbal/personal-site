@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { builds, cases, judge, sample } from "./fluid-cases.mts";
 import { prepare } from "../lib/fluid/server/compose.ts";
 import { buildMessages, modelIds, price, requestModel } from "../lib/fluid/server/providers.ts";
+import { midpointMedian } from "../lib/fluid/report/metrics.ts";
 import { policy } from "../lib/fluid/server/policy.ts";
 import type { Edit } from "../lib/fluid/design.ts";
 import type { Usage } from "../lib/fluid/usage.ts";
@@ -176,10 +177,6 @@ const archive = {
 };
 if (publish) writeFileSync(file, JSON.stringify(archive, null, 2) + "\n");
 if (previous) assert.deepEqual(previous, archive);
-const median = (list: number[]) => {
-  list.sort((a, b) => a - b);
-  return (list[Math.floor(list.length / 2)] + list[Math.floor((list.length - 1) / 2)]) / 2;
-};
 const summary = [];
 for (const scope of ["create", "modify"]) {
   for (const mode of ["legacy", "shared"]) {
@@ -191,7 +188,7 @@ for (const scope of ["create", "modify"]) {
       passed: runs.filter((r) => r.passed).length,
       reported: runs.filter((r) => r.tokens !== null).length,
       hits: runs.filter((r) => r.tokens?.cached).length,
-      median: median(runs.map((r) => r.ms)),
+      median: midpointMedian(runs.map((r) => r.ms)),
       nanoUSD: runs.reduce((s, r) => s + (r.estimated ?? 0), 0),
       input: runs.reduce((s, r) => s + (r.tokens?.input ?? 0), 0),
       cached: runs.reduce((s, r) => s + (r.tokens?.cached ?? 0), 0),

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { midpointMedian } from "./report/metrics.ts";
 import { approveDraft, checkStock, handSpec, saveDraft, startStock, stockStep } from "./report/stock.ts";
 
 test("the hand-written stock request passes the same workflow before composition", () => {
@@ -99,8 +100,10 @@ test("every published attempt replays the on-screen actions and accounts for bot
       assert(Number.isSafeInteger(c.ms) && c.ms >= 0);
     }
   }
-  const sorted = study.trials.map((t) => t.ms).sort((a, b) => a - b);
-  assert.equal((sorted[9] + sorted[10]) / 2, 514);
+  const duration = study.trials.map((t) => t.ms);
+  assert(duration.every((ms) => Number.isFinite(ms) && ms > 0));
+  const sorted = [...duration].sort((a, b) => a - b);
+  assert.equal(midpointMedian(duration), (sorted[9] + sorted[10]) / 2);
   const row = ledger.groups.find((g) => g.file === "stock.json");
   assert(row);
   assert.deepEqual(

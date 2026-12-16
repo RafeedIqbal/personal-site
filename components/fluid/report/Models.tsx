@@ -90,6 +90,7 @@ function ReceiptSummary({ receipts }: { receipts?: (Receipt | null)[] }) {
 }
 function ExperimentCosts() {
   const { groups, production, summary } = expenses;
+  const missing = summary.attempts - summary.reported;
   const values = (r: typeof summary) =>
     [r.reported + "/" + r.attempts, num(r.input), num(r.output), dollars(r.nanoUSD)] as const;
   return (
@@ -106,8 +107,10 @@ function ExperimentCosts() {
       <p>
         Including the separate provider tests, saved demo and earlier previews,{" "}
         {num(summary.reported)} of {num(summary.attempts)} API calls reported usage. Those calls cost an
-        estimated {dollars(summary.nanoUSD)} at list prices. The remaining{" "}
-        {summary.attempts - summary.reported} calls have no receipt. Their cost is unknown.
+        estimated {dollars(summary.nanoUSD)} at list prices.
+        {missing > 0 && (
+          <> We couldn’t price {missing === 1 ? "one call" : num(missing) + " calls"} without receipts.</>
+        )}
       </p>
       <ReportTable
         title="Experiment costs"
@@ -202,7 +205,7 @@ function CacheComparison() {
       <p>
         We alternated which version ran first and kept model effort, instructions and test data the same
         within a pair. Times cover all attempts from provider request through validation. They exclude the
-        browser. The strict checks are the same as in the earlier model study. See the{" "}
+        browser. We average the two middle times. The checks match the main model study. See the{" "}
         <a
           href="https://developers.openai.com/api/docs/guides/prompt-caching"
           target="_blank"
@@ -339,8 +342,9 @@ function Results({ study }: { study: Study }) {
     <>
       <p className="fr-intro">
         Fluid tries local commands first. When it needs AI, it favors models that finish the job, then
-        considers speed and cost. We tested {totals.count} API calls on {study.cases.length} briefs and ran{" "}
-        {extra.count} extra build trials.
+        considers speed and cost. Across {study.cases.length} briefs, {totals.valid} of {totals.count} calls
+        returned a valid change and <strong>{totals.passed} passed every check</strong>. We ran another{" "}
+        {extra.count} build trials separately.
       </p>
       <ReportTable
         title="Model results by task"
@@ -364,14 +368,14 @@ function Results({ study }: { study: Study }) {
       />
       <p>
         A pass requires a valid page and every check for the brief. Median times cover passes only, from
-        preparing the request through applying the edit. Costs include reported failures. Jev picks a theme.
-        Luna’s settings control reasoning effort.
+        preparing the request through applying the edit. We use the nearest rank. Costs include reported
+        failures. Jev picks a theme. Luna’s settings control reasoning effort.
       </p>
       <p className="fr-caption">
-        Started {study.started.slice(0, 10)} UTC. Both studies together recorded {dollars(complete.nanoUSD)}{" "}
-        in estimated usage from {complete.known} of {complete.count} calls. A ≥ marks a lower bound where
-        receipts were missing. These are direct provider calls using Fluid’s generator. They exclude
-        browser and hosted relay time.
+        Started {study.started.slice(0, 10)} UTC. Both studies together recorded{" "}
+        {cost(complete.nanoUSD, complete.missing)} in estimated usage from {complete.known} of{" "}
+        {complete.count} calls. {complete.missing && "A ≥ marks a lower bound where receipts were missing. "}
+        These direct calls to Fluid’s generator exclude browser and hosted relay time.
       </p>
       <a className="fr-ref" href={source} download="fluid-provider-runs.json">
         <Download size={15} aria-hidden /> Download all {totals.count} runs

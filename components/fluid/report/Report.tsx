@@ -4,7 +4,7 @@ import { styleNames } from "@/lib/fluid/directions";
 import { workspaceLooks } from "@/lib/fluid/sales/appearance";
 import type { Design } from "@/lib/fluid/design";
 import type { Receipt } from "@/lib/fluid/usage";
-import { comparisonPath, initialComparison, type Comparison } from "@/lib/fluid/report/links";
+import { comparisonPath, initialComparison, type Comparison, type ReportTopic } from "@/lib/fluid/report/links";
 import Adaptive from "./Adaptive";
 import Architecture from "./Architecture";
 import { Builders, Screenshots } from "./Builders";
@@ -52,12 +52,12 @@ function readFrom(target: HTMLElement) {
 export default function Report({
   design,
   comparison,
-  stock,
+  topic,
   receipts,
 }: {
   design: Design | null;
   comparison: Comparison | null;
-  stock: boolean;
+  topic: ReportTopic | null;
   receipts?: (Receipt | null)[];
 }) {
   const [selection, setSelection] = useState<Comparison>(comparison ?? { ...initialComparison, all: true });
@@ -69,33 +69,38 @@ export default function Report({
   useEffect(() => {
     if (comparison && window.location.pathname === "/fluid/demo/club") {
       const hash = new URL(comparisonPath(selection), location.origin).hash;
-      if (hash !== location.hash) window.history.replaceState(window.history.state, "", hash);
+      if (hash !== location.hash) window.history.replaceState(null, "", hash);
     }
   }, [comparison, selection]);
 
   useLayoutEffect(() => {
     const el = pane.current!;
     const sections = Array.from(el.querySelectorAll<HTMLElement>("[data-chapter]"));
+    let reading: { section: HTMLElement; top: number; scroll: number } | undefined;
     const measure = () => {
       const range = el.scrollHeight - el.clientHeight;
-      const threshold = el.getBoundingClientRect().top + Math.min(140, el.clientHeight / 4);
-      let current: Chapter = "overview";
+      const start = el.getBoundingClientRect().top;
+      const threshold = Math.min(140, el.clientHeight / 4);
+      const scroll = el.scrollTop;
+      reading = undefined;
       for (const section of sections) {
-        if (section.getBoundingClientRect().top > threshold) break;
-        current = section.dataset.chapter as Chapter;
+        const top = section.getBoundingClientRect().top - start;
+        if (top > threshold) break;
+        reading = { section, top, scroll };
       }
-      setActive(el.scrollTop >= range - 1 ? "costs" : current);
+      const current = reading?.section.dataset.chapter as Chapter | undefined;
+      setActive(scroll >= range - 1 ? "costs" : current ?? "overview");
       progress.current?.style.setProperty(
         "--read",
-        String(Math.max(0, Math.min(el.scrollTop / (range || 1), 1))),
+        String(Math.max(0, Math.min(scroll / (range || 1), 1))),
       );
     };
-    // The dialog enters the top layer after its children mount. Start at a
-    // shared screenshot only once it has real geometry.
+    // Wait until the dialog enters the top layer before measuring the linked heading.
     const frame = requestAnimationFrame(() => {
-      const target = stock
-        ? el.querySelector<HTMLElement>("#fr-stock-title")
-        : comparison && el.querySelector<HTMLElement>('[data-revision="' + comparison.step + '"]');
+      const anchor = topic === "stock" || topic === "wording" ? topic + "-title" : topic;
+      const target = comparison
+        ? el.querySelector<HTMLElement>('[data-revision="' + comparison.step + '"]')
+        : anchor && anchor !== "overview" && el.querySelector<HTMLElement>("#fr-" + anchor);
       if (target) readFrom(target);
       else if (document.activeElement === el.closest("dialog")?.querySelector(".fd-close")) {
         // Page Down and Space should work as soon as reading can begin.
@@ -103,16 +108,30 @@ export default function Report({
       }
       measure();
     });
-    el.addEventListener("scroll", measure, { passive: true });
-    const observer = new ResizeObserver(measure);
+    const onScroll = () => {
+      // The initial jump already measured this offset. Its queued scroll
+      // event can arrive after the layout changes but before ResizeObserver.
+      if (el.scrollTop !== reading?.scroll) measure();
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    const observer = new ResizeObserver(() => {
+      // Model results can add several screens above Costs after a deep link
+      // opens. Preserve the reader’s offset unless they or the browser scrolled.
+      if (reading && el.scrollTop > 0 && el.scrollTop === reading.scroll) {
+        const top = reading.section.getBoundingClientRect().top - el.getBoundingClientRect().top;
+        const shift = top - reading.top;
+        if (Math.abs(shift) >= 1) el.scrollTop += shift;
+      }
+      measure();
+    });
     observer.observe(el);
     observer.observe(el.firstElementChild!);
     return () => {
       cancelAnimationFrame(frame);
-      el.removeEventListener("scroll", measure);
+      el.removeEventListener("scroll", onScroll);
       observer.disconnect();
     };
-  }, [comparison, stock]);
+  }, [comparison, topic]);
 
   useLayoutEffect(() => {
     const rail = nav.current!;

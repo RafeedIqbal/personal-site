@@ -6,9 +6,9 @@ export type Task = "build" | "edit" | "restyle" | "data" | "photo";
 type Results = [median: number, nanoUSD: number, passes: number];
 type Policy = { effort: "none" | "low" | "medium"; claude: Results; openai: Results };
 export const policy: Record<Task, Policy> = {
-  build: { effort: "low", claude: [11358, 2276840, 10], openai: [5066, 405038, 12] },
-  photo: { effort: "low", claude: [11050, 2027164, 11], openai: [4757, 353713, 12] },
-  data: { effort: "low", claude: [6684, 2809671, 7], openai: [3962, 336688, 12] },
-  edit: { effort: "medium", claude: [4847, 954542, 12], openai: [2865, 240401, 12] },
-  restyle: { effort: "none", claude: [3092, 809358, 12], openai: [1282, 151261, 12] },
+  build: { effort: "low", claude: [10990, 2001173, 11], openai: [4704, 409788, 12] },
+  photo: { effort: "low", claude: [10818, 1785692, 12], openai: [3663, 363130, 12] },
+  data: { effort: "none", claude: [6861, 2168133, 9], openai: [2871, 352933, 11] },
+  edit: { effort: "medium", claude: [4036, 940667, 12], openai: [2350, 247818, 12] },
+  restyle: { effort: "none", claude: [3499, 833942, 12], openai: [1097, 151761, 12] },
 };

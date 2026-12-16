@@ -1,9 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import crm from "../public/fluid/benchmarks/adaptive.json";
+import stockStudy from "../public/fluid/benchmarks/stock.json";
 import phrasing from "../public/fluid/benchmarks/wording.json";
 import { wordingSummary, type WordingStudy } from "../lib/fluid/report/wording";
 import costsStudy from "../public/fluid/benchmarks/costs.json";
+import modelStudy from "../public/fluid/benchmarks/providers.json";
 import extraBuilds from "../public/fluid/benchmarks/builds.json";
 import { dollars } from "../lib/fluid/usage";
 import { prompts, services, trials, time, type Service } from "../lib/fluid/report/builders";
@@ -46,6 +48,60 @@ test("a Learn More link opens a continuous report and returns to the same worksp
     expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(path + "?source=example");
     expect(new URL(page.url()).hash).toBe("");
   }
+});
+
+test("production study links open the relevant report section and preserve the workspace", async ({ page }) => {
+  for (const [name, topic, id, width] of [
+    ["CRM timings", "crm", "fr-crm", 390],
+    ["Builder comparison", "wording", "fr-wording-title", 320],
+    ["AI models", "models", "fr-models", 1440],
+    ["Costs & tokens", "costs", "fr-costs", 390],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/fluid/demo?source=results#learn/" + topic);
+    const panel = report(page);
+    const target = panel.locator("#" + id);
+    await expect(target).toBeFocused();
+    await expect(panel.getByRole("table", { name: "Model results by task" })).toBeAttached();
+    await expect(id.endsWith("-title") ? target : target.locator("h2").first()).toBeInViewport();
+    await expect(chapter(page, name)).toHaveAttribute("aria-current", "location");
+    await fits(page);
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(opener(page)).toBeFocused();
+    await expect(page).toHaveURL(/\/fluid\/demo\?source=results$/);
+    await opener(page).click();
+    await expect(chapter(page, "Overview")).toHaveAttribute("aria-current", "location");
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("the costs reader keeps its place when delayed model results expand above it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Cover browsers without native scroll anchoring and force the slow response.
+  const gate = Promise.withResolvers<void>();
+  await page.route("**/fluid/benchmarks/providers.json", async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  await page.goto("/fluid/demo#learn/costs");
+  await page.addStyleTag({ content: ".fr-content { overflow-anchor: none }" });
+  const dialog = report(page);
+  const heading = dialog.locator("#fr-costs h2").first();
+  const position = () => heading.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  let before: number;
+  try {
+    await expect(heading).toBeInViewport();
+    await expect(dialog.getByText("Loading measured results…")).toBeAttached();
+    await dialog.locator(".fr-content").evaluate((el) => el.scrollBy({ top: 280, behavior: "instant" }));
+    await expect(heading).not.toBeInViewport();
+    before = await position();
+  } finally {
+    gate.resolve();
+  }
+  await expect(dialog.getByRole("table", { name: "Model results by task" })).toBeAttached();
+  await expect.poll(async () => Math.abs((await position()) - before)).toBeLessThanOrEqual(1);
+  await expect(chapter(page, "Costs & tokens")).toHaveAttribute("aria-current", "location");
 });
 
 test("paging keeps context on a phone and leaves Space on report controls alone", async ({ page }) => {
@@ -152,8 +208,20 @@ test("the study retries failed loads and a saved design lends the report its col
   await retry.click();
   const summary = dialog.getByRole("table", { name: "Model results by task" });
   await expect(summary.locator("tbody tr")).toHaveCount(5);
-  await expect(summary).toContainText("12/12");
-  await expect(summary).toContainText("Jev");
+  const valid = modelStudy.runs.filter((run) => run.ok);
+  const passed = valid.filter((run) => run.checks.every(Boolean));
+  await expect(dialog).toContainText(
+    valid.length + " of " + modelStudy.runs.length + " calls returned a valid change and " +
+      passed.length + " passed every check",
+  );
+  for (const [i, task] of ["build", "photo", "data", "edit", "restyle"].entries()) {
+    const ids = new Set(modelStudy.cases.filter((brief) => brief.task === task).map((brief) => brief.id));
+    const byLane = Map.groupBy(modelStudy.runs.filter((run) => ids.has(run.id)), (run) => run.lane);
+    const counts = [...byLane.values()].map((runs) => runs.filter((run) => passed.includes(run)).length);
+    const best = Math.max(...counts);
+    expect([...byLane.values()].every((group) => group.length === 12)).toBe(true);
+    await expect(summary.locator("tbody tr").nth(i)).toContainText(best + "/12");
+  }
   const extraTable = dialog.getByRole("table", { name: "Additional build trials" });
   for (const effort of ["none", "low"]) {
     const trials = extraBuilds.runs.filter((r) => r.lane === "luna-" + effort);
@@ -681,6 +749,8 @@ test("the recorded Jev stock screen handles a lost save and both stale and fresh
     ).toBeInViewport();
     await expect(chapter(page, "Architecture")).toHaveAttribute("aria-current", "location");
     await expect(dialog.getByText("20 of 20 attempts passed without repair.")).toBeVisible();
+    const durations = stockStudy.trials.map((trial) => trial.ms).sort((a, b) => a - b);
+    await expect(dialog).toContainText("The median was " + (durations[9] + durations[10]) / 2 + " ms per screen");
     await expect(
       dialog.getByRole("link", { name: "Download prompts, screens and receipts" }),
     ).toHaveAttribute("href", "/fluid/benchmarks/stock.json");
