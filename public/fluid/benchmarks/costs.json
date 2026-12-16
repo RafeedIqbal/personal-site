@@ -43,7 +43,7 @@
       "nanoUSD": 18015930
     },
     {
-      "label": "Timed build and later demo",
+      "label": "Timed build and saved demo",
       "file": "builders.json",
       "attempts": 2,
       "reported": 2,

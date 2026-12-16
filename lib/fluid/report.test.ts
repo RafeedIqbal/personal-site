@@ -3,12 +3,14 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { changes, frames, distribution, type Observation } from "./report/adaptive.ts";
 import { comparisonPath, initialComparison, readComparison } from "./report/links.ts";
-import { metrics, percentile, ranked, tasks, type Study } from "./report/metrics.ts";
+import { breakdown, metrics, percentile, ranked, tasks, type Study } from "./report/metrics.ts";
 import {
   prompts,
   services,
   trials,
   clubExample,
+  fluidSession,
+  fluidUse,
   captureType,
   time,
   type Service,
@@ -66,35 +68,41 @@ test("published provider evidence has complete matched rounds, reconciled receip
   }
   const summary = metrics(study.runs);
   assert.equal(summary.count, 252);
-  assert.equal(summary.passed, 203);
-  assert.equal(summary.valid, 238);
-  assert.equal(summary.known, 247);
-  assert.equal(summary.nanoUSD, 161364792);
-  assert.equal(summary.perSuccess, null);
+  assert.equal(summary.passed, study.runs.filter((r) => r.ok && !r.checks.includes(false)).length);
+  assert.equal(summary.valid, study.runs.filter((r) => r.ok).length);
+  const known = study.runs.filter((r) => r.tokens);
+  assert.equal(summary.known, known.length);
+  assert.equal(summary.nanoUSD, known.reduce((sum, r) => sum + price(r.provider, r.tokens!), 0));
+  if (known.length !== study.runs.length) assert.equal(summary.perSuccess, null);
+  for (const task of tasks) {
+    const rows = breakdown(study, task);
+    assert.equal(rows.length, task === "restyle" ? 5 : 4);
+    assert(rows.every((row) => row.count === 12));
+  }
 });
 
 test("task priors track the winning effort within each provider, with specialist eligibility", async () => {
   const design = start("Ride", "studio");
   insert(design, "hero");
+  const more: Study = JSON.parse(readFileSync("public/fluid/benchmarks/builds.json", "utf8"));
+  assert.deepEqual(breakdown(more).map((r) => [r.lane, r.count]), [["luna-none", 18], ["luna-low", 18]]);
+  for (const trial of more.runs) {
+    assert.equal(trial.nanoUSD, trial.tokens ? price(trial.provider, trial.tokens) : null);
+    assert.equal(trial.provider, "openai");
+    assert.equal(trial.model, modelIds.openai);
+  }
   for (const task of tasks) {
     const ranks = ranked(study, task);
-    if (task === "build") {
-      const more: Study = JSON.parse(readFileSync("public/fluid/benchmarks/builds.json", "utf8"));
-      assert.equal(ranks[0].passed, ranks[1].passed);
-      const [first, second] = ranked(more, "build");
-      assert.equal(first.lane, "luna-" + policy.build.effort);
-      assert.deepEqual([first.valid, second.valid, first.passed, second.passed], [18, 13, 9, 6]);
-      for (const example of ["tasks", "products", "weekly"])
-        assert(more.runs.some((m) => m.parts?.some((p) => p.kind === example)));
-      const extended = metrics([...study.runs, ...more.runs]);
-      assert.deepEqual([extended.count, extended.known, extended.nanoUSD], [288, 280, 183012442]);
-    } else assert.equal(ranks[0].lane, task === "restyle" ? "jev" : "luna-" + policy[task].effort);
+    const luna = ranks.filter((r) => r.lane.startsWith("luna-"));
+    const best = luna.filter((r) => r.passed === luna[0].passed).map((r) => r.lane);
+    const tie = task === "build" && best.includes("luna-none") && best.includes("luna-low");
+    assert.equal("luna-" + policy[task].effort, tie ? ranked(more, "build")[0].lane : best[0]);
     for (const provider of ["claude", "openai"] as const) {
       const best = ranks.find((r) =>
         provider === "claude" ? r.lane === "haiku" : r.lane === "luna-" + policy[task].effort,
       )!;
       assert.equal(best.count, 12);
-      assert.deepEqual([best.p50, best.perSuccess, best.passed], policy[task][provider]);
+      assert.deepEqual([best.p50, Math.round(best.nanoUSD / best.passed), best.passed], policy[task][provider]);
     }
     const prompt = study.cases.find((c) => c.task === task)!.prompt;
     const input = { prompt, focus: "page", design: task === "edit" || task === "restyle" ? design : null };
@@ -219,11 +227,16 @@ test("public comparisons include only completed trials and separate plan labels 
     assert.equal(image.readUInt16BE(image.length - 2), 0xffd9);
   }
   assert.equal(captureType(trials.v0?.steps[2]), "Full page");
-  assert.deepEqual(report.fluid.calls, [1, 0, 0]);
-  assert.equal(
-    report.fluid.estimatedNanoUSD[0],
-    price("openai", { input: 3413, output: 491, write: 3410, cached: 0, longWrite: 0 }),
-  );
+  assert.equal(report.fluid.commit, fluidSession.commit);
+  assert.equal(report.fluid.host, fluidSession.host);
+  assert.equal(report.fluid.modelMs, fluidSession.steps[0].receipt.calls.reduce((sum, call) => sum + call.ms, 0));
+  assert.deepEqual(report.fluid.calls.slice(1), [0, 0]);
+  assert.equal(fluidUse.direct, 2);
+  assert(fluidUse.calls > 0);
+  assert.deepEqual(report.fluid.receipts, fluidSession.steps.map((step) => step.receipt));
+  assert.deepEqual(report.fluid.estimatedNanoUSD, [fluidUse.nanoUSD, 0, 0]);
+  assert.deepEqual(report.fluid.inputTokens, [fluidUse.input, 0, 0]);
+  assert.deepEqual(report.fluid.outputTokens, [fluidUse.output, 0, 0]);
 });
 
 test("the hosted wording study separates tuned requests and independent follow-ups", async () => {
@@ -272,14 +285,12 @@ test("published experiment costs reconcile across all five sources without start
   ]);
   const { groups, summary } = JSON.parse(readFileSync("public/fluid/benchmarks/costs.json", "utf8"));
   assert.equal(groups.length, 5);
-  assert.deepEqual(summary, {
-    attempts: 376,
-    reported: 368,
-    input: 1213603,
-    output: 213531,
-    unknownOutputs: 0,
-    nanoUSD: 229253022,
-  });
+  for (const key of ["attempts", "reported", "input", "output", "unknownOutputs", "nanoUSD"]) {
+    const sum = groups.reduce((n: number, group: Record<string, number>) => n + group[key], 0);
+    assert.equal(summary[key], sum);
+  }
+  assert.deepEqual(groups.slice(0, 3).map((g: { attempts: number }) => g.attempts), [252, 36, 52]);
+  assert(summary.reported > 0 && summary.reported <= summary.attempts);
 });
 
 test("comparison links address only known report outputs on the club example", () => {

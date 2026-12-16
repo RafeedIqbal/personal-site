@@ -1,3 +1,15 @@
+import session from "./session.json" with { type: "json" };
+import { dollars, totals, type Receipt } from "../usage.ts";
+
+export const fluidVersion = session.commit;
+export const fluidSession = session;
+export const fluidUse = totals(session.steps.map((step) => step.receipt as Receipt));
+export const fluidCost = (fluidUse.missing ? "≥ " : "") + dollars(fluidUse.nanoUSD);
+const [build, headline, histogram] = session.steps;
+const buildCall = build.receipt.calls.at(-1);
+const effort = session.effort.slice(0, 1).toUpperCase() + session.effort.slice(1);
+const number = (n: number) => n.toLocaleString("en-US");
+
 export const prompts = [
   "Build a one-page website for North Loop, a neighborhood cycling club. Add a navbar, a hero with the headline “Ride together”, a list of upcoming rides and a collapsible FAQ. Use cream and forest green. No backend.",
   "Change the hero headline to “Weekend riders”.",
@@ -142,22 +154,25 @@ export const trials: Record<Service, Trial> = {
     ],
   },
   fluid: {
-    date: "15 Dec 2026",
-    plan: "Hosted preview",
-    mode: "GPT-6 Luna · Low",
-    usage: "$0.000672",
-    note: "One GPT-6 Luna call with 3,413 input and 491 output tokens. Both changes ran in the browser. The screenshots omit the editor controls.",
+    date: new Date(build.submitted).toLocaleDateString("en-GB", {
+      day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+    }),
+    plan: session.host === "preview" ? "Hosted preview" : "Production API",
+    mode: buildCall?.provider === "claude" ? "Claude Haiku 5.5" : "GPT-6 Luna · " + effort,
+    usage: fluidCost,
+    note: number(fluidUse.input) + " input and " + number(fluidUse.output) +
+      " output tokens. Both changes ran in the browser. The screenshots omit the editor controls.",
     steps: [
       {
-        ms: 11426,
+        ms: build.ms,
         image: "fluid-1.jpg",
         alt: "Fluid’s green headline and wide cycling photo on a cream page, with three rides and a dark FAQ.",
         outcome: "observed",
-        cost: "$0.000672",
+        cost: fluidCost,
         note: "Three dated rides with save buttons. The FAQ opened and closed. The wide photo cuts off the riders’ heads.",
       },
       {
-        ms: 192,
+        ms: headline.ms,
         image: "fluid-2.jpg",
         alt: "Weekend riders in the original centered, condensed type above the cycling photograph.",
         outcome: "observed",
@@ -165,7 +180,7 @@ export const trials: Record<Service, Trial> = {
         note: "Only the headline changed. The ride list, photo and working accordion stayed in place.",
       },
       {
-        ms: 822,
+        ms: histogram.ms,
         image: "fluid-3.jpg",
         alt: "The updated club page with a five-bin Ride lengths histogram, bin slider and data controls below the FAQ.",
         outcome: "observed",
@@ -362,8 +377,6 @@ export const clubExample: Trial = {
     },
   ],
 };
-
-export const fluidVersion = "144f07b25fb2b5de2f2128194e25628b5ca51307";
 
 // Fractional vertical crop of the excess height in long captures. The full
 // file remains available in the viewer and the evidence download.

@@ -28,6 +28,7 @@
   },
   "fluid": {
     "commit": "144f07b25fb2b5de2f2128194e25628b5ca51307",
+    "host": "preview",
     "model": "gpt-6-luna",
     "effort": "low",
     "modelMs": 7563,
@@ -55,6 +56,40 @@
       true,
       true,
       true
+    ],
+    "sha256": [
+      "9efd7921c4ddef388d6329fb33e52b2bcdd5eaaba861e8f23253b570b06988c8",
+      "a4def78ab4a0f01edc2591ef62e0a0f79a6e94eaa9d9278b24c87073794937ba",
+      "cd49241647a6d5b4fef59d1a1dc48deb1bf1debfb011d335d2c0058ed81440fa"
+    ],
+    "receipts": [
+      {
+        "route": "openai",
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ok": true,
+            "ms": 7563,
+            "tokens": {
+              "input": 3413,
+              "output": 491,
+              "cached": 0,
+              "write": 3410,
+              "longWrite": 0
+            },
+            "nanoUSD": 672050
+          }
+        ]
+      },
+      {
+        "route": "direct",
+        "calls": []
+      },
+      {
+        "route": "direct",
+        "calls": []
+      }
     ]
   },
   "standalone": [
@@ -67,7 +102,7 @@
       "plan": "Hosted preview",
       "mode": "GPT-6 Luna · Low",
       "usage": "$0.000672",
-      "note": "One GPT-6 Luna call with 3,413 input and 491 output tokens. Both changes ran in the browser. The screenshots omit the editor controls.",
+      "note": "3,413 input and 491 output tokens. Both changes ran in the browser. The screenshots omit the editor controls.",
       "steps": [
         {
           "step": 1,

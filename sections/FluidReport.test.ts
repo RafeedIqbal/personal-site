@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import costsStudy from "../public/fluid/benchmarks/costs.json";
+import extraBuilds from "../public/fluid/benchmarks/builds.json";
+import { dollars } from "../lib/fluid/usage";
 import { prompts, services, trials, time, type Service } from "../lib/fluid/report/builders";
 
 const opener = (page: Page) => page.getByRole("button", { name: "Learn More" });
@@ -123,7 +126,12 @@ test("the study retries failed loads and a saved design lends the report its col
   await expect(summary.locator("tbody tr")).toHaveCount(5);
   await expect(summary).toContainText("12/12");
   await expect(summary).toContainText("Jev");
-  await expect(dialog.getByRole("table", { name: "Additional build trials" })).toContainText("18/18");
+  const extraTable = dialog.getByRole("table", { name: "Additional build trials" });
+  for (const effort of ["none", "low"]) {
+    const trials = extraBuilds.runs.filter((r) => r.lane === "luna-" + effort);
+    const row = extraTable.getByRole("row").filter({ hasText: "Luna · " + effort });
+    await expect(row).toContainText(trials.filter((r) => r.ok).length + "/" + trials.length);
+  }
   await dialog.getByText("Inspect the models", { exact: false }).click();
   await dialog.getByRole("button", { name: "Themes", exact: true }).click();
   await expect(dialog.locator(".fr-bench")).toContainText("Jev");
@@ -134,8 +142,9 @@ test("the study retries failed loads and a saved design lends the report its col
   await chapter(page, "Costs & tokens").click();
   const costs = dialog.getByRole("region", { name: "Experiment costs" });
   await expect(costs.getByRole("row")).toHaveCount(7);
-  await expect(costs.locator("tfoot")).toContainText("368/376");
-  await expect(costs.locator("tfoot")).toContainText("$0.229253");
+  const { reported, attempts, nanoUSD } = costsStudy.summary;
+  await expect(costs.locator("tfoot")).toContainText(reported + "/" + attempts);
+  await expect(costs.locator("tfoot")).toContainText(dollars(nanoUSD));
   await expect(costs.getByRole("link", { name: "Wording tests" })).toHaveAttribute(
     "href",
     "/fluid/benchmarks/wording.json",
@@ -203,7 +212,7 @@ test("a full-page report shows all completed runs, tiers, timings and usage with
   await expect(page.getByRole("heading", { name: "Sales overview" })).toBeVisible();
 });
 
-test("compare original captures, navigate revisions and keep the later demo untimed", async ({ page }) => {
+test("compare original captures, navigate revisions and keep the saved demo untimed", async ({ page }) => {
   await page.goto("/fluid");
   await opener(page).click();
   const dialog = report(page);
@@ -235,14 +244,14 @@ test("compare original captures, navigate revisions and keep the later demo unti
   await page.keyboard.press("Escape");
   await expect(zoom).toHaveCount(0);
   await expect(expand).toBeFocused();
-  const demo = histogram.getByRole("button", { name: "Compare with the later demo" });
+  const demo = histogram.getByRole("button", { name: "Compare with the saved demo" });
   await demo.click();
   await expect(shot).toHaveAttribute("src", /club-3\.jpg/);
   await expect(zoom).toContainText("Untimed");
   await page.keyboard.press("ArrowLeft");
   await expect(shot).toHaveAttribute("src", /fluid-3\.jpg/);
   await expect(zoom).toContainText("822 ms");
-  await zoom.getByRole("button", { name: "Later demo" }).click();
+  await zoom.getByRole("button", { name: "Saved demo" }).click();
   await zoom.getByRole("button", { name: "Build", exact: true }).click();
   await expect(shot).toHaveAttribute("src", /club-1\.jpg/);
   await expect(zoom).toContainText("Untimed");

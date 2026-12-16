@@ -27,7 +27,8 @@ function summarize(label: string, file: string, calls: Entry[]) {
   };
 }
 const { fluid, laterExample } = builders;
-assert.deepEqual(fluid.calls, [1, 0, 0]);
+assert.deepEqual(fluid.calls, fluid.receipts.map((r) => r.calls.length));
+assert.deepEqual(fluid.calls.slice(1), [0, 0]);
 assert.deepEqual(fluid.estimatedNanoUSD.slice(1), [0, 0]);
 const groups = [
   summarize("Model comparison", "providers.json", providers.runs),
@@ -42,11 +43,8 @@ const groups = [
     "wording.json",
     Object.values(wording).flatMap((set) => set.rows.flatMap((row) => row.calls)),
   ),
-  summarize("Timed build and later demo", "builders.json", [
-    {
-      tokens: { input: fluid.inputTokens[0], output: fluid.outputTokens[0] },
-      nanoUSD: fluid.estimatedNanoUSD[0],
-    },
+  summarize("Timed build and saved demo", "builders.json", [
+    ...fluid.receipts.flatMap((receipt) => receipt.calls),
     {
       tokens: { input: laterExample.inputTokens, output: laterExample.outputTokens },
       nanoUSD: laterExample.estimatedNanoUSD,

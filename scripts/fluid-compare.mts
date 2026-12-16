@@ -3,6 +3,9 @@
 import assert from "node:assert/strict";
 import { checkRelease } from "./fluid-target.mts";
 import fs from "node:fs";
+import { createHash } from "node:crypto";
+import { policy } from "../lib/fluid/server/policy.ts";
+import { price, taskFor } from "../lib/fluid/server/providers.ts";
 import { waitForCanvasMedia } from "./fluid-ready.mts";
 import { chromium, expect, type Page } from "@playwright/test";
 import {
@@ -12,6 +15,7 @@ import {
   time,
   clubExample,
   fluidVersion,
+  fluidSession,
   type Service,
 } from "../lib/fluid/report/builders.ts";
 import { totals, type Receipt } from "../lib/fluid/usage.ts";
@@ -21,7 +25,7 @@ const tools = Object.keys(services) as Service[];
 // Submission timestamps for this run only. Never export login, account,
 // project, browser or preview URLs from the private capture log.
 const timestamps: Record<Service, number[]> = {
-  fluid: ["2026-12-15T16:52:59.072Z", "2026-12-15T16:53:11.395Z", "2026-12-15T16:53:12.443Z"].map(Date.parse),
+  fluid: fluidSession.steps.map((r) => Date.parse(r.submitted)),
   v0: [1797358457343, 1797359772477, 1797359873446],
   lovable: [1797352422204, 1797352762346, 1797352891541],
   bolt: [1797352465675, 1797352762346, 1797352891537],
@@ -31,6 +35,11 @@ const timestamps: Record<Service, number[]> = {
 };
 function inspect() {
   const evidenceDir = "public/fluid/benchmarks/";
+  const receipts = fluidSession.steps.map((step) => step.receipt as Receipt);
+  const charges = receipts.map((r) => totals([r]));
+  for (const receipt of receipts) {
+    for (const call of receipt.calls) assert.equal(call.nanoUSD, call.tokens ? price(call.provider, call.tokens) : null);
+  }
   const standalone = tools.map((id) => {
     const trial = trials[id];
     assert(trial.plan && trial.usage);
@@ -48,6 +57,8 @@ function inspect() {
         assert.equal(row.image, id + "-" + (i + 1) + ".jpg");
         assert(row.alt?.trim());
         const raw = fs.readFileSync(evidenceDir + row.image);
+        if (id === "fluid")
+          assert.equal(createHash("sha256").update(raw).digest("hex"), fluidSession.steps[i].sha256);
         assert(
           raw.length > 1024 && raw.readUInt16BE() === 0xffd8 && raw.readUInt16BE(raw.length - 2) === 0xffd9,
         );
@@ -77,14 +88,17 @@ function inspect() {
     expectedHistogram: { edges: [5, 11, 17, 23, 29, 35], lastInclusive: true, counts: [5, 4, 2, 3, 2] },
     fluid: {
       commit: fluidVersion,
-      model: "gpt-6-luna",
-      effort: "low",
-      modelMs: 7563,
-      calls: [1, 0, 0],
-      estimatedNanoUSD: [672050, 0, 0],
-      inputTokens: [3413, 0, 0],
-      outputTokens: [491, 0, 0],
-      faqToggled: [true, true, true],
+      host: fluidSession.host,
+      model: receipts[0].calls.at(-1)?.model ?? null,
+      effort: receipts[0].route === "openai" ? fluidSession.effort : null,
+      modelMs: receipts[0].calls.reduce((t, c) => t + c.ms, 0),
+      calls: charges.map((r) => r.calls),
+      estimatedNanoUSD: charges.map((r) => r.nanoUSD),
+      inputTokens: charges.map((r) => r.input),
+      outputTokens: charges.map((r) => r.output),
+      faqToggled: fluidSession.steps.map((s) => s.faqToggled),
+      sha256: fluidSession.steps.map((s) => s.sha256),
+      receipts,
     },
     standalone,
     laterExample: {
@@ -204,7 +218,16 @@ async function capture() {
   fs.mkdirSync(base, { recursive: true });
   const dir = fs.mkdtempSync(base + "run-") + "/";
   const results: unknown[] = [];
-  const save = () => fs.writeFileSync(dir + "steps.json", JSON.stringify({ revision: process.env.FLUID_COMPARE_REVISION, prompts, results }, null, 2));
+  const save = () => {
+    const data = {
+      revision: process.env.FLUID_COMPARE_REVISION,
+      host: url.hostname,
+      effort: policy[taskFor(prompts[0], null)].effort,
+      prompts,
+      results,
+    };
+    fs.writeFileSync(dir + "steps.json", JSON.stringify(data, null, 2));
+  };
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({

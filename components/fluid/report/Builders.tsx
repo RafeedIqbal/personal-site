@@ -22,6 +22,8 @@ import {
   chartPosition,
   clubExample,
   fluidVersion,
+  fluidUse,
+  fluidSession,
   type Service,
   type Step,
 } from "@/lib/fluid/report/builders";
@@ -34,7 +36,7 @@ const tools = Object.keys(services) as Service[];
 const revisions = [0, 1, 2] as const;
 type View = Service | "club";
 const record = (id: View) => (id === "club" ? clubExample : trials[id]);
-const titleOf = (id: View) => (id === "club" ? "Later demo" : services[id].name);
+const titleOf = (id: View) => (id === "club" ? "Saved demo" : services[id].name);
 
 function Gallery({
   initial,
@@ -213,16 +215,22 @@ function CopyButton({ path, prompt }: { path: string; prompt?: never } | { promp
 
 export function Builders() {
   const [viewer, view] = useState<Service>();
+  const [build, headline, histogram] = fluidSession.steps;
+  const modelMs = build.receipt.calls.reduce((sum, c) => sum + c.ms, 0);
+  const quick = headline.ms < 1000 && histogram.ms < 1000;
+  const hosted = fluidSession.host !== "preview";
   return (
     <>
-      <p className="fr-kicker">Builder comparison · {trials.fluid.date}</p>
+      <p className="fr-kicker">Builder comparison · {hosted ? "Production" : "Preview"}</p>
       <h2>One brief, seven tools</h2>
       <p className="fr-intro">
-        We asked each tool to build a cycling club site, change its headline and add a histogram. Fluid used
-        one model call for the build. Both edits ran locally in under a second.
+        We asked each tool to build a cycling club site, change its headline and add a histogram.
+        Fluid used {fluidUse.calls === 1 ? "one model call" : fluidUse.calls + " model calls"} for the build.
+        Both edits ran locally{quick ? " in under a second" : ""}.
       </p>
       <p>
-        We timed one run per tool from submission to a visible change. A range shows the last check without a
+        We timed Fluid on {trials.fluid.date} and the other tools on {trials.lovable.date}. Each tool ran the
+        sequence once, timed from submission to a visible change. A range shows the last check without a
         result and the first check with one. <strong>≤ means visible by that time.</strong> Gaps between
         checks were especially long for Claude. Select a tool to see its screenshots.
       </p>
@@ -274,22 +282,25 @@ export function Builders() {
         <div>
           <h3>What the numbers mean</h3>
           <p>
-            Fluid’s estimate covers 3,413 input and 491 output tokens. The v0 figure is a rounded change in
+            Fluid’s estimate covers {fluidUse.input.toLocaleString("en-US")} input and{" "}
+            {fluidUse.output.toLocaleString("en-US")} output tokens. The v0 figure is a rounded change in
             account balance. Each product sets its own credit value. Unreported usage has an unknown price.
           </p>
         </div>
         <div>
           <h3>What the test missed</h3>
           <p>
-            Fluid’s first image cut off riders’ heads. Lovable framed the group in an arch. Claude drew an
+            A fast result can still have an awkward crop. Lovable framed the group in an arch. Claude drew an
             animated route. The test didn’t measure code quality, databases or deployment, all beyond Fluid’s
             scope.
           </p>
         </div>
       </div>
       <p className="fr-caption">
-        A script watched Fluid at revision <code>{fluidVersion.slice(0, 7)}</code>. The first build included
-        7.56 s in the model call and 3.86 s elsewhere. Other previews were checked in browser tabs. Times
+        A script watched {hosted ? "www.rafeed.dev" : "a hosted Fluid preview"} at revision{" "}
+        <code>{fluidVersion.slice(0, 7)}</code>. The first build included {(modelMs / 1000).toFixed(2)} s
+        waiting on the model and {((build.ms - modelMs) / 1000).toFixed(2)} s elsewhere. Other
+        previews were checked in browser tabs. Times
         include time spent choosing defaults. Models, account plans and network conditions varied. Some runs
         overlapped. This sample can’t establish a general speed ranking.
       </p>
@@ -382,7 +393,7 @@ function Revision({ step, selection, change, readFrom }: Browse & { step: Step }
               view("club");
             }}
           >
-            Compare with the later demo <Expand size={14} aria-hidden />
+            Compare with the saved demo <Expand size={14} aria-hidden />
           </button>
         ) : (
           !isPaired && (
@@ -495,13 +506,13 @@ export function Screenshots(props: Browse) {
       {revisions.map((step) => (
         <Revision key={step} step={step} {...props} />
       ))}
-      <h3>A later Fluid example</h3>
+      <h3>A separate Fluid example</h3>
       <p>
-        We kept the timed results intact and built a separate{" "}
+        We also saved a separate{" "}
         <a href="/fluid/demo/club" target="_blank" rel="noreferrer">
           North Loop demo
         </a>{" "}
-        with updated layouts and a built-in AI-generated cycling image. Its plan used 3,668 input and 578
+        on {clubExample.date} with a built-in AI-generated cycling image. Its plan used 3,668 input and 578
         output tokens (about {clubExample.usage}). Both edits ran locally. This example has no browser timing.
       </p>
     </>
