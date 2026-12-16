@@ -132,6 +132,11 @@
     0 2px 7px #0b11231a;
   color: var(--ink);
 }
+/* The coach is already inside the visible stage. The page's scroll margins
+   for the floating editor would pan the CRM underneath a short coach. */
+.rs .rs-coach :is(button, input, a) {
+  scroll-margin-block: 0;
+}
 .rs .rs-coach > * {
   flex-shrink: 0;
 }
