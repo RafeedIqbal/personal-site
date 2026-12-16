@@ -2,12 +2,14 @@ import { Download } from "lucide-react";
 import { distribution } from "@/lib/fluid/report/adaptive";
 import everyday from "@/public/fluid/benchmarks/requests.json";
 import study from "@/public/fluid/benchmarks/adaptive.json";
+import earlier from "@/public/fluid/benchmarks/adaptive-4519fad.json";
 import { ReportTable } from "./ReportTable";
 
 const ms = (value: number | null) => (value === null ? "—" : value.toFixed(1) + " ms");
 const { observations, environment, commands, completed } = study;
 const input = distribution(observations, "inputMs");
 const submitted = distribution(observations);
+const prior = distribution(earlier.observations);
 const [desktop, phone] = environment.viewports;
 const timings = commands.map(({ id, text }) => {
   const samples = observations.filter((v) => v.step === id);
@@ -56,9 +58,20 @@ export default function Adaptive() {
         </div>
       </dl>
       <p>
-        Each command ran in the browser after page load. Half were ready within {ms(submitted.median)} of
-        pressing Enter and 95% within {ms(submitted.p95)}. Creative requests that need a model can take
-        seconds.
+        All {observations.length} edits ran in the browser. After we pressed Enter, half were ready within{" "}
+        <strong className="whitespace-nowrap">{ms(submitted.median)}</strong> and 95% within{" "}
+        <strong className="whitespace-nowrap">{ms(submitted.p95)}</strong>. Requests that need a model can
+        take seconds.
+      </p>
+      <p>
+        The{" "}
+        <a href="/fluid/benchmarks/adaptive-4519fad.json" download>
+          earlier production run
+        </a>{" "}
+        at <code>{earlier.environment.revision.slice(0, 7)}</code> recorded a median of{" "}
+        <strong><span className="whitespace-nowrap">{ms(prior.median)}</span> from Enter</strong> and{" "}
+        <span className="whitespace-nowrap">{ms(prior.p95)}</span> at the 95th percentile.
+        Both runs used the same {commands.length} commands at the same two widths. Browser timings vary.
       </p>
       <h3>Time to a usable result</h3>
       <p>
@@ -76,7 +89,7 @@ export default function Adaptive() {
         fresh sessions per width in {environment.browser} on one computer. The narrow window
         tests a phone layout on desktop hardware. Each clock stops after two consecutive frames with the
         result visible, the prompt cleared and the workspace active. Typing, loading and manual form edits are
-        excluded.
+        excluded. We use nearest-rank percentiles.
       </p>
       <a className="fr-ref" href="/fluid/benchmarks/adaptive.json" download>
         <Download size={16} aria-hidden /> Download CRM timings

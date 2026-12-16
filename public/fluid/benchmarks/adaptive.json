@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-16T19:05:54.158Z",
+  "ranAt": "2026-12-16T20:52:29.534Z",
   "build": "production",
   "environment": {
     "browser": "Headless Chromium 159.0.8154.6",
@@ -7,7 +7,7 @@
     "architecture": "arm64",
     "timezone": "UTC",
     "host": "www.rafeed.dev",
-    "revision": "4519fadebde329f2d3a8d6144b869e3e4c9aaab2",
+    "revision": "521598927f95e284e0504f19be67408e7c36e113",
     "viewports": [
       {
         "width": 1440,
@@ -84,1849 +84,1849 @@
       "round": 1,
       "width": 1440,
       "step": "board",
-      "inputMs": 303.9,
+      "inputMs": 302,
+      "submitMs": 145.5
+    },
+    {
+      "round": 1,
+      "width": 1440,
+      "step": "priority",
+      "inputMs": 331.5,
+      "submitMs": 205.7
+    },
+    {
+      "round": 1,
+      "width": 1440,
+      "step": "commission",
+      "inputMs": 387.6,
+      "submitMs": 212.2
+    },
+    {
+      "round": 1,
+      "width": 1440,
+      "step": "chart",
+      "inputMs": 351.8,
+      "submitMs": 201.4
+    },
+    {
+      "round": 1,
+      "width": 1440,
+      "step": "bins",
+      "inputMs": 244.8,
+      "submitMs": 175.6
+    },
+    {
+      "round": 1,
+      "width": 1440,
+      "step": "dark",
+      "inputMs": 313.1,
+      "submitMs": 212.7
+    },
+    {
+      "round": 1,
+      "width": 1440,
+      "step": "rep",
+      "inputMs": 272.6,
+      "submitMs": 167.3
+    },
+    {
+      "round": 1,
+      "width": 1440,
+      "step": "lead",
+      "inputMs": 329.1,
+      "submitMs": 220.1
+    },
+    {
+      "round": 1,
+      "width": 1440,
+      "step": "finance",
+      "inputMs": 269.9,
+      "submitMs": 168.3
+    },
+    {
+      "round": 1,
+      "width": 1440,
+      "step": "stage",
+      "inputMs": 309,
+      "submitMs": 180.6
+    },
+    {
+      "round": 1,
+      "width": 1440,
+      "step": "selection",
+      "inputMs": 211.4,
+      "submitMs": 173.5
+    },
+    {
+      "round": 1,
+      "width": 390,
+      "step": "board",
+      "inputMs": 291.8,
       "submitMs": 203.2
     },
     {
       "round": 1,
-      "width": 1440,
+      "width": 390,
       "step": "priority",
-      "inputMs": 260,
-      "submitMs": 177.3
+      "inputMs": 324.3,
+      "submitMs": 271.7
     },
     {
       "round": 1,
-      "width": 1440,
+      "width": 390,
       "step": "commission",
-      "inputMs": 286.3,
-      "submitMs": 151.2
+      "inputMs": 360.7,
+      "submitMs": 314.5
     },
     {
       "round": 1,
-      "width": 1440,
+      "width": 390,
       "step": "chart",
-      "inputMs": 266.3,
-      "submitMs": 136.1
+      "inputMs": 339.7,
+      "submitMs": 270.5
     },
     {
       "round": 1,
-      "width": 1440,
+      "width": 390,
       "step": "bins",
-      "inputMs": 210.2,
-      "submitMs": 148.5
+      "inputMs": 319.5,
+      "submitMs": 263.8
     },
     {
       "round": 1,
-      "width": 1440,
+      "width": 390,
       "step": "dark",
-      "inputMs": 343.1,
-      "submitMs": 259.5
+      "inputMs": 539.3,
+      "submitMs": 462.7
     },
     {
       "round": 1,
-      "width": 1440,
+      "width": 390,
       "step": "rep",
-      "inputMs": 188.1,
-      "submitMs": 92
+      "inputMs": 165.6,
+      "submitMs": 81.8
     },
     {
       "round": 1,
-      "width": 1440,
+      "width": 390,
       "step": "lead",
-      "inputMs": 248.6,
-      "submitMs": 97.6
+      "inputMs": 422.4,
+      "submitMs": 327.1
     },
     {
       "round": 1,
-      "width": 1440,
+      "width": 390,
       "step": "finance",
-      "inputMs": 241,
-      "submitMs": 132
+      "inputMs": 219.7,
+      "submitMs": 151.1
     },
     {
       "round": 1,
-      "width": 1440,
+      "width": 390,
       "step": "stage",
-      "inputMs": 280,
-      "submitMs": 186
+      "inputMs": 316.4,
+      "submitMs": 267.7
     },
     {
       "round": 1,
-      "width": 1440,
+      "width": 390,
       "step": "selection",
-      "inputMs": 235.6,
-      "submitMs": 206.1
+      "inputMs": 210.5,
+      "submitMs": 192.3
     },
     {
-      "round": 1,
+      "round": 2,
       "width": 390,
       "step": "board",
-      "inputMs": 401.1,
-      "submitMs": 287.8
+      "inputMs": 415.8,
+      "submitMs": 322.1
     },
     {
-      "round": 1,
+      "round": 2,
       "width": 390,
       "step": "priority",
-      "inputMs": 221.4,
-      "submitMs": 154.8
+      "inputMs": 338.3,
+      "submitMs": 283.3
     },
     {
-      "round": 1,
+      "round": 2,
       "width": 390,
       "step": "commission",
-      "inputMs": 241.5,
-      "submitMs": 134.5
+      "inputMs": 337,
+      "submitMs": 283.4
     },
     {
-      "round": 1,
+      "round": 2,
       "width": 390,
       "step": "chart",
-      "inputMs": 350.9,
-      "submitMs": 229.8
+      "inputMs": 338.8,
+      "submitMs": 245.5
     },
     {
-      "round": 1,
+      "round": 2,
       "width": 390,
       "step": "bins",
-      "inputMs": 286.6,
-      "submitMs": 231.2
+      "inputMs": 338.5,
+      "submitMs": 276.5
     },
     {
-      "round": 1,
+      "round": 2,
       "width": 390,
       "step": "dark",
-      "inputMs": 358.9,
+      "inputMs": 512.5,
+      "submitMs": 429
+    },
+    {
+      "round": 2,
+      "width": 390,
+      "step": "rep",
+      "inputMs": 135.1,
+      "submitMs": 64.6
+    },
+    {
+      "round": 2,
+      "width": 390,
+      "step": "lead",
+      "inputMs": 315.1,
+      "submitMs": 254
+    },
+    {
+      "round": 2,
+      "width": 390,
+      "step": "finance",
+      "inputMs": 338.1,
       "submitMs": 286.6
     },
     {
-      "round": 1,
-      "width": 390,
-      "step": "rep",
-      "inputMs": 139.2,
-      "submitMs": 84.4
-    },
-    {
-      "round": 1,
-      "width": 390,
-      "step": "lead",
-      "inputMs": 252.8,
-      "submitMs": 187.8
-    },
-    {
-      "round": 1,
-      "width": 390,
-      "step": "finance",
-      "inputMs": 278.3,
-      "submitMs": 224
-    },
-    {
-      "round": 1,
+      "round": 2,
       "width": 390,
       "step": "stage",
-      "inputMs": 325.8,
-      "submitMs": 274
+      "inputMs": 340.6,
+      "submitMs": 298.9
     },
     {
-      "round": 1,
+      "round": 2,
       "width": 390,
       "step": "selection",
-      "inputMs": 301,
-      "submitMs": 284.5
+      "inputMs": 224.2,
+      "submitMs": 206.6
     },
     {
       "round": 2,
-      "width": 390,
+      "width": 1440,
       "step": "board",
-      "inputMs": 380.3,
-      "submitMs": 253.8
+      "inputMs": 391.4,
+      "submitMs": 256.4
     },
     {
       "round": 2,
-      "width": 390,
+      "width": 1440,
       "step": "priority",
-      "inputMs": 297.6,
-      "submitMs": 238.4
+      "inputMs": 565.6,
+      "submitMs": 482.2
     },
     {
       "round": 2,
-      "width": 390,
+      "width": 1440,
       "step": "commission",
-      "inputMs": 181.4,
-      "submitMs": 134.1
+      "inputMs": 413.4,
+      "submitMs": 237.8
     },
     {
       "round": 2,
-      "width": 390,
+      "width": 1440,
       "step": "chart",
-      "inputMs": 349.8,
-      "submitMs": 265.9
+      "inputMs": 455,
+      "submitMs": 274.7
     },
     {
       "round": 2,
-      "width": 390,
+      "width": 1440,
       "step": "bins",
-      "inputMs": 274.4,
+      "inputMs": 337.5,
+      "submitMs": 253.1
+    },
+    {
+      "round": 2,
+      "width": 1440,
+      "step": "dark",
+      "inputMs": 569.4,
+      "submitMs": 466.8
+    },
+    {
+      "round": 2,
+      "width": 1440,
+      "step": "rep",
+      "inputMs": 224.8,
+      "submitMs": 126.3
+    },
+    {
+      "round": 2,
+      "width": 1440,
+      "step": "lead",
+      "inputMs": 412.1,
+      "submitMs": 257.9
+    },
+    {
+      "round": 2,
+      "width": 1440,
+      "step": "finance",
+      "inputMs": 454.9,
+      "submitMs": 309
+    },
+    {
+      "round": 2,
+      "width": 1440,
+      "step": "stage",
+      "inputMs": 452.4,
+      "submitMs": 326.3
+    },
+    {
+      "round": 2,
+      "width": 1440,
+      "step": "selection",
+      "inputMs": 335.5,
+      "submitMs": 295.7
+    },
+    {
+      "round": 3,
+      "width": 1440,
+      "step": "board",
+      "inputMs": 232.6,
+      "submitMs": 139.1
+    },
+    {
+      "round": 3,
+      "width": 1440,
+      "step": "priority",
+      "inputMs": 295.3,
       "submitMs": 214.3
     },
     {
-      "round": 2,
-      "width": 390,
-      "step": "dark",
-      "inputMs": 326.5,
-      "submitMs": 264.4
-    },
-    {
-      "round": 2,
-      "width": 390,
-      "step": "rep",
-      "inputMs": 135.2,
-      "submitMs": 63.1
-    },
-    {
-      "round": 2,
-      "width": 390,
-      "step": "lead",
-      "inputMs": 249,
-      "submitMs": 186.9
-    },
-    {
-      "round": 2,
-      "width": 390,
-      "step": "finance",
-      "inputMs": 297,
-      "submitMs": 227.4
-    },
-    {
-      "round": 2,
-      "width": 390,
-      "step": "stage",
-      "inputMs": 274.8,
-      "submitMs": 223.2
-    },
-    {
-      "round": 2,
-      "width": 390,
-      "step": "selection",
-      "inputMs": 225,
-      "submitMs": 204.7
-    },
-    {
-      "round": 2,
-      "width": 1440,
-      "step": "board",
-      "inputMs": 295.2,
-      "submitMs": 193
-    },
-    {
-      "round": 2,
-      "width": 1440,
-      "step": "priority",
-      "inputMs": 333,
-      "submitMs": 230.2
-    },
-    {
-      "round": 2,
-      "width": 1440,
-      "step": "commission",
-      "inputMs": 377.6,
-      "submitMs": 232.4
-    },
-    {
-      "round": 2,
-      "width": 1440,
-      "step": "chart",
-      "inputMs": 305.7,
-      "submitMs": 170.4
-    },
-    {
-      "round": 2,
-      "width": 1440,
-      "step": "bins",
-      "inputMs": 208.1,
-      "submitMs": 140.9
-    },
-    {
-      "round": 2,
-      "width": 1440,
-      "step": "dark",
-      "inputMs": 559.3,
-      "submitMs": 472
-    },
-    {
-      "round": 2,
-      "width": 1440,
-      "step": "rep",
-      "inputMs": 267.5,
-      "submitMs": 182
-    },
-    {
-      "round": 2,
-      "width": 1440,
-      "step": "lead",
-      "inputMs": 282.1,
-      "submitMs": 152.1
-    },
-    {
-      "round": 2,
-      "width": 1440,
-      "step": "finance",
-      "inputMs": 333.1,
-      "submitMs": 221
-    },
-    {
-      "round": 2,
-      "width": 1440,
-      "step": "stage",
-      "inputMs": 332.8,
-      "submitMs": 241.8
-    },
-    {
-      "round": 2,
-      "width": 1440,
-      "step": "selection",
-      "inputMs": 205.7,
-      "submitMs": 170
-    },
-    {
-      "round": 3,
-      "width": 1440,
-      "step": "board",
-      "inputMs": 395.2,
-      "submitMs": 272.8
-    },
-    {
-      "round": 3,
-      "width": 1440,
-      "step": "priority",
-      "inputMs": 268.2,
-      "submitMs": 176.3
-    },
-    {
       "round": 3,
       "width": 1440,
       "step": "commission",
-      "inputMs": 366.1,
-      "submitMs": 217.1
+      "inputMs": 257.5,
+      "submitMs": 114.6
     },
     {
       "round": 3,
       "width": 1440,
       "step": "chart",
-      "inputMs": 340.2,
-      "submitMs": 207.9
+      "inputMs": 339.7,
+      "submitMs": 220.9
     },
     {
       "round": 3,
       "width": 1440,
       "step": "bins",
-      "inputMs": 227.9,
-      "submitMs": 160
+      "inputMs": 201.3,
+      "submitMs": 127.7
     },
     {
       "round": 3,
       "width": 1440,
       "step": "dark",
-      "inputMs": 432,
-      "submitMs": 349.9
+      "inputMs": 440.4,
+      "submitMs": 366.8
     },
     {
       "round": 3,
       "width": 1440,
       "step": "rep",
-      "inputMs": 244.6,
-      "submitMs": 146.9
+      "inputMs": 227,
+      "submitMs": 125.8
     },
     {
       "round": 3,
       "width": 1440,
       "step": "lead",
-      "inputMs": 340.9,
-      "submitMs": 223.3
+      "inputMs": 307.5,
+      "submitMs": 136
     },
     {
       "round": 3,
       "width": 1440,
       "step": "finance",
-      "inputMs": 293.4,
-      "submitMs": 162.9
+      "inputMs": 351.3,
+      "submitMs": 223.8
     },
     {
       "round": 3,
       "width": 1440,
       "step": "stage",
-      "inputMs": 235.3,
-      "submitMs": 133.4
+      "inputMs": 219,
+      "submitMs": 113.1
     },
     {
       "round": 3,
       "width": 1440,
       "step": "selection",
-      "inputMs": 185.5,
-      "submitMs": 135.1
+      "inputMs": 183.2,
+      "submitMs": 148.5
     },
     {
       "round": 3,
       "width": 390,
       "step": "board",
-      "inputMs": 286.1,
-      "submitMs": 177.1
+      "inputMs": 406.5,
+      "submitMs": 305.7
     },
     {
       "round": 3,
       "width": 390,
       "step": "priority",
-      "inputMs": 143.5,
-      "submitMs": 82.9
+      "inputMs": 225.6,
+      "submitMs": 161.6
     },
     {
       "round": 3,
       "width": 390,
       "step": "commission",
-      "inputMs": 244.6,
-      "submitMs": 195.2
+      "inputMs": 230.6,
+      "submitMs": 177
     },
     {
       "round": 3,
       "width": 390,
       "step": "chart",
-      "inputMs": 285.5,
-      "submitMs": 195.6
+      "inputMs": 188.3,
+      "submitMs": 93.3
     },
     {
       "round": 3,
       "width": 390,
       "step": "bins",
-      "inputMs": 253.8,
-      "submitMs": 189
+      "inputMs": 313.6,
+      "submitMs": 245.7
     },
     {
       "round": 3,
       "width": 390,
       "step": "dark",
-      "inputMs": 388.6,
-      "submitMs": 318.2
+      "inputMs": 293.5,
+      "submitMs": 194
     },
     {
       "round": 3,
-      "width": 390,
-      "step": "rep",
-      "inputMs": 225.4,
-      "submitMs": 145.5
-    },
-    {
-      "round": 3,
-      "width": 390,
-      "step": "lead",
-      "inputMs": 316.4,
-      "submitMs": 233.3
-    },
-    {
-      "round": 3,
-      "width": 390,
-      "step": "finance",
-      "inputMs": 225.2,
-      "submitMs": 161
-    },
-    {
-      "round": 3,
-      "width": 390,
-      "step": "stage",
-      "inputMs": 248.6,
-      "submitMs": 203.8
-    },
-    {
-      "round": 3,
-      "width": 390,
-      "step": "selection",
-      "inputMs": 237.1,
-      "submitMs": 221.1
-    },
-    {
-      "round": 4,
-      "width": 390,
-      "step": "board",
-      "inputMs": 370.9,
-      "submitMs": 263.2
-    },
-    {
-      "round": 4,
-      "width": 390,
-      "step": "priority",
-      "inputMs": 222.1,
-      "submitMs": 161.8
-    },
-    {
-      "round": 4,
-      "width": 390,
-      "step": "commission",
-      "inputMs": 182.1,
-      "submitMs": 135
-    },
-    {
-      "round": 4,
-      "width": 390,
-      "step": "chart",
-      "inputMs": 255.2,
-      "submitMs": 167
-    },
-    {
-      "round": 4,
-      "width": 390,
-      "step": "bins",
-      "inputMs": 216.6,
-      "submitMs": 152.3
-    },
-    {
-      "round": 4,
-      "width": 390,
-      "step": "dark",
-      "inputMs": 457.4,
-      "submitMs": 382.6
-    },
-    {
-      "round": 4,
       "width": 390,
       "step": "rep",
       "inputMs": 139.7,
+      "submitMs": 77.3
+    },
+    {
+      "round": 3,
+      "width": 390,
+      "step": "lead",
+      "inputMs": 306.4,
+      "submitMs": 234.9
+    },
+    {
+      "round": 3,
+      "width": 390,
+      "step": "finance",
+      "inputMs": 195.1,
+      "submitMs": 143
+    },
+    {
+      "round": 3,
+      "width": 390,
+      "step": "stage",
+      "inputMs": 261.4,
+      "submitMs": 212.1
+    },
+    {
+      "round": 3,
+      "width": 390,
+      "step": "selection",
+      "inputMs": 216.3,
+      "submitMs": 202
+    },
+    {
+      "round": 4,
+      "width": 390,
+      "step": "board",
+      "inputMs": 381.3,
+      "submitMs": 263.1
+    },
+    {
+      "round": 4,
+      "width": 390,
+      "step": "priority",
+      "inputMs": 335.1,
+      "submitMs": 267.8
+    },
+    {
+      "round": 4,
+      "width": 390,
+      "step": "commission",
+      "inputMs": 208,
+      "submitMs": 155.5
+    },
+    {
+      "round": 4,
+      "width": 390,
+      "step": "chart",
+      "inputMs": 352,
+      "submitMs": 255.8
+    },
+    {
+      "round": 4,
+      "width": 390,
+      "step": "bins",
+      "inputMs": 258.6,
+      "submitMs": 183.8
+    },
+    {
+      "round": 4,
+      "width": 390,
+      "step": "dark",
+      "inputMs": 342.6,
+      "submitMs": 254.3
+    },
+    {
+      "round": 4,
+      "width": 390,
+      "step": "rep",
+      "inputMs": 152.1,
       "submitMs": 80.7
     },
     {
       "round": 4,
       "width": 390,
       "step": "lead",
-      "inputMs": 224.4,
-      "submitMs": 155.7
+      "inputMs": 237,
+      "submitMs": 148.6
     },
     {
       "round": 4,
       "width": 390,
       "step": "finance",
-      "inputMs": 323.8,
-      "submitMs": 266.1
+      "inputMs": 313.8,
+      "submitMs": 245.3
     },
     {
       "round": 4,
       "width": 390,
       "step": "stage",
-      "inputMs": 307.9,
-      "submitMs": 263.9
+      "inputMs": 249.5,
+      "submitMs": 199.8
     },
     {
       "round": 4,
       "width": 390,
       "step": "selection",
-      "inputMs": 337.4,
-      "submitMs": 318.9
+      "inputMs": 218.1,
+      "submitMs": 199.3
     },
     {
       "round": 4,
       "width": 1440,
       "step": "board",
-      "inputMs": 253.4,
-      "submitMs": 139.7
+      "inputMs": 290.3,
+      "submitMs": 183.2
     },
     {
       "round": 4,
       "width": 1440,
       "step": "priority",
-      "inputMs": 257.6,
-      "submitMs": 172.7
+      "inputMs": 221.7,
+      "submitMs": 141.2
     },
     {
       "round": 4,
       "width": 1440,
       "step": "commission",
+      "inputMs": 308.9,
+      "submitMs": 148.1
+    },
+    {
+      "round": 4,
+      "width": 1440,
+      "step": "chart",
+      "inputMs": 419.6,
+      "submitMs": 267.2
+    },
+    {
+      "round": 4,
+      "width": 1440,
+      "step": "bins",
+      "inputMs": 256.1,
+      "submitMs": 172
+    },
+    {
+      "round": 4,
+      "width": 1440,
+      "step": "dark",
+      "inputMs": 387.4,
+      "submitMs": 274.3
+    },
+    {
+      "round": 4,
+      "width": 1440,
+      "step": "rep",
+      "inputMs": 276.6,
+      "submitMs": 164.7
+    },
+    {
+      "round": 4,
+      "width": 1440,
+      "step": "lead",
+      "inputMs": 260.6,
+      "submitMs": 130.9
+    },
+    {
+      "round": 4,
+      "width": 1440,
+      "step": "finance",
+      "inputMs": 313.6,
+      "submitMs": 173.3
+    },
+    {
+      "round": 4,
+      "width": 1440,
+      "step": "stage",
       "inputMs": 312.2,
-      "submitMs": 172.3
-    },
-    {
-      "round": 4,
-      "width": 1440,
-      "step": "chart",
-      "inputMs": 289.5,
-      "submitMs": 138.3
-    },
-    {
-      "round": 4,
-      "width": 1440,
-      "step": "bins",
-      "inputMs": 242.5,
-      "submitMs": 164.2
-    },
-    {
-      "round": 4,
-      "width": 1440,
-      "step": "dark",
-      "inputMs": 308.3,
-      "submitMs": 216.1
-    },
-    {
-      "round": 4,
-      "width": 1440,
-      "step": "rep",
-      "inputMs": 183.1,
-      "submitMs": 83.5
-    },
-    {
-      "round": 4,
-      "width": 1440,
-      "step": "lead",
-      "inputMs": 237.5,
-      "submitMs": 92.7
-    },
-    {
-      "round": 4,
-      "width": 1440,
-      "step": "finance",
-      "inputMs": 295.4,
-      "submitMs": 162.9
-    },
-    {
-      "round": 4,
-      "width": 1440,
-      "step": "stage",
-      "inputMs": 261.6,
-      "submitMs": 142.7
+      "submitMs": 201.4
     },
     {
       "round": 4,
       "width": 1440,
       "step": "selection",
-      "inputMs": 237.6,
-      "submitMs": 200.8
+      "inputMs": 235.8,
+      "submitMs": 201.5
     },
     {
       "round": 5,
       "width": 1440,
       "step": "board",
-      "inputMs": 407.3,
-      "submitMs": 286
+      "inputMs": 287.2,
+      "submitMs": 166.2
     },
     {
       "round": 5,
       "width": 1440,
       "step": "priority",
-      "inputMs": 335,
-      "submitMs": 246.7
+      "inputMs": 219,
+      "submitMs": 126.2
     },
     {
       "round": 5,
       "width": 1440,
       "step": "commission",
-      "inputMs": 414.9,
-      "submitMs": 261.4
+      "inputMs": 332.6,
+      "submitMs": 189.7
     },
     {
       "round": 5,
       "width": 1440,
       "step": "chart",
-      "inputMs": 452.6,
-      "submitMs": 312.2
+      "inputMs": 339.7,
+      "submitMs": 202.4
     },
     {
       "round": 5,
       "width": 1440,
       "step": "bins",
-      "inputMs": 335.3,
-      "submitMs": 261
+      "inputMs": 278.6,
+      "submitMs": 199.7
     },
     {
       "round": 5,
       "width": 1440,
       "step": "dark",
-      "inputMs": 462.6,
-      "submitMs": 369.7
+      "inputMs": 308.8,
+      "submitMs": 205.5
     },
     {
       "round": 5,
       "width": 1440,
       "step": "rep",
-      "inputMs": 230,
-      "submitMs": 137.1
+      "inputMs": 237.4,
+      "submitMs": 133.2
     },
     {
       "round": 5,
       "width": 1440,
       "step": "lead",
-      "inputMs": 331,
-      "submitMs": 214.1
+      "inputMs": 402.1,
+      "submitMs": 255.6
     },
     {
       "round": 5,
       "width": 1440,
       "step": "finance",
-      "inputMs": 455.5,
-      "submitMs": 320.2
+      "inputMs": 320,
+      "submitMs": 189.1
     },
     {
       "round": 5,
       "width": 1440,
       "step": "stage",
-      "inputMs": 454.2,
-      "submitMs": 289.9
+      "inputMs": 246.5,
+      "submitMs": 133
     },
     {
       "round": 5,
       "width": 1440,
       "step": "selection",
-      "inputMs": 336.5,
-      "submitMs": 300.1
+      "inputMs": 235.8,
+      "submitMs": 198.2
     },
     {
       "round": 5,
       "width": 390,
       "step": "board",
-      "inputMs": 366.5,
-      "submitMs": 251.8
+      "inputMs": 342.8,
+      "submitMs": 222.7
     },
     {
       "round": 5,
       "width": 390,
       "step": "priority",
-      "inputMs": 223.7,
-      "submitMs": 164.1
+      "inputMs": 419.1,
+      "submitMs": 347
     },
     {
       "round": 5,
       "width": 390,
       "step": "commission",
-      "inputMs": 301.4,
-      "submitMs": 250.6
+      "inputMs": 312.1,
+      "submitMs": 252.6
     },
     {
       "round": 5,
       "width": 390,
       "step": "chart",
-      "inputMs": 288.4,
+      "inputMs": 370.6,
+      "submitMs": 270.1
+    },
+    {
+      "round": 5,
+      "width": 390,
+      "step": "bins",
+      "inputMs": 334.1,
+      "submitMs": 263.3
+    },
+    {
+      "round": 5,
+      "width": 390,
+      "step": "dark",
+      "inputMs": 616.2,
+      "submitMs": 541.7
+    },
+    {
+      "round": 5,
+      "width": 390,
+      "step": "rep",
+      "inputMs": 136.5,
+      "submitMs": 73.9
+    },
+    {
+      "round": 5,
+      "width": 390,
+      "step": "lead",
+      "inputMs": 343,
+      "submitMs": 272.2
+    },
+    {
+      "round": 5,
+      "width": 390,
+      "step": "finance",
+      "inputMs": 270.5,
       "submitMs": 206
     },
     {
       "round": 5,
       "width": 390,
-      "step": "bins",
-      "inputMs": 253.7,
-      "submitMs": 191
-    },
-    {
-      "round": 5,
-      "width": 390,
-      "step": "dark",
-      "inputMs": 411.5,
-      "submitMs": 327.3
-    },
-    {
-      "round": 5,
-      "width": 390,
-      "step": "rep",
-      "inputMs": 139.8,
-      "submitMs": 74.9
-    },
-    {
-      "round": 5,
-      "width": 390,
-      "step": "lead",
-      "inputMs": 249.6,
-      "submitMs": 180.8
-    },
-    {
-      "round": 5,
-      "width": 390,
-      "step": "finance",
-      "inputMs": 291,
-      "submitMs": 229.1
-    },
-    {
-      "round": 5,
-      "width": 390,
       "step": "stage",
-      "inputMs": 288,
-      "submitMs": 237.6
+      "inputMs": 233.8,
+      "submitMs": 184.4
     },
     {
       "round": 5,
       "width": 390,
       "step": "selection",
-      "inputMs": 287.8,
-      "submitMs": 269.3
+      "inputMs": 324.2,
+      "submitMs": 306.5
     },
     {
       "round": 6,
       "width": 390,
       "step": "board",
-      "inputMs": 370.5,
-      "submitMs": 262.6
+      "inputMs": 327.7,
+      "submitMs": 212.6
     },
     {
       "round": 6,
       "width": 390,
       "step": "priority",
-      "inputMs": 262.6,
-      "submitMs": 202.7
+      "inputMs": 243.6,
+      "submitMs": 168.3
     },
     {
       "round": 6,
       "width": 390,
       "step": "commission",
-      "inputMs": 225.8,
-      "submitMs": 167.2
-    },
-    {
-      "round": 6,
-      "width": 390,
-      "step": "chart",
-      "inputMs": 251.8,
-      "submitMs": 163.8
-    },
-    {
-      "round": 6,
-      "width": 390,
-      "step": "bins",
-      "inputMs": 258.6,
-      "submitMs": 192.6
-    },
-    {
-      "round": 6,
-      "width": 390,
-      "step": "dark",
-      "inputMs": 416.9,
-      "submitMs": 337.5
-    },
-    {
-      "round": 6,
-      "width": 390,
-      "step": "rep",
-      "inputMs": 235.6,
-      "submitMs": 151.6
-    },
-    {
-      "round": 6,
-      "width": 390,
-      "step": "lead",
-      "inputMs": 218.8,
-      "submitMs": 163.1
-    },
-    {
-      "round": 6,
-      "width": 390,
-      "step": "finance",
-      "inputMs": 253,
-      "submitMs": 191.6
-    },
-    {
-      "round": 6,
-      "width": 390,
-      "step": "stage",
-      "inputMs": 256.6,
-      "submitMs": 202.6
-    },
-    {
-      "round": 6,
-      "width": 390,
-      "step": "selection",
-      "inputMs": 253,
-      "submitMs": 236.3
-    },
-    {
-      "round": 6,
-      "width": 1440,
-      "step": "board",
-      "inputMs": 310,
-      "submitMs": 178.4
-    },
-    {
-      "round": 6,
-      "width": 1440,
-      "step": "priority",
-      "inputMs": 230.5,
-      "submitMs": 117.2
-    },
-    {
-      "round": 6,
-      "width": 1440,
-      "step": "commission",
-      "inputMs": 291.9,
-      "submitMs": 140.5
-    },
-    {
-      "round": 6,
-      "width": 1440,
-      "step": "chart",
-      "inputMs": 310.8,
-      "submitMs": 172.8
-    },
-    {
-      "round": 6,
-      "width": 1440,
-      "step": "bins",
-      "inputMs": 226.7,
-      "submitMs": 146.4
-    },
-    {
-      "round": 6,
-      "width": 1440,
-      "step": "dark",
-      "inputMs": 462.5,
-      "submitMs": 359.9
-    },
-    {
-      "round": 6,
-      "width": 1440,
-      "step": "rep",
-      "inputMs": 259.5,
-      "submitMs": 157.2
-    },
-    {
-      "round": 6,
-      "width": 1440,
-      "step": "lead",
-      "inputMs": 280.7,
-      "submitMs": 154.7
-    },
-    {
-      "round": 6,
-      "width": 1440,
-      "step": "finance",
-      "inputMs": 335.4,
-      "submitMs": 201.4
-    },
-    {
-      "round": 6,
-      "width": 1440,
-      "step": "stage",
-      "inputMs": 263.1,
+      "inputMs": 220.7,
       "submitMs": 166.3
     },
     {
       "round": 6,
+      "width": 390,
+      "step": "chart",
+      "inputMs": 366,
+      "submitMs": 260.2
+    },
+    {
+      "round": 6,
+      "width": 390,
+      "step": "bins",
+      "inputMs": 273.1,
+      "submitMs": 200.1
+    },
+    {
+      "round": 6,
+      "width": 390,
+      "step": "dark",
+      "inputMs": 481.5,
+      "submitMs": 390.9
+    },
+    {
+      "round": 6,
+      "width": 390,
+      "step": "rep",
+      "inputMs": 176.2,
+      "submitMs": 92.6
+    },
+    {
+      "round": 6,
+      "width": 390,
+      "step": "lead",
+      "inputMs": 311.5,
+      "submitMs": 215.5
+    },
+    {
+      "round": 6,
+      "width": 390,
+      "step": "finance",
+      "inputMs": 236.6,
+      "submitMs": 165
+    },
+    {
+      "round": 6,
+      "width": 390,
+      "step": "stage",
+      "inputMs": 249.4,
+      "submitMs": 195.3
+    },
+    {
+      "round": 6,
+      "width": 390,
+      "step": "selection",
+      "inputMs": 252.8,
+      "submitMs": 231.8
+    },
+    {
+      "round": 6,
+      "width": 1440,
+      "step": "board",
+      "inputMs": 404.8,
+      "submitMs": 272
+    },
+    {
+      "round": 6,
+      "width": 1440,
+      "step": "priority",
+      "inputMs": 220.4,
+      "submitMs": 126.4
+    },
+    {
+      "round": 6,
+      "width": 1440,
+      "step": "commission",
+      "inputMs": 299.2,
+      "submitMs": 163.3
+    },
+    {
+      "round": 6,
+      "width": 1440,
+      "step": "chart",
+      "inputMs": 357.7,
+      "submitMs": 230.4
+    },
+    {
+      "round": 6,
+      "width": 1440,
+      "step": "bins",
+      "inputMs": 334.1,
+      "submitMs": 257.2
+    },
+    {
+      "round": 6,
+      "width": 1440,
+      "step": "dark",
+      "inputMs": 579.5,
+      "submitMs": 474.2
+    },
+    {
+      "round": 6,
+      "width": 1440,
+      "step": "rep",
+      "inputMs": 253.1,
+      "submitMs": 137.3
+    },
+    {
+      "round": 6,
+      "width": 1440,
+      "step": "lead",
+      "inputMs": 555,
+      "submitMs": 413.8
+    },
+    {
+      "round": 6,
+      "width": 1440,
+      "step": "finance",
+      "inputMs": 352.4,
+      "submitMs": 221.4
+    },
+    {
+      "round": 6,
+      "width": 1440,
+      "step": "stage",
+      "inputMs": 303.8,
+      "submitMs": 190.7
+    },
+    {
+      "round": 6,
       "width": 1440,
       "step": "selection",
-      "inputMs": 234.4,
-      "submitMs": 200.4
+      "inputMs": 214.2,
+      "submitMs": 182.8
     },
     {
       "round": 7,
       "width": 1440,
       "step": "board",
-      "inputMs": 234.1,
-      "submitMs": 130
+      "inputMs": 306.8,
+      "submitMs": 180.3
     },
     {
       "round": 7,
       "width": 1440,
       "step": "priority",
-      "inputMs": 231.1,
-      "submitMs": 147.4
+      "inputMs": 240.9,
+      "submitMs": 134.1
     },
     {
       "round": 7,
       "width": 1440,
       "step": "commission",
-      "inputMs": 315.9,
-      "submitMs": 179.1
+      "inputMs": 303,
+      "submitMs": 172.9
     },
     {
       "round": 7,
       "width": 1440,
       "step": "chart",
-      "inputMs": 269.1,
-      "submitMs": 147.9
+      "inputMs": 340.2,
+      "submitMs": 212.4
     },
     {
       "round": 7,
       "width": 1440,
       "step": "bins",
-      "inputMs": 245.8,
-      "submitMs": 169.5
+      "inputMs": 232.9,
+      "submitMs": 160.4
     },
     {
       "round": 7,
       "width": 1440,
       "step": "dark",
-      "inputMs": 328.4,
-      "submitMs": 236
+      "inputMs": 342.9,
+      "submitMs": 257.3
     },
     {
       "round": 7,
       "width": 1440,
       "step": "rep",
-      "inputMs": 233.7,
-      "submitMs": 135.3
+      "inputMs": 215.9,
+      "submitMs": 121.5
     },
     {
       "round": 7,
       "width": 1440,
       "step": "lead",
-      "inputMs": 302,
-      "submitMs": 165.2
+      "inputMs": 325.9,
+      "submitMs": 160.6
     },
     {
       "round": 7,
       "width": 1440,
       "step": "finance",
-      "inputMs": 267.5,
-      "submitMs": 150.9
+      "inputMs": 280.1,
+      "submitMs": 167.6
     },
     {
       "round": 7,
       "width": 1440,
       "step": "stage",
-      "inputMs": 234.4,
-      "submitMs": 142.7
-    },
-    {
-      "round": 7,
-      "width": 1440,
-      "step": "selection",
-      "inputMs": 240.6,
-      "submitMs": 207.4
-    },
-    {
-      "round": 7,
-      "width": 390,
-      "step": "board",
-      "inputMs": 360.8,
-      "submitMs": 268.1
-    },
-    {
-      "round": 7,
-      "width": 390,
-      "step": "priority",
-      "inputMs": 363.8,
-      "submitMs": 304.3
-    },
-    {
-      "round": 7,
-      "width": 390,
-      "step": "commission",
-      "inputMs": 327.3,
-      "submitMs": 282.5
-    },
-    {
-      "round": 7,
-      "width": 390,
-      "step": "chart",
-      "inputMs": 192.7,
-      "submitMs": 111.2
-    },
-    {
-      "round": 7,
-      "width": 390,
-      "step": "bins",
-      "inputMs": 224.9,
-      "submitMs": 169.7
-    },
-    {
-      "round": 7,
-      "width": 390,
-      "step": "dark",
-      "inputMs": 389.9,
-      "submitMs": 320.2
-    },
-    {
-      "round": 7,
-      "width": 390,
-      "step": "rep",
-      "inputMs": 139.1,
-      "submitMs": 67.6
-    },
-    {
-      "round": 7,
-      "width": 390,
-      "step": "lead",
-      "inputMs": 327,
-      "submitMs": 264.5
-    },
-    {
-      "round": 7,
-      "width": 390,
-      "step": "finance",
-      "inputMs": 308.8,
-      "submitMs": 252.6
-    },
-    {
-      "round": 7,
-      "width": 390,
-      "step": "stage",
-      "inputMs": 338.2,
-      "submitMs": 290.4
-    },
-    {
-      "round": 7,
-      "width": 390,
-      "step": "selection",
-      "inputMs": 281.3,
-      "submitMs": 263.6
-    },
-    {
-      "round": 8,
-      "width": 390,
-      "step": "board",
-      "inputMs": 374.6,
-      "submitMs": 276.6
-    },
-    {
-      "round": 8,
-      "width": 390,
-      "step": "priority",
-      "inputMs": 224.3,
-      "submitMs": 166
-    },
-    {
-      "round": 8,
-      "width": 390,
-      "step": "commission",
-      "inputMs": 271.6,
-      "submitMs": 228.3
-    },
-    {
-      "round": 8,
-      "width": 390,
-      "step": "chart",
-      "inputMs": 271.2,
-      "submitMs": 193.4
-    },
-    {
-      "round": 8,
-      "width": 390,
-      "step": "bins",
-      "inputMs": 275.5,
-      "submitMs": 216
-    },
-    {
-      "round": 8,
-      "width": 390,
-      "step": "dark",
-      "inputMs": 395.7,
-      "submitMs": 327.2
-    },
-    {
-      "round": 8,
-      "width": 390,
-      "step": "rep",
-      "inputMs": 136.2,
-      "submitMs": 68.2
-    },
-    {
-      "round": 8,
-      "width": 390,
-      "step": "lead",
-      "inputMs": 228.1,
-      "submitMs": 166.4
-    },
-    {
-      "round": 8,
-      "width": 390,
-      "step": "finance",
       "inputMs": 280.5,
-      "submitMs": 229.1
+      "submitMs": 182.8
     },
     {
-      "round": 8,
-      "width": 390,
-      "step": "stage",
-      "inputMs": 273.8,
-      "submitMs": 230.3
-    },
-    {
-      "round": 8,
-      "width": 390,
-      "step": "selection",
-      "inputMs": 268.9,
-      "submitMs": 252.3
-    },
-    {
-      "round": 8,
-      "width": 1440,
-      "step": "board",
-      "inputMs": 243,
-      "submitMs": 136.9
-    },
-    {
-      "round": 8,
-      "width": 1440,
-      "step": "priority",
-      "inputMs": 237.1,
-      "submitMs": 140.8
-    },
-    {
-      "round": 8,
-      "width": 1440,
-      "step": "commission",
-      "inputMs": 386.7,
-      "submitMs": 244.1
-    },
-    {
-      "round": 8,
-      "width": 1440,
-      "step": "chart",
-      "inputMs": 259.7,
-      "submitMs": 131.6
-    },
-    {
-      "round": 8,
-      "width": 1440,
-      "step": "bins",
-      "inputMs": 221.2,
-      "submitMs": 132
-    },
-    {
-      "round": 8,
-      "width": 1440,
-      "step": "dark",
-      "inputMs": 435.4,
-      "submitMs": 348.4
-    },
-    {
-      "round": 8,
-      "width": 1440,
-      "step": "rep",
-      "inputMs": 238.3,
-      "submitMs": 141.4
-    },
-    {
-      "round": 8,
-      "width": 1440,
-      "step": "lead",
-      "inputMs": 357.9,
-      "submitMs": 241.8
-    },
-    {
-      "round": 8,
-      "width": 1440,
-      "step": "finance",
-      "inputMs": 249.7,
-      "submitMs": 132.7
-    },
-    {
-      "round": 8,
-      "width": 1440,
-      "step": "stage",
-      "inputMs": 209.9,
-      "submitMs": 114
-    },
-    {
-      "round": 8,
+      "round": 7,
       "width": 1440,
       "step": "selection",
-      "inputMs": 204.3,
-      "submitMs": 167.1
+      "inputMs": 212.8,
+      "submitMs": 174.9
     },
     {
-      "round": 9,
-      "width": 1440,
-      "step": "board",
-      "inputMs": 349,
-      "submitMs": 246.1
-    },
-    {
-      "round": 9,
-      "width": 1440,
-      "step": "priority",
-      "inputMs": 334,
-      "submitMs": 255.3
-    },
-    {
-      "round": 9,
-      "width": 1440,
-      "step": "commission",
-      "inputMs": 301.4,
-      "submitMs": 173.5
-    },
-    {
-      "round": 9,
-      "width": 1440,
-      "step": "chart",
-      "inputMs": 265.1,
-      "submitMs": 144.2
-    },
-    {
-      "round": 9,
-      "width": 1440,
-      "step": "bins",
-      "inputMs": 232.7,
-      "submitMs": 147
-    },
-    {
-      "round": 9,
-      "width": 1440,
-      "step": "dark",
-      "inputMs": 394.5,
-      "submitMs": 303.8
-    },
-    {
-      "round": 9,
-      "width": 1440,
-      "step": "rep",
-      "inputMs": 175,
-      "submitMs": 79.9
-    },
-    {
-      "round": 9,
-      "width": 1440,
-      "step": "lead",
-      "inputMs": 328.8,
-      "submitMs": 190.4
-    },
-    {
-      "round": 9,
-      "width": 1440,
-      "step": "finance",
-      "inputMs": 338,
-      "submitMs": 233.7
-    },
-    {
-      "round": 9,
-      "width": 1440,
-      "step": "stage",
-      "inputMs": 337.6,
-      "submitMs": 250.7
-    },
-    {
-      "round": 9,
-      "width": 1440,
-      "step": "selection",
-      "inputMs": 227,
-      "submitMs": 195.8
-    },
-    {
-      "round": 9,
+      "round": 7,
       "width": 390,
       "step": "board",
-      "inputMs": 423.7,
-      "submitMs": 324.9
+      "inputMs": 239,
+      "submitMs": 128.2
     },
     {
-      "round": 9,
+      "round": 7,
       "width": 390,
       "step": "priority",
-      "inputMs": 337.4,
-      "submitMs": 279.7
+      "inputMs": 269.1,
+      "submitMs": 215.9
     },
     {
-      "round": 9,
+      "round": 7,
       "width": 390,
       "step": "commission",
-      "inputMs": 327.1,
-      "submitMs": 284.3
+      "inputMs": 272.5,
+      "submitMs": 218
     },
     {
-      "round": 9,
+      "round": 7,
       "width": 390,
       "step": "chart",
-      "inputMs": 339.3,
-      "submitMs": 261.6
+      "inputMs": 255.1,
+      "submitMs": 181.3
     },
     {
-      "round": 9,
+      "round": 7,
       "width": 390,
       "step": "bins",
-      "inputMs": 338.9,
-      "submitMs": 288.1
+      "inputMs": 157.3,
+      "submitMs": 103
     },
     {
-      "round": 9,
+      "round": 7,
       "width": 390,
       "step": "dark",
-      "inputMs": 375.1,
-      "submitMs": 308.3
+      "inputMs": 415.2,
+      "submitMs": 341.4
     },
     {
-      "round": 9,
+      "round": 7,
       "width": 390,
       "step": "rep",
-      "inputMs": 126.2,
-      "submitMs": 60.6
+      "inputMs": 354.9,
+      "submitMs": 278.4
     },
     {
-      "round": 9,
+      "round": 7,
       "width": 390,
       "step": "lead",
-      "inputMs": 343.7,
-      "submitMs": 282.2
+      "inputMs": 251.5,
+      "submitMs": 199.9
     },
     {
-      "round": 9,
+      "round": 7,
       "width": 390,
       "step": "finance",
-      "inputMs": 340.7,
-      "submitMs": 291.8
-    },
-    {
-      "round": 9,
-      "width": 390,
-      "step": "stage",
-      "inputMs": 338.6,
-      "submitMs": 293.1
-    },
-    {
-      "round": 9,
-      "width": 390,
-      "step": "selection",
-      "inputMs": 223.3,
-      "submitMs": 207.7
-    },
-    {
-      "round": 10,
-      "width": 390,
-      "step": "board",
-      "inputMs": 274.2,
-      "submitMs": 166.5
-    },
-    {
-      "round": 10,
-      "width": 390,
-      "step": "priority",
-      "inputMs": 292.3,
-      "submitMs": 227.7
-    },
-    {
-      "round": 10,
-      "width": 390,
-      "step": "commission",
-      "inputMs": 205.3,
-      "submitMs": 157
-    },
-    {
-      "round": 10,
-      "width": 390,
-      "step": "chart",
-      "inputMs": 207,
-      "submitMs": 124.2
-    },
-    {
-      "round": 10,
-      "width": 390,
-      "step": "bins",
-      "inputMs": 332.7,
-      "submitMs": 271.3
-    },
-    {
-      "round": 10,
-      "width": 390,
-      "step": "dark",
-      "inputMs": 344.5,
-      "submitMs": 274.7
-    },
-    {
-      "round": 10,
-      "width": 390,
-      "step": "rep",
-      "inputMs": 140.7,
-      "submitMs": 81.9
-    },
-    {
-      "round": 10,
-      "width": 390,
-      "step": "lead",
-      "inputMs": 329,
-      "submitMs": 268.4
-    },
-    {
-      "round": 10,
-      "width": 390,
-      "step": "finance",
-      "inputMs": 336.4,
-      "submitMs": 270.9
-    },
-    {
-      "round": 10,
-      "width": 390,
-      "step": "stage",
-      "inputMs": 308.1,
-      "submitMs": 257.1
-    },
-    {
-      "round": 10,
-      "width": 390,
-      "step": "selection",
-      "inputMs": 334,
-      "submitMs": 313.9
-    },
-    {
-      "round": 10,
-      "width": 1440,
-      "step": "board",
-      "inputMs": 274.5,
-      "submitMs": 174.4
-    },
-    {
-      "round": 10,
-      "width": 1440,
-      "step": "priority",
-      "inputMs": 213.4,
-      "submitMs": 131.3
-    },
-    {
-      "round": 10,
-      "width": 1440,
-      "step": "commission",
-      "inputMs": 278.3,
-      "submitMs": 148.5
-    },
-    {
-      "round": 10,
-      "width": 1440,
-      "step": "chart",
-      "inputMs": 252.5,
-      "submitMs": 133.5
-    },
-    {
-      "round": 10,
-      "width": 1440,
-      "step": "bins",
-      "inputMs": 245.8,
-      "submitMs": 168
-    },
-    {
-      "round": 10,
-      "width": 1440,
-      "step": "dark",
-      "inputMs": 344.5,
-      "submitMs": 234.3
-    },
-    {
-      "round": 10,
-      "width": 1440,
-      "step": "rep",
-      "inputMs": 249.2,
-      "submitMs": 131.2
-    },
-    {
-      "round": 10,
-      "width": 1440,
-      "step": "lead",
-      "inputMs": 344.9,
-      "submitMs": 218.7
-    },
-    {
-      "round": 10,
-      "width": 1440,
-      "step": "finance",
-      "inputMs": 306.1,
+      "inputMs": 253,
       "submitMs": 197.7
     },
     {
-      "round": 10,
-      "width": 1440,
+      "round": 7,
+      "width": 390,
       "step": "stage",
-      "inputMs": 307.7,
-      "submitMs": 204.4
+      "inputMs": 254,
+      "submitMs": 204.6
     },
     {
-      "round": 10,
-      "width": 1440,
+      "round": 7,
+      "width": 390,
       "step": "selection",
-      "inputMs": 302.4,
-      "submitMs": 260.7
-    },
-    {
-      "round": 11,
-      "width": 1440,
-      "step": "board",
-      "inputMs": 422.5,
-      "submitMs": 315.6
-    },
-    {
-      "round": 11,
-      "width": 1440,
-      "step": "priority",
-      "inputMs": 335.2,
-      "submitMs": 262.5
-    },
-    {
-      "round": 11,
-      "width": 1440,
-      "step": "commission",
-      "inputMs": 434.2,
-      "submitMs": 277.1
-    },
-    {
-      "round": 11,
-      "width": 1440,
-      "step": "chart",
-      "inputMs": 451.6,
-      "submitMs": 304.5
-    },
-    {
-      "round": 11,
-      "width": 1440,
-      "step": "bins",
-      "inputMs": 332.5,
-      "submitMs": 247.6
-    },
-    {
-      "round": 11,
-      "width": 1440,
-      "step": "dark",
-      "inputMs": 582.9,
-      "submitMs": 483.9
-    },
-    {
-      "round": 11,
-      "width": 1440,
-      "step": "rep",
-      "inputMs": 270.7,
-      "submitMs": 155.3
-    },
-    {
-      "round": 11,
-      "width": 1440,
-      "step": "lead",
-      "inputMs": 333.4,
-      "submitMs": 231.4
-    },
-    {
-      "round": 11,
-      "width": 1440,
-      "step": "finance",
-      "inputMs": 337.5,
-      "submitMs": 233.7
-    },
-    {
-      "round": 11,
-      "width": 1440,
-      "step": "stage",
-      "inputMs": 338.3,
+      "inputMs": 255.6,
       "submitMs": 239.8
     },
     {
-      "round": 11,
-      "width": 1440,
-      "step": "selection",
-      "inputMs": 336,
-      "submitMs": 305.1
-    },
-    {
-      "round": 11,
+      "round": 8,
       "width": 390,
       "step": "board",
-      "inputMs": 533,
-      "submitMs": 423
+      "inputMs": 323,
+      "submitMs": 219.9
     },
     {
-      "round": 11,
+      "round": 8,
       "width": 390,
       "step": "priority",
-      "inputMs": 454.9,
-      "submitMs": 400.7
+      "inputMs": 248.6,
+      "submitMs": 190.1
     },
     {
-      "round": 11,
+      "round": 8,
       "width": 390,
       "step": "commission",
-      "inputMs": 325.8,
-      "submitMs": 258.8
+      "inputMs": 255.2,
+      "submitMs": 198.6
     },
     {
-      "round": 11,
+      "round": 8,
       "width": 390,
       "step": "chart",
-      "inputMs": 336.3,
-      "submitMs": 241.9
+      "inputMs": 287.4,
+      "submitMs": 193.6
     },
     {
-      "round": 11,
+      "round": 8,
       "width": 390,
       "step": "bins",
-      "inputMs": 336,
-      "submitMs": 269.1
+      "inputMs": 253.5,
+      "submitMs": 186.7
     },
     {
-      "round": 11,
+      "round": 8,
       "width": 390,
       "step": "dark",
-      "inputMs": 630,
-      "submitMs": 546.8
+      "inputMs": 450,
+      "submitMs": 364.9
     },
     {
-      "round": 11,
+      "round": 8,
       "width": 390,
       "step": "rep",
-      "inputMs": 357.1,
-      "submitMs": 277.6
+      "inputMs": 233.1,
+      "submitMs": 151.9
     },
     {
-      "round": 11,
+      "round": 8,
       "width": 390,
       "step": "lead",
-      "inputMs": 206,
-      "submitMs": 146.6
+      "inputMs": 265.3,
+      "submitMs": 198.4
     },
     {
-      "round": 11,
+      "round": 8,
       "width": 390,
       "step": "finance",
-      "inputMs": 265,
-      "submitMs": 199.3
+      "inputMs": 222.8,
+      "submitMs": 164.9
     },
     {
-      "round": 11,
+      "round": 8,
       "width": 390,
       "step": "stage",
-      "inputMs": 250,
+      "inputMs": 252,
+      "submitMs": 207.3
+    },
+    {
+      "round": 8,
+      "width": 390,
+      "step": "selection",
+      "inputMs": 253.9,
+      "submitMs": 234.2
+    },
+    {
+      "round": 8,
+      "width": 1440,
+      "step": "board",
+      "inputMs": 300.7,
+      "submitMs": 201.5
+    },
+    {
+      "round": 8,
+      "width": 1440,
+      "step": "priority",
+      "inputMs": 264.6,
+      "submitMs": 176.9
+    },
+    {
+      "round": 8,
+      "width": 1440,
+      "step": "commission",
+      "inputMs": 408.2,
+      "submitMs": 232.7
+    },
+    {
+      "round": 8,
+      "width": 1440,
+      "step": "chart",
+      "inputMs": 327.9,
+      "submitMs": 142.1
+    },
+    {
+      "round": 8,
+      "width": 1440,
+      "step": "bins",
+      "inputMs": 236.5,
+      "submitMs": 175.2
+    },
+    {
+      "round": 8,
+      "width": 1440,
+      "step": "dark",
+      "inputMs": 338.8,
+      "submitMs": 230.1
+    },
+    {
+      "round": 8,
+      "width": 1440,
+      "step": "rep",
+      "inputMs": 334,
+      "submitMs": 243.9
+    },
+    {
+      "round": 8,
+      "width": 1440,
+      "step": "lead",
+      "inputMs": 362.3,
+      "submitMs": 185.5
+    },
+    {
+      "round": 8,
+      "width": 1440,
+      "step": "finance",
+      "inputMs": 348.8,
+      "submitMs": 192.9
+    },
+    {
+      "round": 8,
+      "width": 1440,
+      "step": "stage",
+      "inputMs": 276.2,
+      "submitMs": 143.8
+    },
+    {
+      "round": 8,
+      "width": 1440,
+      "step": "selection",
+      "inputMs": 234.7,
+      "submitMs": 193.3
+    },
+    {
+      "round": 9,
+      "width": 1440,
+      "step": "board",
+      "inputMs": 566.1,
+      "submitMs": 432.2
+    },
+    {
+      "round": 9,
+      "width": 1440,
+      "step": "priority",
+      "inputMs": 566.8,
+      "submitMs": 455
+    },
+    {
+      "round": 9,
+      "width": 1440,
+      "step": "commission",
+      "inputMs": 428.7,
+      "submitMs": 245.4
+    },
+    {
+      "round": 9,
+      "width": 1440,
+      "step": "chart",
+      "inputMs": 451,
+      "submitMs": 283.8
+    },
+    {
+      "round": 9,
+      "width": 1440,
+      "step": "bins",
+      "inputMs": 334.1,
+      "submitMs": 236.6
+    },
+    {
+      "round": 9,
+      "width": 1440,
+      "step": "dark",
+      "inputMs": 456.4,
+      "submitMs": 325.9
+    },
+    {
+      "round": 9,
+      "width": 1440,
+      "step": "rep",
+      "inputMs": 295.4,
+      "submitMs": 174.6
+    },
+    {
+      "round": 9,
+      "width": 1440,
+      "step": "lead",
+      "inputMs": 477.8,
+      "submitMs": 335.2
+    },
+    {
+      "round": 9,
+      "width": 1440,
+      "step": "finance",
+      "inputMs": 450.9,
+      "submitMs": 259.2
+    },
+    {
+      "round": 9,
+      "width": 1440,
+      "step": "stage",
+      "inputMs": 451.3,
+      "submitMs": 326.9
+    },
+    {
+      "round": 9,
+      "width": 1440,
+      "step": "selection",
+      "inputMs": 333,
+      "submitMs": 288
+    },
+    {
+      "round": 9,
+      "width": 390,
+      "step": "board",
+      "inputMs": 392,
+      "submitMs": 273.6
+    },
+    {
+      "round": 9,
+      "width": 390,
+      "step": "priority",
+      "inputMs": 208.3,
+      "submitMs": 132.7
+    },
+    {
+      "round": 9,
+      "width": 390,
+      "step": "commission",
+      "inputMs": 224.5,
+      "submitMs": 166.2
+    },
+    {
+      "round": 9,
+      "width": 390,
+      "step": "chart",
+      "inputMs": 417.7,
+      "submitMs": 295.2
+    },
+    {
+      "round": 9,
+      "width": 390,
+      "step": "bins",
+      "inputMs": 295.2,
+      "submitMs": 214.7
+    },
+    {
+      "round": 9,
+      "width": 390,
+      "step": "dark",
+      "inputMs": 494,
+      "submitMs": 402.8
+    },
+    {
+      "round": 9,
+      "width": 390,
+      "step": "rep",
+      "inputMs": 174.6,
+      "submitMs": 88.6
+    },
+    {
+      "round": 9,
+      "width": 390,
+      "step": "lead",
+      "inputMs": 321.1,
+      "submitMs": 217.7
+    },
+    {
+      "round": 9,
+      "width": 390,
+      "step": "finance",
+      "inputMs": 290,
+      "submitMs": 218.6
+    },
+    {
+      "round": 9,
+      "width": 390,
+      "step": "stage",
+      "inputMs": 308,
+      "submitMs": 254.1
+    },
+    {
+      "round": 9,
+      "width": 390,
+      "step": "selection",
+      "inputMs": 302.4,
+      "submitMs": 282.1
+    },
+    {
+      "round": 10,
+      "width": 390,
+      "step": "board",
+      "inputMs": 342.2,
+      "submitMs": 211.8
+    },
+    {
+      "round": 10,
+      "width": 390,
+      "step": "priority",
+      "inputMs": 294.4,
+      "submitMs": 224.9
+    },
+    {
+      "round": 10,
+      "width": 390,
+      "step": "commission",
+      "inputMs": 295.7,
+      "submitMs": 231.6
+    },
+    {
+      "round": 10,
+      "width": 390,
+      "step": "chart",
+      "inputMs": 385.2,
+      "submitMs": 271.5
+    },
+    {
+      "round": 10,
+      "width": 390,
+      "step": "bins",
+      "inputMs": 283.9,
+      "submitMs": 208.2
+    },
+    {
+      "round": 10,
+      "width": 390,
+      "step": "dark",
+      "inputMs": 487.3,
+      "submitMs": 398.1
+    },
+    {
+      "round": 10,
+      "width": 390,
+      "step": "rep",
+      "inputMs": 185.8,
+      "submitMs": 92.8
+    },
+    {
+      "round": 10,
+      "width": 390,
+      "step": "lead",
+      "inputMs": 403.7,
+      "submitMs": 300.5
+    },
+    {
+      "round": 10,
+      "width": 390,
+      "step": "finance",
+      "inputMs": 324.1,
+      "submitMs": 254.6
+    },
+    {
+      "round": 10,
+      "width": 390,
+      "step": "stage",
+      "inputMs": 256.3,
       "submitMs": 198
     },
     {
+      "round": 10,
+      "width": 390,
+      "step": "selection",
+      "inputMs": 260.3,
+      "submitMs": 237.3
+    },
+    {
+      "round": 10,
+      "width": 1440,
+      "step": "board",
+      "inputMs": 279.2,
+      "submitMs": 147.6
+    },
+    {
+      "round": 10,
+      "width": 1440,
+      "step": "priority",
+      "inputMs": 319.8,
+      "submitMs": 205.9
+    },
+    {
+      "round": 10,
+      "width": 1440,
+      "step": "commission",
+      "inputMs": 311.7,
+      "submitMs": 179.2
+    },
+    {
+      "round": 10,
+      "width": 1440,
+      "step": "chart",
+      "inputMs": 345,
+      "submitMs": 227.1
+    },
+    {
+      "round": 10,
+      "width": 1440,
+      "step": "bins",
+      "inputMs": 223.6,
+      "submitMs": 155.3
+    },
+    {
+      "round": 10,
+      "width": 1440,
+      "step": "dark",
+      "inputMs": 377.9,
+      "submitMs": 272.6
+    },
+    {
+      "round": 10,
+      "width": 1440,
+      "step": "rep",
+      "inputMs": 271.9,
+      "submitMs": 150.6
+    },
+    {
+      "round": 10,
+      "width": 1440,
+      "step": "lead",
+      "inputMs": 347.6,
+      "submitMs": 217
+    },
+    {
+      "round": 10,
+      "width": 1440,
+      "step": "finance",
+      "inputMs": 290,
+      "submitMs": 140.1
+    },
+    {
+      "round": 10,
+      "width": 1440,
+      "step": "stage",
+      "inputMs": 315.8,
+      "submitMs": 187.1
+    },
+    {
+      "round": 10,
+      "width": 1440,
+      "step": "selection",
+      "inputMs": 181.2,
+      "submitMs": 128.9
+    },
+    {
+      "round": 11,
+      "width": 1440,
+      "step": "board",
+      "inputMs": 247.8,
+      "submitMs": 139.6
+    },
+    {
+      "round": 11,
+      "width": 1440,
+      "step": "priority",
+      "inputMs": 247.9,
+      "submitMs": 164.1
+    },
+    {
+      "round": 11,
+      "width": 1440,
+      "step": "commission",
+      "inputMs": 311.9,
+      "submitMs": 174.2
+    },
+    {
+      "round": 11,
+      "width": 1440,
+      "step": "chart",
+      "inputMs": 324.5,
+      "submitMs": 193.2
+    },
+    {
+      "round": 11,
+      "width": 1440,
+      "step": "bins",
+      "inputMs": 333.6,
+      "submitMs": 260.1
+    },
+    {
+      "round": 11,
+      "width": 1440,
+      "step": "dark",
+      "inputMs": 458.8,
+      "submitMs": 359.7
+    },
+    {
+      "round": 11,
+      "width": 1440,
+      "step": "rep",
+      "inputMs": 243.2,
+      "submitMs": 147.5
+    },
+    {
+      "round": 11,
+      "width": 1440,
+      "step": "lead",
+      "inputMs": 334.4,
+      "submitMs": 220.7
+    },
+    {
+      "round": 11,
+      "width": 1440,
+      "step": "finance",
+      "inputMs": 336.7,
+      "submitMs": 214.9
+    },
+    {
+      "round": 11,
+      "width": 1440,
+      "step": "stage",
+      "inputMs": 412.2,
+      "submitMs": 306.5
+    },
+    {
+      "round": 11,
+      "width": 1440,
+      "step": "selection",
+      "inputMs": 236.2,
+      "submitMs": 200.1
+    },
+    {
+      "round": 11,
+      "width": 390,
+      "step": "board",
+      "inputMs": 349.7,
+      "submitMs": 227.7
+    },
+    {
+      "round": 11,
+      "width": 390,
+      "step": "priority",
+      "inputMs": 283.5,
+      "submitMs": 220.3
+    },
+    {
+      "round": 11,
+      "width": 390,
+      "step": "commission",
+      "inputMs": 181.2,
+      "submitMs": 136.4
+    },
+    {
+      "round": 11,
+      "width": 390,
+      "step": "chart",
+      "inputMs": 303.9,
+      "submitMs": 227.2
+    },
+    {
+      "round": 11,
+      "width": 390,
+      "step": "bins",
+      "inputMs": 223.3,
+      "submitMs": 166.4
+    },
+    {
+      "round": 11,
+      "width": 390,
+      "step": "dark",
+      "inputMs": 326.4,
+      "submitMs": 254.5
+    },
+    {
+      "round": 11,
+      "width": 390,
+      "step": "rep",
+      "inputMs": 132.7,
+      "submitMs": 72.8
+    },
+    {
+      "round": 11,
+      "width": 390,
+      "step": "lead",
+      "inputMs": 138.5,
+      "submitMs": 74.9
+    },
+    {
+      "round": 11,
+      "width": 390,
+      "step": "finance",
+      "inputMs": 172.9,
+      "submitMs": 118.3
+    },
+    {
+      "round": 11,
+      "width": 390,
+      "step": "stage",
+      "inputMs": 285.2,
+      "submitMs": 243
+    },
+    {
       "round": 11,
       "width": 390,
       "step": "selection",
-      "inputMs": 215.3,
-      "submitMs": 196
+      "inputMs": 226.7,
+      "submitMs": 210.5
     },
     {
       "round": 12,
       "width": 390,
       "step": "board",
-      "inputMs": 368.9,
-      "submitMs": 249.3
+      "inputMs": 295.6,
+      "submitMs": 189.7
     },
     {
       "round": 12,
       "width": 390,
       "step": "priority",
-      "inputMs": 382.8,
-      "submitMs": 307
+      "inputMs": 298.8,
+      "submitMs": 237.4
     },
     {
       "round": 12,
       "width": 390,
       "step": "commission",
-      "inputMs": 276.3,
-      "submitMs": 210.7
+      "inputMs": 204.7,
+      "submitMs": 156.4
     },
     {
       "round": 12,
       "width": 390,
       "step": "chart",
-      "inputMs": 276.4,
-      "submitMs": 164.6
+      "inputMs": 220.4,
+      "submitMs": 139.6
     },
     {
       "round": 12,
       "width": 390,
       "step": "bins",
-      "inputMs": 235.7,
-      "submitMs": 161.2
+      "inputMs": 300.4,
+      "submitMs": 242.5
     },
     {
       "round": 12,
       "width": 390,
       "step": "dark",
-      "inputMs": 438.4,
-      "submitMs": 341.2
+      "inputMs": 378.3,
+      "submitMs": 297.2
     },
     {
       "round": 12,
       "width": 390,
       "step": "rep",
-      "inputMs": 169.1,
-      "submitMs": 94.2
+      "inputMs": 139.4,
+      "submitMs": 66.9
     },
     {
       "round": 12,
       "width": 390,
       "step": "lead",
-      "inputMs": 214.2,
-      "submitMs": 115.8
+      "inputMs": 326,
+      "submitMs": 245
     },
     {
       "round": 12,
       "width": 390,
       "step": "finance",
-      "inputMs": 314.8,
-      "submitMs": 239.3
+      "inputMs": 300.1,
+      "submitMs": 238.5
     },
     {
       "round": 12,
       "width": 390,
       "step": "stage",
-      "inputMs": 286.6,
-      "submitMs": 227.8
+      "inputMs": 210.9,
+      "submitMs": 159.9
     },
     {
       "round": 12,
       "width": 390,
       "step": "selection",
-      "inputMs": 214,
-      "submitMs": 194.6
+      "inputMs": 298.7,
+      "submitMs": 282.4
     },
     {
       "round": 12,
       "width": 1440,
       "step": "board",
-      "inputMs": 398.1,
-      "submitMs": 242.1
+      "inputMs": 303.3,
+      "submitMs": 194.4
     },
     {
       "round": 12,
       "width": 1440,
       "step": "priority",
-      "inputMs": 225.6,
-      "submitMs": 144.9
+      "inputMs": 245.9,
+      "submitMs": 167.1
     },
     {
       "round": 12,
       "width": 1440,
       "step": "commission",
-      "inputMs": 290.9,
-      "submitMs": 146.2
+      "inputMs": 302.9,
+      "submitMs": 176.5
     },
     {
       "round": 12,
       "width": 1440,
       "step": "chart",
-      "inputMs": 319.5,
-      "submitMs": 185.4
+      "inputMs": 282.2,
+      "submitMs": 163.1
     },
     {
       "round": 12,
       "width": 1440,
       "step": "bins",
-      "inputMs": 198,
-      "submitMs": 117
+      "inputMs": 232.1,
+      "submitMs": 160.6
     },
     {
       "round": 12,
       "width": 1440,
       "step": "dark",
-      "inputMs": 370.1,
-      "submitMs": 269.1
+      "inputMs": 331.5,
+      "submitMs": 251.9
     },
     {
       "round": 12,
       "width": 1440,
       "step": "rep",
-      "inputMs": 241.6,
+      "inputMs": 225.9,
+      "submitMs": 128.6
+    },
+    {
+      "round": 12,
+      "width": 1440,
+      "step": "lead",
+      "inputMs": 308.9,
+      "submitMs": 167.1
+    },
+    {
+      "round": 12,
+      "width": 1440,
+      "step": "finance",
+      "inputMs": 259.9,
       "submitMs": 145.1
     },
     {
       "round": 12,
       "width": 1440,
-      "step": "lead",
-      "inputMs": 276.8,
-      "submitMs": 141
-    },
-    {
-      "round": 12,
-      "width": 1440,
-      "step": "finance",
-      "inputMs": 304.1,
-      "submitMs": 198.7
-    },
-    {
-      "round": 12,
-      "width": 1440,
       "step": "stage",
-      "inputMs": 299.6,
-      "submitMs": 209.3
+      "inputMs": 236.2,
+      "submitMs": 139
     },
     {
       "round": 12,
       "width": 1440,
       "step": "selection",
-      "inputMs": 225.9,
-      "submitMs": 189.4
+      "inputMs": 239.9,
+      "submitMs": 208.1
     }
   ]
 }

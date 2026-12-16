@@ -166,15 +166,15 @@ export const trials: Record<Service, Trial> = {
       {
         ms: build.ms,
         image: "fluid-1.jpg",
-        alt: "Fluid’s green Ride together headline above a cycling photo, four scheduled rides and a dark FAQ.",
+        alt: "North Loop’s cream page with a green Ride together headline, a group ride photo and four upcoming rides.",
         outcome: "observed",
         cost: fluidCost,
-        note: "The photo keeps the rider in red in frame. All four rides have save buttons. The FAQ opened and closed.",
+        note: "Oak Loop leads the four-ride schedule. Each ride has a save button. The FAQ opened and closed.",
       },
       {
         ms: headline.ms,
         image: "fluid-2.jpg",
-        alt: "Weekend riders in large green type, centered above the original cycling photograph.",
+        alt: "Weekend riders in green serif type above the same group of cyclists on a city street.",
         outcome: "observed",
         cost: "$0 · local",
         note: "Only the headline changed. The ride list, photo and working accordion stayed in place.",
@@ -182,10 +182,10 @@ export const trials: Record<Service, Trial> = {
       {
         ms: histogram.ms,
         image: "fluid-3.jpg",
-        alt: "The five-bin Ride lengths histogram, bin slider and data controls between the ride list and FAQ.",
+        alt: "Ride lengths shows 16 distances in five bins, a median of 13 km and controls to edit the data.",
         outcome: "observed",
         cost: "$0 · local",
-        note: "Five contiguous bins with counts 5, 4, 2, 3, 2. You can change the bins or values. The FAQ still works.",
+        note: "The five bins contain 5, 4, 2, 3 and 2 rides. The chart includes a bin slider and an Edit values button. The FAQ still works.",
       },
     ],
   },
@@ -382,7 +382,7 @@ export const clubExample: Trial = {
 // file remains available in the viewer and the evidence download.
 export function chartPosition(id: Service, step: Step) {
   if (step !== 2) return 0;
-  const position: Partial<Record<Service, number>> = { fluid: 76, lovable: 74, bolt: 61, v0: 74 };
+  const position: Partial<Record<Service, number>> = { fluid: 78, lovable: 74, bolt: 61, v0: 74 };
   return position[id] ?? 0;
 }
 
