@@ -458,7 +458,8 @@ test("reports keep every figure and its label legible at phone, tablet and deskt
   const costs = dialog.getByRole("table", { name: "Experiment costs" });
   await expect(costs.getByRole("columnheader", { name: "Known cost" })).toHaveCount(1);
   await expect(costs.getByRole("rowheader", { name: "Total" })).toHaveCount(1);
-  await expect(costs.getByRole("cell", { name: "1,213,603", exact: true })).toHaveCount(1);
+  const inputs = costsStudy.summary.input.toLocaleString("en-US");
+  await expect(costs.locator("tfoot").getByRole("cell", { name: inputs, exact: true })).toHaveCount(1);
   await dialog.getByText("Inspect the models", { exact: false }).click();
   await inspect(8);
 });
