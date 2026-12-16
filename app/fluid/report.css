@@ -280,8 +280,19 @@
   font-size: calc(clamp(16px, 1.85cqi, 18px) * var(--copy-scale, 1));
   line-height: 1.64;
 }
-.fluid-shell :is(.fr-content, .fr-revision, .fr-article > section):focus-visible {
+.fluid-shell .fr-dialog .fr-content:focus-visible {
   outline-offset: -3px;
+}
+/* A chapter can be many screens tall. Mark the reading position beside
+   its heading so the focus indicator stays clear of the text. */
+.fluid-shell :is(.fr-revision, .fr-article > section):focus-visible {
+  outline: none;
+}
+.fr-article > section:focus-visible .fr-kicker,
+.fr-revision:focus-visible > .fr-line h3 {
+  margin-inline-start: -12px;
+  padding-inline-start: 8px;
+  border-inline-start: 4px solid var(--strong);
 }
 .fr-article :is(h1, h2, h3, h4) {
   font-family: var(--heading);

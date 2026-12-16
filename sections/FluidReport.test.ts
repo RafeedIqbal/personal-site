@@ -79,6 +79,7 @@ test("report keeps a sample deal between views and explains the renderer with ke
   await expect(popup.getByRole("link", { name: "Tambo interactables" })).toBeVisible();
   await chapter(page, "Architecture").press("Enter");
   await expect(popup.locator("#fr-architecture")).toBeFocused();
+  await expect(popup.locator("#fr-architecture .fr-kicker")).toHaveCSS("border-inline-start-width", "4px");
   await expect(chapter(page, "Architecture")).toHaveAttribute("aria-current", "location");
   await expect(popup.getByRole("heading", { name: "From a sentence to a sales board" })).toBeInViewport();
   await chapter(page, "Overview").press("Enter");
@@ -482,6 +483,7 @@ test("all three prompts and all screenshots are available by scrolling and keybo
   const shortcuts = report(page).getByRole("group", { name: "Jump to screenshots" });
   await shortcuts.getByRole("button", { name: "2. Change headline" }).press("Enter");
   await expect(revision(page, 1)).toBeFocused();
+  await expect(revision(page, 1).locator(".fr-line h3").first()).toHaveCSS("border-inline-start-width", "4px");
   // Include links in the tab cycle on macOS WebKit.
   await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   const skip = revision(page, 1).getByRole("link", { name: "Skip to Add histogram" });
