@@ -76,6 +76,34 @@ test("production study links open the relevant report section and preserve the w
   }
 });
 
+test("the costs reader keeps its place when delayed model results expand above it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Cover browsers without native scroll anchoring and force the slow response.
+  const gate = Promise.withResolvers<void>();
+  await page.route("**/fluid/benchmarks/providers.json", async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  await page.goto("/fluid/demo#learn/costs");
+  await page.addStyleTag({ content: ".fr-content { overflow-anchor: none }" });
+  const dialog = report(page);
+  const heading = dialog.locator("#fr-costs h2").first();
+  const position = () => heading.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  let before: number;
+  try {
+    await expect(heading).toBeInViewport();
+    await expect(dialog.getByText("Loading measured results…")).toBeAttached();
+    await dialog.locator(".fr-content").evaluate((el) => el.scrollBy({ top: 280, behavior: "instant" }));
+    await expect(heading).not.toBeInViewport();
+    before = await position();
+  } finally {
+    gate.resolve();
+  }
+  await expect(dialog.getByRole("table", { name: "Model results by task" })).toBeAttached();
+  await expect.poll(async () => Math.abs((await position()) - before)).toBeLessThanOrEqual(1);
+  await expect(chapter(page, "Costs & tokens")).toHaveAttribute("aria-current", "location");
+});
+
 test("paging keeps context on a phone and leaves Space on report controls alone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.goto("/fluid/demo#learn");

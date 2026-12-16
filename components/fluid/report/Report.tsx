@@ -76,18 +76,23 @@ export default function Report({
   useLayoutEffect(() => {
     const el = pane.current!;
     const sections = Array.from(el.querySelectorAll<HTMLElement>("[data-chapter]"));
+    let reading: { section: HTMLElement; top: number; scroll: number } | undefined;
     const measure = () => {
       const range = el.scrollHeight - el.clientHeight;
-      const threshold = el.getBoundingClientRect().top + Math.min(140, el.clientHeight / 4);
-      let current: Chapter = "overview";
+      const start = el.getBoundingClientRect().top;
+      const threshold = Math.min(140, el.clientHeight / 4);
+      const scroll = el.scrollTop;
+      reading = undefined;
       for (const section of sections) {
-        if (section.getBoundingClientRect().top > threshold) break;
-        current = section.dataset.chapter as Chapter;
+        const top = section.getBoundingClientRect().top - start;
+        if (top > threshold) break;
+        reading = { section, top, scroll };
       }
-      setActive(el.scrollTop >= range - 1 ? "costs" : current);
+      const current = reading?.section.dataset.chapter as Chapter | undefined;
+      setActive(scroll >= range - 1 ? "costs" : current ?? "overview");
       progress.current?.style.setProperty(
         "--read",
-        String(Math.max(0, Math.min(el.scrollTop / (range || 1), 1))),
+        String(Math.max(0, Math.min(scroll / (range || 1), 1))),
       );
     };
     // Wait until the dialog enters the top layer before measuring the linked heading.
@@ -103,13 +108,27 @@ export default function Report({
       }
       measure();
     });
-    el.addEventListener("scroll", measure, { passive: true });
-    const observer = new ResizeObserver(measure);
+    const onScroll = () => {
+      // The initial jump already measured this offset. Its queued scroll
+      // event can arrive after the layout changes but before ResizeObserver.
+      if (el.scrollTop !== reading?.scroll) measure();
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    const observer = new ResizeObserver(() => {
+      // Model results can add several screens above Costs after a deep link
+      // opens. Preserve the reader’s offset unless they or the browser scrolled.
+      if (reading && el.scrollTop > 0 && el.scrollTop === reading.scroll) {
+        const top = reading.section.getBoundingClientRect().top - el.getBoundingClientRect().top;
+        const shift = top - reading.top;
+        if (Math.abs(shift) >= 1) el.scrollTop += shift;
+      }
+      measure();
+    });
     observer.observe(el);
     observer.observe(el.firstElementChild!);
     return () => {
       cancelAnimationFrame(frame);
-      el.removeEventListener("scroll", measure);
+      el.removeEventListener("scroll", onScroll);
       observer.disconnect();
     };
   }, [comparison, topic]);
