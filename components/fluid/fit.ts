@@ -109,6 +109,9 @@ const stops =
 // without stealing focus from a dialog or an intentional focus change.
 export function retainFocus(event: React.MouseEvent<HTMLElement>) {
   if (event.detail || !event.currentTarget.contains(document.activeElement)) return;
+  // The guide focuses its next instruction. The same position in a new CRM
+  // view can be a different deal, and focusing that deal pauses the guide.
+  if (document.activeElement?.closest(".rs-tour")) return;
   const root = event.currentTarget;
   const list = () =>
     Array.from(root.querySelectorAll<HTMLElement>(stops)).filter(

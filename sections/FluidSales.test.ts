@@ -1948,6 +1948,43 @@ test("The walkthrough keeps a pending amount through pause, report, rotation and
   await expect(app(page).locator(".rs-records")).toContainText("$53,750");
 });
 
+test("Keyboard focus stays in the guide when the CRM replaces a view", async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto("/fluid/demo#tour");
+  const guide = app(page).getByRole("region", { name: "Live walkthrough" });
+  const instruction = guide.getByRole("heading");
+  await expect(instruction).toBeFocused();
+  await guide.evaluate((tour) => {
+    // A browser can drop focus to the body as the current control disappears.
+    // Reproduce that timing without relying on the length of a rendering frame.
+    tour.addEventListener("click", (event) => {
+      const button = event.target;
+      if (button instanceof HTMLButtonElement && button.matches(".rs-primary")) button.blur();
+    });
+    document.addEventListener("focusin", (event) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && !tour.contains(target)) {
+        tour.dataset.unexpectedFocus = target.outerHTML.slice(0, 100);
+      }
+    });
+  });
+  for (const [step, name] of [
+    "Update value",
+    "Group deals by owner",
+    "Calculate 8% commission",
+    "Chart commission by owner",
+    "Show the finance view",
+  ].entries()) {
+    await guide.getByRole("button", { name, exact: true }).press("Enter");
+    await expect(guide).toHaveAttribute("data-step", String(step + 1));
+    await expect(instruction).toBeFocused();
+    expect(await guide.getAttribute("data-unexpected-focus")).toBeNull();
+  }
+  await guide.getByRole("button", { name: "Finish walkthrough" }).press("Enter");
+  await expect(guide).toHaveCount(0);
+  await expect(app(page).locator(":focus")).toHaveCount(1);
+});
+
 for (const [width, height] of [
   [1440, 900],
   [320, 568],
