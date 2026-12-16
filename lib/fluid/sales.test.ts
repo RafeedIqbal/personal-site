@@ -15,6 +15,7 @@ import {
 import { makeDraft, updateDraft } from "./sales/drafts.ts";
 import { applyRecordField } from "./sales/recordFields.ts";
 import { salesAction } from "./sales/actions.ts";
+import { calendarAnchor, inPeriod, periods, type Period } from "./sales/period.ts";
 import { adjustedPrice, numberFromWords, priceChange } from "./sales/pricing.ts";
 import { changeStage, dateInMonth, live, newDeal, offsetDay, overdue, starterDeals } from "./sales/data.ts";
 import { dashboard, highlighted } from "./sales/dashboard.ts";
@@ -383,6 +384,37 @@ test("Sales instructions can compose local edits while preserving the user's pre
   assert.equal(stages("Rename the app to Orbit CRM").parts[0].title, "Orbit CRM");
   assert.equal(stages("Make it denser").parts[0].settings.density, "compact");
 });
+test("An empty calendar selects a day in the requested period across leap days and year boundaries", () => {
+  for (const today of ["2024-02-29", "2025-01-01", "2026-04-01", "2026-08-31", "2026-12-31"]) {
+    for (const range of Object.keys(periods) as Period[]) {
+      const day = calendarAnchor(range, today);
+      assert(inPeriod(day, range, today), today + " " + range + " opened " + day);
+      if (inPeriod(today, range, today)) assert.equal(day, today);
+    }
+  }
+  assert.equal(calendarAnchor("lastquarter", "2026-01-06"), "2025-10-01");
+  assert.equal(calendarAnchor("nextquarter", "2026-12-30"), "2027-01-01");
+  assert.equal(calendarAnchor("q2", "2026-12-30"), "2026-04-01");
+});
+
+test("Explicit deal owners replace a rep's scope while preserving requested outcomes", () => {
+  for (const [prompt, scope] of [
+    ["Show Noah's deals", "all"],
+    ["Show deals owned by Noah", "all"],
+    ["Show Noah’s open deals", "open"],
+    ["Show won opportunities for Noah", "won"],
+    ["Show Noah’s lost deals", "lost"],
+  ]) {
+    const q = salesAction(prompt);
+    assert(q?.type === "query", prompt);
+    assert.equal(q.scope, scope, prompt);
+    assert.equal(q.filters.owner, "Noah Ellis", prompt);
+  }
+  const region = salesAction("Filter to Europe");
+  assert(region?.type === "query");
+  assert.equal(region.scope, undefined);
+});
+
 test("Facet and period queries run against the same live rows, including at year boundaries", () => {
   const day = "2026-12-30";
   const { deals } = starterDeals(day);

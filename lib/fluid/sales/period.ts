@@ -1,3 +1,5 @@
+import { dateInMonth, offsetDay } from "./data.ts";
+
 // The sample data and the date picker both use calendar days. Parsing local
 // midnight would shift the day on devices west of UTC.
 export const periods = {
@@ -25,6 +27,23 @@ export function periodFor(input: string): Period | undefined {
   const clean = input.trim().toLowerCase();
   return (Object.keys(periods) as Period[]).find((key) => periods[key].toLowerCase() === clean);
 }
+function relativeOffset(range: Period) {
+  return range.startsWith("next") ? 1 : range.startsWith("last") ? -1 : 0;
+}
+
+// If there is no matching activity, the calendar still needs a selected
+// day within the requested period. Keep today for the current period.
+export function calendarAnchor(range: Period, today: string) {
+  if (inPeriod(today, range, today)) return today;
+  const offset = relativeOffset(range);
+  if (range.endsWith("week")) return offsetDay(today, offset * 7);
+  const month = Number(today.slice(5, 7)) - 1;
+  if (range.endsWith("year")) return dateInMonth(today, offset * 12 - month);
+  if (range.endsWith("quarter")) return dateInMonth(today, offset * 3 - (month % 3));
+  if (range.startsWith("q")) return dateInMonth(today, (Number(range[1]) - 1) * 3 - month);
+  return dateInMonth(today, offset);
+}
+
 export function inPeriod(day: string, range: Period, today: string) {
   if (!day) return false;
   if (range === "today") return day === today;
@@ -32,7 +51,7 @@ export function inPeriod(day: string, range: Period, today: string) {
     year = Number(today.slice(0, 4));
   const mo = Number(day.slice(5, 7)) - 1,
     month = Number(today.slice(5, 7)) - 1;
-  const offset = range.startsWith("next") ? 1 : range.startsWith("last") ? -1 : 0;
+  const offset = relativeOffset(range);
   if (range.startsWith("q") && range.length === 2)
     return yr === year && Math.floor(mo / 3) + 1 === Number(range[1]);
   if (range.endsWith("week")) {

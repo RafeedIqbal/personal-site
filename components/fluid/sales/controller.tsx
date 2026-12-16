@@ -4,7 +4,6 @@ import { isFieldKey, fieldName } from "@/lib/fluid/taskSchema";
 import { stageId, stageFor, moveTo, newOpportunity } from "@/lib/fluid/sales/pipeline";
 import {
   localDay,
-  dateInMonth,
   owners,
   live,
   offsetDay,
@@ -29,7 +28,7 @@ import { salesAction, type SalesAction } from "@/lib/fluid/sales/actions";
 import { addMember, removeMember } from "@/lib/fluid/sales/team";
 import { pinView, layoutForPin, findPin, type Pin } from "@/lib/fluid/sales/pins";
 import { makeDraft, updateDraft, type Draft } from "@/lib/fluid/sales/drafts";
-import { inPeriod, requestedCloseDay } from "@/lib/fluid/sales/period";
+import { calendarAnchor, inPeriod, requestedCloseDay } from "@/lib/fluid/sales/period";
 import { ownerFor, queryFor, type SalesQuery } from "@/lib/fluid/sales/query";
 import { adjustedPrice, cents, numberFromWords } from "@/lib/fluid/sales/pricing";
 import { chartFor, type Sales, type SalesMode, type SortKey } from "@/lib/fluid/sales/schema";
@@ -523,13 +522,9 @@ export function useSales(part: Part, mode: SalesMode, scrollToView: () => void) 
         .flatMap((d) => (d.next && !action.filters.range ? [d.close, d.due] : [d.close]))
         .filter((day) => inPeriod(day, range, today))
         .sort();
-      const direction = range.startsWith("next") ? 1 : range.startsWith("last") ? -1 : 0;
-      const fallback = !direction
-        ? today
-        : range.endsWith("week")
-          ? offsetDay(today, direction * 7)
-          : dateInMonth(today, direction);
-      patch({ calendarDay: events.find((day) => day >= today) ?? events[0] ?? fallback });
+      patch({
+        calendarDay: events.find((day) => day >= today) ?? events[0] ?? calendarAnchor(range, today),
+      });
     }
     applyQuery(
       {

@@ -278,6 +278,12 @@ export function queryFor(text: string, config: Sales = {}, team = owners): Sales
     return;
   const mode = s.includes("pipeline") ? "pipeline" : "table";
   const status = by?.[1] ?? whose?.[2];
-  const scope = status === "won" || status === "lost" || status === "open" ? status : undefined;
+  // A named owner replaces the rep's personal scope. Region and source filters
+  // can still refine the current view without changing its outcome.
+  const scope = status === "won" || status === "lost" || status === "open"
+    ? status
+    : filter?.owner
+      ? "all"
+      : undefined;
   return { type: "query", mode, scope, filters: { query: filter ? "" : name, ...filter } };
 }
