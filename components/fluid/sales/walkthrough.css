@@ -45,9 +45,28 @@
   position: absolute;
   inset: 0;
   background: rgb(17 23 46 / 21%);
-  backdrop-filter: blur(2.6px) saturate(0.86);
+  backdrop-filter: blur(1.8px) saturate(0.86);
   pointer-events: auto;
   touch-action: pan-y;
+}
+/* Some browsers draw the dimmer without its backdrop blur. Soften other
+   panels directly while keeping the highlighted control and its parents clear. */
+.rs:has(> .rs-tour[data-guiding])
+  :is(
+    .rs-aside,
+    .rs-main > :not(.rs-board, .rs-kpis, .rs-reports),
+    .rs-kpi,
+    .rs-reports > .rs-panel,
+    .rs-board > .rs-panel-head,
+    .rs-switch-lane,
+    .rs-lane
+  ):not([data-tour-focus], [data-tour-focus] *, :has([data-tour-focus])) {
+  filter: var(--rs-tour-filter, blur(2px));
+}
+@media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+  .rs {
+    --rs-tour-filter: none;
+  }
 }
 .rs[data-dark="true"] .rs-tour-veil {
   background: rgb(0 0 0 / 36%);

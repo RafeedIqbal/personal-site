@@ -1837,7 +1837,15 @@ async function spotlight(page: Page, selector: string) {
           b.right <= stage.right + 1 &&
           b.bottom <= stage.bottom + 1;
         const middle = document.elementFromPoint(ring.left + ring.width / 2, ring.top + ring.height / 2);
+        const root = el.closest(".rs")!;
+        const rail = getComputedStyle(root.querySelector(".rs-aside")!);
+        const reduced = matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active)").matches;
+        let sharp = true;
+        for (let node = middle; node && node !== root; node = node.parentElement) {
+          if (getComputedStyle(node).filter.includes("blur(")) sharp = false;
+        }
         return {
+          sharp,
           visible: inside(card) && inside(ring) && frame.dataset.side !== "center",
           separate:
             ring.bottom <= card.top ||
@@ -1847,29 +1855,36 @@ async function spotlight(page: Page, selector: string) {
           fits: note.scrollHeight <= note.clientHeight + 1 && note.scrollWidth <= note.clientWidth + 1,
           live: !!middle?.closest("[data-tour-focus]"),
           cutout: veil.clipPath !== "none",
-          blurred:
-            !CSS.supports("backdrop-filter", "blur(1px)") ||
-            matchMedia("(prefers-reduced-transparency: reduce)").matches ||
-            veil.backdropFilter.includes("blur"),
+          contrast: reduced
+            ? rail.filter === "none" && !veil.backdropFilter?.includes("blur")
+            : rail.filter.includes("blur") &&
+              (!CSS.supports("backdrop-filter", "blur(1px)") || veil.backdropFilter.includes("blur")),
         };
       }),
     )
-    .toEqual({ visible: true, separate: true, fits: true, live: true, cutout: true, blurred: true });
+    .toEqual({ sharp: true, visible: true, separate: true, fits: true, live: true, cutout: true, contrast: true });
 }
 
 test("The walkthrough keeps a pending amount through pause, report, rotation and Escape", async ({
   page,
+  browserName,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/fluid/demo?from=check#tour");
   const guide = app(page).locator(".rs-tour");
   await spotlight(page, "tr");
+  if (browserName === "chromium") {
+    await page.emulateMedia({ forcedColors: "active" });
+    await spotlight(page, "tr");
+    await page.emulateMedia({ forcedColors: "none" });
+  }
   const amount = guide.getByRole("spinbutton");
   await amount.fill("53750");
   await btn(page, "Pause walkthrough").click();
   await expect(btn(page, "Resume tour")).toBeFocused();
   await expect(guide.locator(".rs-tour-veil")).toHaveCount(0);
+  await expect(app(page).locator(".rs-aside")).toHaveCSS("filter", "none");
   await expect(app(page).locator("[data-tour-focus]")).toHaveCount(0);
   await page.keyboard.press("Enter");
   await spotlight(page, "tr");
