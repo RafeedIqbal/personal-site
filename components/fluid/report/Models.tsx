@@ -89,14 +89,22 @@ function ReceiptSummary({ receipts }: { receipts?: (Receipt | null)[] }) {
   );
 }
 function ExperimentCosts() {
-  const { groups, summary } = expenses;
+  const { groups, production, summary } = expenses;
   const values = (r: typeof summary) =>
     [r.reported + "/" + r.attempts, num(r.input), num(r.output), dollars(r.nanoUSD)] as const;
   return (
     <>
       <p className="fr-kicker">Costs &amp; tokens</p>
       <h2>What the experiments cost</h2>
+      <p className="fr-intro">
+        The live cycling site and both wording replays used {production.attempts} model calls for{" "}
+        {production.prompts} prompts, an estimated{" "}
+        <strong>{cost(production.nanoUSD, production.reported < production.attempts)}</strong>.
+        These runs used {num(production.input)} input tokens and {num(production.output)} output tokens
+        on the public site at <code>{production.revision.slice(0, 7)}</code>.
+      </p>
       <p>
+        Including the separate provider tests, saved demo and earlier previews,{" "}
         {num(summary.reported)} of {num(summary.attempts)} API calls reported usage. Those calls cost an
         estimated {dollars(summary.nanoUSD)} at list prices. The remaining{" "}
         {summary.attempts - summary.reported} calls have no receipt. Their cost is unknown.
@@ -106,7 +114,8 @@ function ExperimentCosts() {
         subject="Experiment"
         columns={["Receipts / calls", "Tokens in", "Tokens out", "Known cost"]}
         rows={groups.map((group) => ({
-          id: group.file,
+          id: group.label,
+          current: group.label.startsWith("Live ·"),
           heading: (
             <a href={"/fluid/benchmarks/" + group.file} download>
               {group.label}

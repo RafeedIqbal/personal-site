@@ -290,7 +290,7 @@ export function Builders() {
         <div>
           <h3>What the test missed</h3>
           <p>
-            A fast result can still have an awkward crop. Lovable framed the group in an arch. Claude drew an
+            Timing doesn’t capture design choices. Lovable framed the group in an arch. Claude drew an
             animated route. The test didn’t measure code quality, databases or deployment, all beyond Fluid’s
             scope.
           </p>

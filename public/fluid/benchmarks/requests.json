@@ -1,0 +1,271 @@
+{
+  "host": "www.rafeed.dev",
+  "revision": "0d536eef242765311c6212865ae4998afb58c33f",
+  "ranAt": "2026-12-16T17:03:24.922Z",
+  "fixtureDate": "2026-12-16T12:00:00Z",
+  "browser": "Headless Chromium 159.0.8154.6",
+  "method": "Known regression prompts, each with a fresh demo and a fixed date. A guard passes when the action is declined and all records and totals remain intact. API and third-party requests are intercepted and counted.",
+  "passed": 43,
+  "safeguards": 8,
+  "calls": 0,
+  "results": [
+    {
+      "prompt": "Let me see my pipeline",
+      "target": "pipeline",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Take me to the contacts",
+      "target": "accounts",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Open the deals spreadsheet",
+      "target": "table",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Switch to board view",
+      "target": "pipeline",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Show me my follow ups on a calendar",
+      "target": "calendar",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Make this easier to scan",
+      "target": "overview",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Make this a sales manager dashboard",
+      "target": "overview",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Put the menu along the top",
+      "target": "overview",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Can I see the pipeline as a Kanban?",
+      "target": "pipeline",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "What are my top 5 open opportunities by value?",
+      "target": "table",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "How much revenue did Maya close?",
+      "target": "table",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Compare owners by win rate",
+      "target": "forecast",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Chart the value of my open deals by stage",
+      "target": "forecast",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Show profit by quarter",
+      "target": "forecast",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Show only my won deals",
+      "target": "table",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "List open deals above $30,000",
+      "target": "table",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "How many deals have we won?",
+      "target": "table",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Show which clients have the most open deals",
+      "target": "accounts",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Rank deals by probability",
+      "target": "table",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Sort by expected revenue",
+      "target": "table",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Give me a pie chart showing where deals come from",
+      "target": "forecast",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Change Northstar's win probability to 60 percent",
+      "target": "overview",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Increase Northstar by 10%",
+      "target": "overview",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Give Northstar a 10% discount",
+      "target": "overview",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Log a note on Northstar: sent the pricing sheet",
+      "target": "overview",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Shift Northstar to next month",
+      "target": "overview",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Mark Northstar as a win",
+      "target": "overview",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Assign my biggest deal to Iris",
+      "target": "overview",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Raise all prices by 5%",
+      "target": "guard",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Drop all deals for now",
+      "target": "guard",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Rename the first stage to Prospect",
+      "target": "pipeline",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Can you hide the close date column?",
+      "target": "table",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Add a field for renewal date",
+      "target": "table",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Apply a 5 percent commission on every deal",
+      "target": "table",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Compute commission at 12%",
+      "target": "table",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Email Maya about Northstar",
+      "target": "guard",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Send Northstar a follow-up tomorrow",
+      "target": "guard",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Schedule a meeting for Northstar at 3pm",
+      "target": "guard",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Add demo@example.invalid to Northstar",
+      "target": "guard",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Move the meeting with Ivy Stone to tomorrow",
+      "target": "guard",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Show the email address for Ivy Stone",
+      "target": "guard",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Remind me to follow up with Northstar in two days",
+      "target": "followups",
+      "passed": true,
+      "attemptedCalls": 0
+    },
+    {
+      "prompt": "Tell me which rep owns Northstar",
+      "target": "overview",
+      "passed": true,
+      "attemptedCalls": 0
+    }
+  ]
+}

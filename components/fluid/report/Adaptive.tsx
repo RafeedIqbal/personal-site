@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
 import { distribution } from "@/lib/fluid/report/adaptive";
+import everyday from "@/public/fluid/benchmarks/requests.json";
 import study from "@/public/fluid/benchmarks/adaptive.json";
 import { ReportTable } from "./ReportTable";
 
@@ -33,7 +34,7 @@ export default function Adaptive() {
   });
   return (
     <>
-      <p className="fr-kicker">Local CRM test · {date}</p>
+      <p className="fr-kicker">Production CRM test · {date}</p>
       <h2>{commands.length} changes to one CRM</h2>
       <p className="fr-intro">
         We changed Northstar to $60,000, selected the deal and left a note unfinished. All {completed}{" "}
@@ -71,13 +72,29 @@ export default function Adaptive() {
         rows={timings}
       />
       <p className="fr-caption">
-        {study.rounds} fresh sessions per width in {environment.browser} on one computer. The narrow window
+        We opened {environment.host} at <code>{environment.revision.slice(0, 7)}</code> for {study.rounds}{" "}
+        fresh sessions per width in {environment.browser} on one computer. The narrow window
         tests a phone layout on desktop hardware. Each clock stops after two consecutive frames with the
         result visible, the prompt cleared and the workspace active. Typing, loading and manual form edits are
         excluded.
       </p>
       <a className="fr-ref" href="/fluid/benchmarks/adaptive.json" download>
         <Download size={16} aria-hidden /> Download CRM timings
+      </a>
+      <h3>Which requests worked?</h3>
+      <p>
+        In a separate check, {everyday.passed} of {everyday.results.length} familiar requests behaved as
+        expected. {everyday.passed - everyday.safeguards} showed a result or a review. For the other{" "}
+        {everyday.safeguards}, including a request to delete all deals, Fluid explained the limit and
+        kept all 48 deals and their totals intact.
+      </p>
+      <p className="fr-caption">
+        Each check opened a fresh demo with the same date. These are regression tests for known requests.
+        They don’t predict how often new wording will work. The browser attempted {everyday.calls} API or
+        third-party requests.
+      </p>
+      <a className="fr-ref" href="/fluid/benchmarks/requests.json" download>
+        <Download size={16} aria-hidden /> Download the {everyday.results.length} request checks
       </a>
     </>
   );

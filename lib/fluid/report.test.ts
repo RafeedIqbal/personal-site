@@ -182,7 +182,7 @@ test("public comparisons include only completed trials and separate plan labels 
   assert.equal(report.version, 2);
   assert.deepEqual(
     report.standalone.map((row: { plan: string }) => row.plan),
-    ["Hosted preview", "Free", "Free", "Free", "Free", "Ultra", "Work Pro"],
+    ["Production API", "Free", "Free", "Free", "Free", "Ultra", "Work Pro"],
   );
   assert.equal(trials.claude.planChecked, "16 Dec 2026");
   assert.equal(trials.gemini.planChecked, "16 Dec 2026");
@@ -252,6 +252,19 @@ test("the hosted wording study separates tuned requests and independent follow-u
   assert.notEqual(study.retest.fixtureHash, study.holdout.fixtureHash);
   assert.notEqual(study.baseline.revision, study.retest.revision);
   assert.equal(study.retest.revision, study.holdout.revision);
+  for (const [current, original] of [[study.releaseA, study.retest], [study.releaseB, study.holdout]]) {
+    assert.equal(current.revision, fluidSession.commit);
+    assert.deepEqual(current.rows.map((r) => r.prompt), original.rows.map((r) => r.prompt));
+    assert.notEqual(current.fixtureHash, original.fixtureHash);
+    assert.equal(current.rows.length, 20);
+    for (const row of current.rows) {
+      assert.equal(row.pass, Object.values(row.checks).every(Boolean));
+      assert.equal(row.posted, row.path === "local" ? 0 : 1);
+      for (const call of row.calls) {
+        assert.equal(call.nanoUSD, call.tokens ? price(call.provider, call.tokens) : null);
+      }
+    }
+  }
   for (const [source, local, elapsed, cost] of [
     [study.baseline, 2, 4460, 9512755],
     [study.retest, 16, 52, 2318950],
@@ -293,10 +306,16 @@ test("all report downloads reconcile with the editor, model choices and pricing 
     ]);
   }
   const { groups, summary } = JSON.parse(readFileSync("public/fluid/benchmarks/costs.json", "utf8"));
-  assert.equal(groups.length, 5);
+  assert.equal(groups.length, 7);
+  const costs = JSON.parse(readFileSync("public/fluid/benchmarks/costs.json", "utf8"));
+  assert.equal(costs.production.revision, fluidSession.commit);
+  assert.equal(costs.production.prompts, 43);
+  const live = groups.filter((row: { label: string }) => row.label.startsWith("Live ·"));
+  assert.equal(live.length, 2);
   for (const key of ["attempts", "reported", "input", "output", "unknownOutputs", "nanoUSD"]) {
     const sum = groups.reduce((n: number, group: Record<string, number>) => n + group[key], 0);
     assert.equal(summary[key], sum);
+    assert.equal(costs.production[key], live.reduce((s: number, g: Record<string, number>) => s + g[key], 0));
   }
   assert.deepEqual(groups.slice(0, 3).map((g: { attempts: number }) => g.attempts), [252, 36, 52]);
   assert(summary.reported > 0 && summary.reported <= summary.attempts);
@@ -327,7 +346,21 @@ test("comparison links address only known report outputs on the club example", (
 test("The adaptive benchmark has every typed command and both timing boundaries for every session", () => {
   const data = JSON.parse(readFileSync("public/fluid/benchmarks/adaptive.json", "utf8"));
   assert.equal(data.build, "production");
-  assert.equal(data.environment.host, "loopback");
+  assert.equal(data.environment.host, "www.rafeed.dev");
+  assert.equal(data.environment.revision, fluidSession.commit);
+  assert.equal(fluidSession.host, data.environment.host);
+  assert.match(fluidSession.commit, /^[a-f0-9]{40}$/);
+  const everyday = JSON.parse(readFileSync("public/fluid/benchmarks/requests.json", "utf8"));
+  assert.equal(everyday.host, data.environment.host);
+  assert.equal(everyday.revision, fluidSession.commit);
+  assert.equal(everyday.results.length, 43);
+  assert.equal(everyday.passed, everyday.results.length);
+  assert.equal(everyday.calls, 0);
+  assert.equal(everyday.safeguards, everyday.results.filter((r: { target: string }) => r.target === "guard").length);
+  for (const r of everyday.results) {
+    assert.equal(r.passed, true);
+    assert.equal(r.attemptedCalls, 0);
+  }
   assert.deepEqual(data.environment.viewports, frames);
   assert.ok(data.rounds >= 10);
   assert.equal(data.completed, data.rounds * frames.length);

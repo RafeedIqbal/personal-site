@@ -4,14 +4,14 @@ Open [**Learn More**](https://www.rafeed.dev/fluid/demo#learn) from the top righ
 
 ## Changing a working CRM
 
-The [adaptive study](../public/fluid/benchmarks/adaptive.json) checks a fixed sequence of 11 local changes in 12 rounds at 1440 × 960 and 390 × 844. Each viewport gets a fresh Chromium context. Their order alternates each round. We use a local production build with default motion. Both widths run on the same computer. The small viewport measures a phone layout, without simulating the processor or network of a phone.
+The [adaptive study](../public/fluid/benchmarks/adaptive.json) checks a fixed sequence of 11 local changes in 12 rounds at 1440 × 960 and 390 × 844. Each viewport gets a fresh Chromium context. Their order alternates each round. We tested the public site on 16 December 2026 at `0d536ee` with default motion. Each session checked the deployed revision before timing. Both widths run on the same computer. The small viewport measures a phone layout, without simulating the processor or network of a phone.
 
 The 264 observations include switching to an owner board, adding Priority, computing commission, charting it, plotting a histogram, changing appearance, switching between three roles, creating a pipeline stage and showing only selected deals. Each operation must produce its own visible state. The setup edits Northstar to $60,000 and selects it. After the second prompt the test sets priority to High and starts an unsaved note. The final check reopens the draft and verifies the amount, $4,800 commission, stage options, note, selection and priority. Setup and form actions are untimed. Any mismatch or API request fails the run.
 
 | Timer start | Median | 95th percentile | Maximum |
 | --- | ---: | ---: | ---: |
-| Completed prompt input event | 63.1 ms | 80.0 ms | 81.6 ms |
-| Enter keydown | 42.6 ms | 57.3 ms | 59.5 ms |
+| Completed prompt input event | 309.9 ms | 509.6 ms | 751.6 ms |
+| Enter keydown | 218.8 ms | 395.2 ms | 619.5 ms |
 
 The input clock includes the automation delay before Enter. The editor can start previewing during that interval. Both clocks stop on the second consecutive animation frame with the expected result, an empty composer and an active canvas. This approximates readiness in the browser. It excludes initial page load, human typing, physical display latency and remote planning. Percentiles use nearest rank. There were no API calls, model tokens or model charges in this study. Its workflow and timing boundaries differ from the website comparison.
 
@@ -21,15 +21,15 @@ Run `npm run build` and `npm run start -- --hostname 127.0.0.1 --port 3048`. In 
 
 Run `npm run eval:fluid:requests` against the same local server. The [43 request checks](../scripts/fluid-requests.mts) each start in a clean Chromium context with a fixed calendar date. They verify the results people can see. “How much revenue did Maya close?” needs six won deals and $188,000. “Give Northstar a 10% discount” needs a review of the proposed $43,200 value. “Rank deals by probability” needs a visible descending sort with a 100% deal first.
 
-In the regression run, 35 requests produced their expected result or review. The other eight kept the 48 rows and dashboard totals intact and explained why the request could not proceed. Examples include deleting all deals and sending a message. The harness blocks and counts requests to the API or third parties. It observed zero. Results go to `output/fluid/requests/results.json`. We used these phrases when improving the local commands, so this measures regression coverage. It cannot estimate success on unseen requests.
+In the [production regression run](../public/fluid/benchmarks/requests.json), 35 requests produced their expected result or review. The other eight kept the 48 rows and dashboard totals intact and explained why the request could not proceed. Examples include deleting all deals and sending a message. The harness blocks and counts requests to the API or third parties. It observed zero. Results go to `output/fluid/requests/results.json`. We used these phrases when improving the local commands, so this measures regression coverage. It cannot estimate success on unseen requests.
 
 ## How long does a website change take?
 
-The strongest result is for an edit Fluid can recognize locally. A single hosted run on 15 December 2026 took **11.426 s** to build a cycling club page, **192 ms** to change its headline and **822 ms** to add a histogram. The page used GPT-6 Luna for the initial build. The two changes used the built-in interpreter. The first call took 7.563 s, leaving 3.863 s for the rest of the path. We did not measure transport, rendering and observation separately in that run.
+On 16 December 2026 a [single public run](../public/fluid/benchmarks/builders.json) at `0d536ee` took **10.044 s** to build the cycling club page, **194 ms** to change its headline and **804 ms** to add the histogram. GPT-6 Luna · Low handled the first prompt. The edits used the built-in interpreter. Model calls accounted for 7.929 s of the initial wait. Transport, rendering, validation and observation account for the other 2.115 s combined.
 
-The two local commands were developed with the sample task in mind. We checked how much that mattered with 60 more browser trials. **The median for the 20 fresh requests was 3.491 s.** Eight ran locally. Their median was 53.5 ms. Twelve needed a model and took a median of 5.444 s end to end. All 20 met the automated requirements. A visitor who asks for new copy, a different concept or a more complicated change may wait longer.
+The headline and histogram commands were developed with the club brief in mind. Of the 40 production replays with different phrasing, **39 passed** and all 40 kept the saved ride and open question. The final histogram in set B rendered the right data and bins but failed the check for a unit in minutes. The 24 local edits had a 198 ms median. The 16 model-backed edits took a median of 4.146 s including rendering and network time. Both sets were known by the time we ran them on production.
 
-[North Loop](https://www.rafeed.dev/fluid/demo/club) is a later generation from the same first prompt. Bookmark a ride, open the first FAQ and try both suggested changes. The editor preserves the saved ride and the open question while the page changes. On 16 December we rendered that saved site plan again with updated layout rules and the [generated cycling asset](fluid-assets.md#generated-cycling-image). Its generation receipt measures the site plan. The built-in artwork is separate and the new render is untimed. The timed screenshots below preserve the original output, including its poor crop.
+[North Loop](https://www.rafeed.dev/fluid/demo/club) is a separate saved generation of the first prompt. Bookmark a ride, open the first question and try both suggested changes. The editor keeps the saved ride and open question while the page changes. Its receipt covers the site plan. The [built-in cycling artwork](fluid-assets.md#generated-cycling-image) is separate. We captured this example again on production without timing it.
 
 ## One brief across seven tools
 
@@ -47,7 +47,7 @@ Each time links to the actual capture. A range brackets the last check without t
 
 | Tool | Plan | Model or mode | First preview | Headline | Histogram | Observations |
 | --- | --- | --- | ---: | ---: | ---: | --- |
-| Fluid | Hosted preview | GPT-6 Luna · Low | [11.426 s](../public/fluid/benchmarks/fluid-1.jpg) | [0.192 s](../public/fluid/benchmarks/fluid-2.jpg) | [0.822 s](../public/fluid/benchmarks/fluid-3.jpg) | Three rides. The photo clipped heads. Both edits kept the FAQ functional. |
+| Fluid | Production API | GPT-6 Luna · Low | [10.044 s](../public/fluid/benchmarks/fluid-1.jpg) | [0.194 s](../public/fluid/benchmarks/fluid-2.jpg) | [0.804 s](../public/fluid/benchmarks/fluid-3.jpg) | The photo keeps the rider in red in frame. All four rides have save buttons. The FAQ opened and closed. |
 | Lovable | Free | Unrecorded | [111.006–149.642 s](../public/fluid/benchmarks/lovable-1.jpg) | [15.379 s](../public/fluid/benchmarks/lovable-2.jpg) | [38.850 s](../public/fluid/benchmarks/lovable-3.jpg) | Five rides and a group photo. Contiguous bins matched the expected counts. |
 | Vercel v0 | Free | v0 Max | [92.591 s](../public/fluid/benchmarks/v0-1.jpg) | [13.5–66.401 s](../public/fluid/benchmarks/v0-2.jpg) | [26.379 s](../public/fluid/benchmarks/v0-3.jpg) | Five rides, sticky navigation. The preview appeared while checks continued. |
 | Bolt.new | Free | Standard | [66.433–105.819 s](../public/fluid/benchmarks/bolt-1.jpg) | [48.600–65.216 s](../public/fluid/benchmarks/bolt-2.jpg) | [50.844 s](../public/fluid/benchmarks/bolt-3.jpg) | The first answer reopened on edit. Correct counts with gaps between bars. |
@@ -55,27 +55,29 @@ Each time links to the actual capture. A range brackets the last check without t
 | Claude Artifacts | Ultra* | Fable 5.2 · Extra | [≤546.202 s](../public/fluid/benchmarks/claude-1.jpg) | [37.263 s](../public/fluid/benchmarks/claude-2.jpg) | [≤337.359 s](../public/fluid/benchmarks/claude-3.jpg) | Illustrated route and a chart with a text summary and table. |
 | Gemini Canvas | Work Pro* | Canvas · Hydrogen | [≤42.363 s](../public/fluid/benchmarks/gemini-1.jpg) | [9.275 s](../public/fluid/benchmarks/gemini-2.jpg) | [11.590 s](../public/fluid/benchmarks/gemini-3.jpg) | Filtered rides, joined one locally and reversed the action. |
 
-\* The tests ran on 15 December 2026. We checked the Ultra and Work Pro plan labels on the accounts with the saved projects on 16 December. We recorded the other plan labels during the runs. The model or mode column shows the selection we could identify separately from account access.
+\* We ran Fluid on 16 December 2026. The six competitor runs are from 15 December 2026. We checked the Ultra and Work Pro plan labels on the accounts with the saved projects on 16 December. We recorded the other plan labels during the runs. The model or mode column shows the selection we could identify separately from account access.
 
-Also see the later Fluid [build](../public/fluid/benchmarks/club-1.jpg), [headline](../public/fluid/benchmarks/club-2.jpg) and [chart](../public/fluid/benchmarks/club-3.jpg).
+Also see the separate saved Fluid [build](../public/fluid/benchmarks/club-1.jpg), [headline](../public/fluid/benchmarks/club-2.jpg) and [chart](../public/fluid/benchmarks/club-3.jpg).
 
 The expected five equal-width intervals span 5–35 km. Lower boundaries belong to each interval. The last interval includes 35. The expected counts are **5, 4, 2, 3, 2** with a median ride of 13 km. Other defensible binning conventions exist. Only a working preview counted. Suggestions, code and a progress indicator were insufficient. Screenshots capture full pages or relevant portions. We kept the projects private.
 
-Each tool had one run. Fluid used scripted observation of a hosted preview at `144f07b`. The other tools used browser checks. Time includes any prompts to choose defaults, opening a generated view and delays between observations. Accounts, models, networks, preview sizes and cache warmth differed. Lovable and Bolt overlapped with each other and part of the follow-up API study. Figma and Gemini also overlapped. Claude ran during other browser activity. v0 ran separately. This sample cannot establish a universal speed ranking or equal visual quality.
+Each tool had one run. Fluid used scripted observation of the public site at `0d536ee`. The other tools used browser checks. Time includes any prompts to choose defaults, opening a generated view and delays between observations. Accounts, models, networks, preview sizes and cache warmth differed. Lovable and Bolt overlapped with each other and part of the follow-up API study. Figma and Gemini also overlapped. Claude ran during other browser activity. v0 ran separately. This sample cannot establish a universal speed ranking or equal visual quality.
 
 Fluid is a single-page interface demonstration. It can change existing interactions using registered components. It cannot publish an independent app, write arbitrary code, add authentication or a database to a generated site, send real form submissions, or complete purchases. The test gives builders capable of shipping full applications little opportunity to show those strengths.
 
 ## Does the wording matter?
 
-The [frozen design](../scripts/fixtures/fluid-wording-club.json) is the exact club fixture in both timed commits. The verifier pairs those revisions with that file and checks the original hashes. The later [visual example](../lib/fluid/report/club.json) is the starting point for new captures. A visual refresh does not change the historical measurements.
+The three preview rows used the [original club fixture](../scripts/fixtures/fluid-wording-club.json). The two production rows use the [current club demo](../lib/fluid/report/club.json). The verifier checks the prompt and design hashes for each revision. The public runs reuse both known prompt sets, so comparisons with the first experiments involve both a different design and a different version of the editor.
 
 We collected ten ways to request a literal headline and ten ways to ask for a histogram. Each test started from the same saved club design in a new tab, with a ride bookmarked and a question open. We kept the browser and visitor warm. The checks cover the requested text, chart title, bin count, units, sample values, rendered output, unrelated content and saved interactions. The [evidence](../public/fluid/benchmarks/wording.json) includes each request and its individual checks.
 
 | Set | Revision | Passed | Local edits | Browser median | Estimated model cost |
 | --- | --- | ---: | ---: | ---: | ---: |
-| First twenty | `4e28c97` | 20/20 | 2 | 4.460 s | $0.009512755 |
-| Same twenty after parser changes | `53bd5b2` | 20/20 | 16 | 0.052 s | $0.002318950 |
-| Twenty new requests after the changes | `53bd5b2` | 20/20 | 8 | 3.491 s | $0.006184225 |
+| Production · set A | `0d536ee` | 20/20 | 16 | 0.2370 s | $0.002519825 |
+| Production · set B | `0d536ee` | 19/20 | 8 | 1.8325 s | $0.0063001 |
+| Preview · first twenty (set A) | `4e28c97` | 20/20 | 2 | 4.460 s | $0.009512755 |
+| Preview · same twenty after parser changes | `53bd5b2` | 20/20 | 16 | 0.052 s | $0.002318950 |
+| Preview · new requests after the changes (set B) | `53bd5b2` | 20/20 | 8 | 3.491 s | $0.006184225 |
 
 The [literal text parser](../lib/fluid/literal.ts) and [distribution parser](../lib/fluid/distribution.ts) recognize more ways to specify a target, delimit new copy or provide units and bins. The repeat set helped shape the rules, so its 52 ms median gives an optimistic impression. We froze the implementation and collected a [different set](../scripts/fixtures/fluid-holdout.json) for the last row. All requests are synthetic. The study covers two operations on one document. It cannot predict what share of real edits would run locally.
 
@@ -104,9 +106,11 @@ Fluid uses the shared prefix for new pages and the default policy for edits. The
 
 ## How much did it cost?
 
-The [cost ledger](../public/fluid/benchmarks/costs.json) reconciles the published experiments in integer billionths of a US dollar. Across 376 model attempts we received 373 receipts for 1,376,962 input tokens, including cached input, and 209,539 output tokens. Their estimated cost was **$0.201821577**. Another 3 attempts have unknown cost. Development, [Claude Code reviews](fluid-cli-review.md), hosting, subscriptions, other verification requests and third-party tools are separate.
+The [cost ledger](../public/fluid/benchmarks/costs.json) adds the published experiments using integer billionths of a US dollar. The timed workflow and the two production wording replays needed 17 model calls for 43 prompts. Their receipts reported 53,404 input and 5,776 output tokens, worth **$0.00952485** at list prices. The browser-only CRM studies made no provider requests.
 
-The timed Fluid page cost an estimated $0.00067205 for 3,413 input and 491 output tokens. Both edits ran on the device. The Lovable Free run used 3 credits. A separate pilot used 3.1. Figma Make showed 29, 6 and 22 credits for the three stages. We kept vendor units separate because a credit buys different things across plans. An unavailable meter is recorded as unknown.
+Including the direct studies and earlier examples, we recorded 389 receipts for 392 attempts. The known subtotal is **$0.210674377** for 1,426,953 input and 214,824 output tokens. Missing receipts leave 3 costs unknown. Development, [Claude Code reviews](fluid-cli-review.md), hosting, subscriptions, other verification requests and third-party tools are separate.
+
+The timed Fluid page cost an estimated $0.000704925 for 3,671 input and 567 output tokens. Both edits ran on the device. The Lovable Free run used 3 credits. A separate pilot used 3.1. Figma Make showed 29, 6 and 22 credits for the three stages. We kept vendor units separate because a credit buys different things across plans. An unavailable meter is recorded as unknown.
 
 ## Reproducing the checks
 
@@ -141,8 +145,8 @@ OUT=output/fluid/recheck-cache node --env-file=.env --disable-warning=MODULE_TYP
 
 Keep raw responses private. With the same `OUT` directory, replace `--live` with `--replay` to verify the captures offline. Use `--replay --export` only after review to replace a public dataset. Check the resulting model policy, prices, summaries and report text before publishing.
 
-For browser runs, set `FLUID_COMPARE_URL` to the app origin and `FLUID_COMPARE_REVISION` to its full Git commit hash. For a protected preview, `FLUID_COMPARE_ACCESS_FILE` may point to a private local file with a temporary access URL for that exact HTTPS origin. Browser measurements may also use credits.
+To measure production, set `FLUID_COMPARE_URL=https://www.rafeed.dev` and `FLUID_COMPARE_REVISION` to its full Git commit hash. The harness checks the response revision before timing. For a protected preview, `FLUID_COMPARE_ACCESS_FILE` may point to a private local file with a temporary access URL for that exact HTTPS origin. Browser measurements may also use credits.
 
 - `npm run eval:fluid:builders -- --capture` runs the three steps against Fluid. For a public run, review the captures and use `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fluid-record.mts output/fluid/comparisons/run-XXXXX --export`. Update the picture descriptions and chart crop, then run `npm run eval:fluid:builders -- --export`. A new date for Fluid leaves the other tools’ dates and credits unchanged. Check screenshots for account information before inclusion. Update [the observations](../lib/fluid/report/builders.ts) and run `npm run eval:fluid:builders -- --export`.
-- `npm run eval:fluid:wording -- --capture` checks the first twenty requests. Add `--holdout` for the other twenty. Each run writes an independent `output/fluid/wording/run-*/run.json`. To regenerate the hosted study, pass three reviewed files in order to `npm run eval:fluid:wording -- --export` for the original run, retest and held-out set.
+- `npm run eval:fluid:wording -- --capture` tests set A. Add `--holdout` for set B. Each writes `output/fluid/wording/run-*/run.json`. To import the two reviewed production files use `npm run eval:fluid:wording -- --export path/to/set-A/run.json path/to/set-B/run.json`. The three preview records remain intact.
 - `npm run eval:fluid:costs -- --export` rebuilds the ledger from the published studies. Run the offline checks again and review the changes in the report, including at phone width.

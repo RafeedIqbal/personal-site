@@ -166,15 +166,15 @@ export const trials: Record<Service, Trial> = {
       {
         ms: build.ms,
         image: "fluid-1.jpg",
-        alt: "Fluid’s green headline and wide cycling photo on a cream page, with three rides and a dark FAQ.",
+        alt: "Fluid’s green Ride together headline above a cycling photo, four scheduled rides and a dark FAQ.",
         outcome: "observed",
         cost: fluidCost,
-        note: "Three dated rides with save buttons. The FAQ opened and closed. The wide photo cuts off the riders’ heads.",
+        note: "The photo keeps the rider in red in frame. All four rides have save buttons. The FAQ opened and closed.",
       },
       {
         ms: headline.ms,
         image: "fluid-2.jpg",
-        alt: "Weekend riders in the original centered, condensed type above the cycling photograph.",
+        alt: "Weekend riders in large green type, centered above the original cycling photograph.",
         outcome: "observed",
         cost: "$0 · local",
         note: "Only the headline changed. The ride list, photo and working accordion stayed in place.",
@@ -182,7 +182,7 @@ export const trials: Record<Service, Trial> = {
       {
         ms: histogram.ms,
         image: "fluid-3.jpg",
-        alt: "The updated club page with a five-bin Ride lengths histogram, bin slider and data controls below the FAQ.",
+        alt: "The five-bin Ride lengths histogram, bin slider and data controls between the ride list and FAQ.",
         outcome: "observed",
         cost: "$0 · local",
         note: "Five contiguous bins with counts 5, 4, 2, 3, 2. You can change the bins or values. The FAQ still works.",

@@ -27,28 +27,28 @@
     ]
   },
   "fluid": {
-    "commit": "144f07b25fb2b5de2f2128194e25628b5ca51307",
-    "host": "preview",
+    "commit": "0d536eef242765311c6212865ae4998afb58c33f",
+    "host": "www.rafeed.dev",
     "model": "gpt-6-luna",
     "effort": "low",
-    "modelMs": 7563,
+    "modelMs": 7929,
     "calls": [
       1,
       0,
       0
     ],
     "estimatedNanoUSD": [
-      672050,
+      704925,
       0,
       0
     ],
     "inputTokens": [
-      3413,
+      3671,
       0,
       0
     ],
     "outputTokens": [
-      491,
+      567,
       0,
       0
     ],
@@ -58,9 +58,9 @@
       true
     ],
     "sha256": [
-      "9efd7921c4ddef388d6329fb33e52b2bcdd5eaaba861e8f23253b570b06988c8",
-      "a4def78ab4a0f01edc2591ef62e0a0f79a6e94eaa9d9278b24c87073794937ba",
-      "cd49241647a6d5b4fef59d1a1dc48deb1bf1debfb011d335d2c0058ed81440fa"
+      "06d1a3869a1a2dc13b6aeb5b089339af784e8234aff8e63b10421ea23c78b1d6",
+      "b3732316e637b7ab0de84ed898c57980cc370c11b0ecc26bdf7bcafecf86f930",
+      "34d2d10a997bdbb3ad7e6f7a11ee423854333ce00870bed596f5c78679df2374"
     ],
     "receipts": [
       {
@@ -70,15 +70,15 @@
             "provider": "openai",
             "model": "gpt-6-luna",
             "ok": true,
-            "ms": 7563,
+            "ms": 7929,
             "tokens": {
-              "input": 3413,
-              "output": 491,
+              "input": 3671,
+              "output": 567,
               "cached": 0,
-              "write": 3410,
+              "write": 2173,
               "longWrite": 0
             },
-            "nanoUSD": 672050
+            "nanoUSD": 704925
           }
         ]
       },
@@ -98,38 +98,38 @@
       "name": "Fluid",
       "scope": "A single interactive page built from a component library. Local edits can skip generation. No independent deployment, arbitrary code or application backend.",
       "url": "/fluid/demo",
-      "date": "15 Dec 2026",
-      "plan": "Hosted preview",
+      "date": "16 Dec 2026",
+      "plan": "Production API",
       "mode": "GPT-6 Luna · Low",
-      "usage": "$0.000672",
-      "note": "3,413 input and 491 output tokens. Both changes ran in the browser. The screenshots omit the editor controls.",
+      "usage": "$0.000705",
+      "note": "3,671 input and 567 output tokens. Both changes ran in the browser. The screenshots omit the editor controls.",
       "steps": [
         {
           "step": 1,
-          "submitted": "2026-12-15T16:52:59.072Z",
-          "ms": 11426,
+          "submitted": "2026-12-16T17:01:09.370Z",
+          "ms": 10044,
           "image": "fluid-1.jpg",
-          "alt": "Fluid’s green headline and wide cycling photo on a cream page, with three rides and a dark FAQ.",
+          "alt": "Fluid’s green Ride together headline above a cycling photo, four scheduled rides and a dark FAQ.",
           "outcome": "observed",
-          "cost": "$0.000672",
-          "note": "Three dated rides with save buttons. The FAQ opened and closed. The wide photo cuts off the riders’ heads."
+          "cost": "$0.000705",
+          "note": "The photo keeps the rider in red in frame. All four rides have save buttons. The FAQ opened and closed."
         },
         {
           "step": 2,
-          "submitted": "2026-12-15T16:53:11.395Z",
-          "ms": 192,
+          "submitted": "2026-12-16T17:01:20.554Z",
+          "ms": 194,
           "image": "fluid-2.jpg",
-          "alt": "Weekend riders in the original centered, condensed type above the cycling photograph.",
+          "alt": "Weekend riders in large green type, centered above the original cycling photograph.",
           "outcome": "observed",
           "cost": "$0 · local",
           "note": "Only the headline changed. The ride list, photo and working accordion stayed in place."
         },
         {
           "step": 3,
-          "submitted": "2026-12-15T16:53:12.443Z",
-          "ms": 822,
+          "submitted": "2026-12-16T17:01:21.633Z",
+          "ms": 804,
           "image": "fluid-3.jpg",
-          "alt": "The updated club page with a five-bin Ride lengths histogram, bin slider and data controls below the FAQ.",
+          "alt": "The five-bin Ride lengths histogram, bin slider and data controls between the ride list and FAQ.",
           "outcome": "observed",
           "cost": "$0 · local",
           "note": "Five contiguous bins with counts 5, 4, 2, 3, 2. You can change the bins or values. The FAQ still works."
