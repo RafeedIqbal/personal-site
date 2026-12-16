@@ -1968,7 +1968,19 @@ for (const [width, height] of [
       });
       await page.goto("/fluid/demo#tour");
       const guide = app(page).getByRole("region", { name: "Live walkthrough" });
-      const run = async (name: string) => guide.getByRole("button", { name, exact: true }).click();
+      const run = async (name: string) => {
+        const button = guide.getByRole("button", { name, exact: true });
+        // A button already in the coach should not scroll the CRM when the
+        // browser brings it into view. A scroll here can move it mid-click.
+        const shift = await button.evaluate((el) => {
+          const stage = el.closest(".fluid-stage")!;
+          const top = stage.scrollTop;
+          el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+          return Math.abs(stage.scrollTop - top);
+        });
+        expect(shift, name + " moved the walkthrough").toBeLessThanOrEqual(1);
+        await button.click();
+      };
       await expect(guide).toContainText("Change a deal value");
       await spotlight(page, "tr[data-tour-record]");
       await expect(guide).toContainText("$48,000");
