@@ -105,7 +105,7 @@ const binsPattern = new RegExp(
     amount +
     "[ -](?:(?:equal(?:-width| width| size|ly sized|[- ]sized)?|even(?:ly sized)?|class|value|age|time|price|distance|score|size) )?" +
     binName +
-    "\\b|\\b(?:" +
+    "(?: of (?:equal|the same) (?:width|size))?\\b|\\b(?:" +
     binName +
     "|bin count|number of bins)\\s*(?:of|to|=|:)?\\s*" +
     amount +
@@ -136,10 +136,54 @@ function remove(text: string, match: RegExpExecArray) {
   return text.slice(0, match.index) + " " + text.slice(match.index + match[0].length);
 }
 
-function chartFraming(command: string, title: string) {
+const requestChart =
+  /^(?:the|our|this|my) (?:page|site|dashboard|report) (?:could use|needs) a (?:chart|plot|graph) (?:of|showing) /i;
+
+// A description of the same measurement can precede the instructions.
+// Require a matching unit and an explicit reference to the same chart.
+// Avoid discarding an arbitrary first sentence, which may be another edit.
+function measurementContext(text: string, unit: string) {
+  const scale = unitScale(unit);
+  if (scale === "Distance")
+    text = text.replace(/\bdistances? (?:we|I|they) (?:travel|drive|walk|ride|run|cycle|swim)\b/gi, "distances");
+  // A leading list can have a different subject from its display title.
+  // At this point the numeric series and the specified unit have been
+  // extracted, leaving a colon or an opening bracket.
+  text = text.replace(
+    /^(?:here are|I(?:['’]ve got| have)) (?:some |a list of )?([\p{L}-]+) (durations?|times?|distances?)\s+(?:in\s*)?(?=[:[(])/iu,
+    (prefix, subject: string, kind: string) => {
+      if (directive.test(subject)) return prefix;
+      const expected = /^distance/i.test(kind) ? "Distance" : "Time";
+      return scale === expected ? " " : prefix;
+    },
+  );
+  const question =
+    /\bhow (long|far) ((?:(?:the|our|my|these|those) )?[\p{L}-]+)(?: (?:usually|typically))? (lasts?|takes?|go|travel|run|ride|tend to be)\b/iu;
+  const match = question.exec(text);
+  if (!match || directive.test(match[2])) return text;
+  const duration = match[1].toLowerCase() === "long";
+  if (scale !== (duration ? "Time" : "Distance")) return text;
+  const before = text.slice(0, match.index);
+  const after = text.slice(match.index + match[0].length);
+  if (!/^\s*[.?!]/.test(after)) return text;
+  if (/\b(?:histogram|frequency chart|frequency plot) (?:of|showing) $/i.test(before))
+    return before + after;
+  if (/^I want (?:to show (?:people|visitors|users)|(?:people|visitors|users) to see) $/i.test(before))
+    return after;
+  if (
+    requestChart.exec(before)?.[0] === before &&
+    /^\s*[.?!]\s*(?:please )?make (?:it|that) a histogram\b/i.test(after)
+  )
+    return after;
+  return text;
+}
+
+function chartFraming(command: string, title: string, unit?: string) {
   const subject = new Set(title.toLowerCase().split(/\s+/));
   return (
-    command
+    (unit ? measurementContext(command, unit) : command)
+      .replace(/\b(?:the|this|my|our) (?:page|site|dashboard|report) to show (?:it|them|these) as a histogram\b/gi, "histogram")
+      .replace(/\b(?:and )?it should have(?=\s*([.,?!;]|$))|\ball in(?=\s*\))/gi, " ")
       .replace(
         /\b(?:would it be possible to|(?:can|would|could|will) (?:you|we)|i(?:['’]d| would) like|i want|let['’]s|thank you|thanks|on here|(?:on|to) (?:the|this) (?:page|site)|for you|here (?:are|is)|got some|turn (?:it|them|these) into|one (?:new )?(?:thing|chart|section))\b/gi,
         " ",
@@ -180,7 +224,7 @@ export function distributionRequest(raw: string) {
   else if (caption && plain) text = remove(text, plain);
   const namedChart = chartKind.test(text);
   const distribution = chartVerb.test(text) && mentionsDistribution(text);
-  const adding = /\b(?:add|insert|create|draw|include)\b/i.test(text);
+  const adding = /\b(?:add|insert|create|draw|include)\b/i.test(text) || requestChart.test(text);
   const binMatch = binsPattern.exec(text);
   const countText = binMatch && (binMatch[1] ?? binMatch[2]).toLowerCase();
   const count = countText
@@ -191,7 +235,9 @@ export function distributionRequest(raw: string) {
   if (binMatch) text = remove(text, binMatch);
 
   const list = sequence.exec(text)?.[1] ?? /(?:^|[:[(])\s*([+\-−.\d][+\-−.\deE]*)\s*[\])]?$/u.exec(text)?.[1];
-  const data = list ? observations(list) : undefined;
+  // A sentence break can separate two series. Never silently merge them
+  // by interpreting the first period as the end of a decimal.
+  const data = list && !/\d\.\s+[+\-−.\d]/u.test(list) ? observations(list) : undefined;
   // Preserve a delimiter so “of 1, 2, 3 with four bins” doesn't turn
   // into a chart with the title “With”.
   if (list) text = text.replace(list, ":");
@@ -214,7 +260,8 @@ export function distributionRequest(raw: string) {
   // If the user supplied all the chart fields explicitly, a short
   // measurement label and conversational framing are redundant. Only
   // remove them from the command, never from the supplied title or data.
-  const framing = quoted && caption && data && binMatch && namedChart ? chartFraming(text, caption) : text;
+  const framing =
+    quoted && caption && data && binMatch && namedChart ? chartFraming(text, caption, unit) : text;
   const rest = framing
     .replace(
       /\b(?:histogram|frequency chart|frequency plot|frequency distribution|distribution plot|distribution chart|distribution graph|distribution|add|plot|graph|chart|create|make|draw|insert|show|change|set|update|replace|use|using|from|into|with|these|this|that|a|an|please|the|and|to|my|our|it|its|for|in|of|raw|samples?|data|values?|series|observations?|measurements?|points?|numbers?|list|following|as|me|here|is|are|interactive|visuali[zs]e|group|divide)\b/gi,
@@ -239,9 +286,9 @@ export function distributionRequest(raw: string) {
 
 // A unit is only a label. Never convert, round or relabel the source
 // observations or infer that they came from other records on the page.
-export function axisLabels(title: string, unit: string) {
+function unitScale(unit: string) {
   const key = unit.toLowerCase();
-  const scale = /^(?:km|m|ft|miles?|meters?|metres?|cm|mm)$/.test(key)
+  return /^(?:km|m|ft|miles?|meters?|metres?|cm|mm)$/.test(key)
     ? "Distance"
     : /^(?:°c|°f)$/.test(key)
       ? "Temperature"
@@ -252,6 +299,10 @@ export function axisLabels(title: string, unit: string) {
           : /^(?:days?|minutes?|mins?|seconds?|secs?|hours?|hrs?|s|ms|years?)$/.test(key)
             ? "Time"
             : "Value";
+}
+
+export function axisLabels(title: string, unit: string) {
+  const scale = unitScale(unit);
   const subject =
     /^([a-z]{2,16}) (?:lengths?|distances?|weights?|speeds?|durations?|sizes?|prices?|totals?)$/i.exec(
       title,

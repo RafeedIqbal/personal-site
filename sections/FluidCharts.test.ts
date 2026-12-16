@@ -1,4 +1,26 @@
 import { test, expect } from "@playwright/test";
+import prompts from "../scripts/fixtures/fluid-holdout.json";
+
+test("the conversational duration chart keeps its minutes label and measured bins locally", async ({ page }) => {
+  const calls: string[] = [];
+  await page.route("**/api/fluid/**", (route) => {
+    calls.push(route.request().method());
+    return route.abort();
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/fluid/demo/club");
+  const field = page.locator(".fluid-composer textarea");
+  await field.fill(prompts.histogram.at(-1)!);
+  await field.press("Enter");
+  await expect(field).toHaveValue("");
+  const section = page.locator('[data-part="histogram"]');
+  await expect(section.getByRole("figure", { name: "Time in the saddle" })).toBeVisible();
+  await expect(section.locator(".fhist-x")).toHaveText("Time (minutes)");
+  await expect(section.locator(".fhist-bars button")).toHaveText(["4", "3", "2", "3"]);
+  await section.locator(".fhist-bars button").last().focus();
+  await expect(section.getByRole("status")).toContainText("minutes");
+  expect(calls).toEqual([]);
+});
 
 test("histogram shows actual observations, empty bins, keyboard inspection and session-only data", async ({
   page,
