@@ -166,18 +166,18 @@ export const trials: Record<Service, Trial> = {
       {
         ms: build.ms,
         image: "fluid-1.jpg",
-        alt: "North Loop’s cream page with a green Ride together headline, a group ride photo and four upcoming rides.",
+        alt: "A green Ride together headline above four cyclists under trees, a schedule of four rides and a dark green FAQ.",
         outcome: "observed",
         cost: fluidCost,
-        note: "Oak Loop leads the four-ride schedule. Each ride has a save button. The FAQ opened and closed.",
+        note: "Canopy Loop leads the four-ride schedule. Each ride has a save button. The FAQ opened and closed.",
       },
       {
         ms: headline.ms,
         image: "fluid-2.jpg",
-        alt: "Weekend riders in green serif type above the same group of cyclists on a city street.",
+        alt: "Weekend riders on two lines beside the ride and FAQ buttons, above the original group photo.",
         outcome: "observed",
         cost: "$0 · local",
-        note: "Only the headline changed. The ride list, photo and working accordion stayed in place.",
+        note: "The new headline wraps to two lines. The page kept its photo, ride list and working FAQ.",
       },
       {
         ms: histogram.ms,
@@ -382,7 +382,7 @@ export const clubExample: Trial = {
 // file remains available in the viewer and the evidence download.
 export function chartPosition(id: Service, step: Step) {
   if (step !== 2) return 0;
-  const position: Partial<Record<Service, number>> = { fluid: 78, lovable: 74, bolt: 61, v0: 74 };
+  const position: Partial<Record<Service, number>> = { fluid: 77, lovable: 74, bolt: 61, v0: 74 };
   return position[id] ?? 0;
 }
 
