@@ -4,6 +4,7 @@ import { chromium, expect, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import assert from "node:assert/strict";
+import { checkRelease } from "./fluid-target.mts";
 import { isDeepStrictEqual } from "node:util";
 import { price } from "../lib/fluid/server/meter.ts";
 import {
@@ -166,7 +167,7 @@ async function measure(page: Page, c: Case, origin: string) {
       if (body?.usage) receipt = body.usage;
     }
   });
-  await page.goto(origin + "/fluid/demo/club", { timeout: 45000 });
+  checkRelease(await page.goto(origin + "/fluid/demo/club", { timeout: 45000 }), new URL(origin));
   const field = page.locator(".fluid-composer textarea");
   await expect(field).toBeEditable({ timeout: 20000 });
   const stage = page.locator(".fluid-stage:not([inert])");

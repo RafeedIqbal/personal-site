@@ -5,10 +5,10 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, expect, type Page } from "@playwright/test";
 import type { SalesMode } from "../lib/fluid/sales/schema.ts";
 
-const origin = new URL(process.env.FLUID_LOCAL ?? "http://127.0.0.1:3048");
-assert.equal(origin.protocol, "http:");
-assert(["127.0.0.1", "localhost", "[::1]"].includes(origin.hostname));
-assert(!origin.username && !origin.password);
+import { checkRelease, crmTarget } from "./fluid-target.mts";
+
+const { origin, host } = crmTarget();
+const revision = host === "loopback" ? undefined : process.env.FLUID_COMPARE_REVISION;
 
 type Check = (page: Page) => Promise<void>;
 type RequestCase = [prompt: string, target: SalesMode | "guard", ...checks: Check[]];
@@ -193,7 +193,7 @@ try {
       await page.clock.setFixedTime(new Date("2026-12-16T12:00:00Z"));
       page.setDefaultTimeout(10000);
       const response = await page.goto(new URL("/fluid/demo", origin).href);
-      assert(response?.ok());
+      checkRelease(response, origin);
       await expect(page.locator(crm)).toHaveAttribute("data-view", "overview");
       const box = page.locator(".fluid-composer textarea");
       await expect(box).toBeEditable();
@@ -222,11 +222,11 @@ try {
   const passed = results.filter((r) => r.passed).length;
   const calls = results.reduce((n, r) => n + r.attemptedCalls, 0);
   const safeguards = results.filter((r) => r.target === "guard" && r.passed).length;
-  const output = "output/fluid/requests";
+  const output = process.env.OUT ?? "output/fluid/requests";
   await mkdir(output, { recursive: true });
   await writeFile(
     output + "/results.json",
-    JSON.stringify({ browser: browser.version(), passed, safeguards, calls, results }, null, 2) + "\n",
+    JSON.stringify({ host, revision, browser: browser.version(), passed, safeguards, calls, results }, null, 2) + "\n",
   );
   console.log(
     passed +

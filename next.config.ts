@@ -72,6 +72,13 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: contentSecurityPolicy() },
         ],
       },
+      // The release harness checks the production revision before timing each session.
+      ...(/^[a-f0-9]{40}$/.test(process.env.VERCEL_GIT_COMMIT_SHA ?? "")
+        ? [{
+          source: "/fluid/:path*",
+          headers: [{ key: "X-Fluid-Revision", value: process.env.VERCEL_GIT_COMMIT_SHA! }],
+        }]
+        : []),
       {
         source: "/fluid/s/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],

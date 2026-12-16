@@ -211,6 +211,23 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --input-type=module -e '
 
 ## Release and recovery
 
-Use a separate production Worker, D1 database and relay secret before releasing on the public domain. A Vercel preview with deployment protection still requires preview access, including for people opening a seed. A preview is independent of the production domain. Shared links have no built-in expiry and require the corresponding host, database, renderer and assets to stay available.
+The production release uses a Worker and D1 database both named `fluid-production`. The Cloudflare profile selects a login. It does not select a deployment target. Before building, check the account, look up the database by its exact name with `cf d1 list`, then verify the schema with the procedure above. Keep the production secret stable across releases so the site can recognize returning visitors.
+
+```bash
+unset FLUID_PREVIEW_VERSION
+export FLUID_TARGET=production
+export FLUID_D1_ID="<verified production database UUID>"
+npm run build --prefix worker
+(
+  cd worker
+  ./node_modules/.bin/cf --profile fluid-preview deploy --prebuilt --no-provision --secrets-file "$FLUID_SECRETS_FILE" --dry-run
+)
+```
+
+Check the compiled name, database name and UUID against the live account. The secret file has the four Worker bindings described above. After checking the plan, deploy the same artifact without `--dry-run` and remove the temporary file. Verify the active version, secret binding names, and an authorized lookup against D1. Keep the relay URL and relay key in the Vercel project's Production environment only. A deployment from `main` picks up those values. Test a fresh visitor, saved state, a share opened by a different visitor and its revocation. Confirm that the site's actual `X-Fluid-Revision` matches the production commit before timing the public build.
+
+For a release benchmark set `FLUID_COMPARE_URL=https://www.rafeed.dev` and `FLUID_COMPARE_REVISION` to the deployed 40-character SHA. Run `npm run eval:fluid:adaptive` and `npm run eval:fluid:requests` with separate empty `OUT` directories. Both refuse third-party and API requests. Use the explicit capture commands in [the evaluation guide](fluid-evaluation.md) for the model-backed comparisons. Publish the measured revision with the results. A later evidence-only release must preserve the measured editor, generator and Worker.
+
+A Vercel preview with deployment protection still requires preview access, including for people opening a seed. A preview is independent of the production domain. Shared links have no built-in expiry and require the corresponding host, database, renderer and assets to stay available.
 
 Record the source revision, Vercel deployment and Cloudflare Worker version together. For a rollback, switch traffic to compatible code versions and leave D1 in place. Never restore a database backup over newer deletion records. Test a known active link and a deleted link after changing traffic. A breaking format change must keep a reader for old versions. Recheck both the canonical portfolio and `/fluid` when production is released.

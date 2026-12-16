@@ -1,6 +1,7 @@
 // One real browser session with exactly the three public prompts. Invoking
 // --capture can spend API credits. The default only checks published evidence.
 import assert from "node:assert/strict";
+import { checkRelease } from "./fluid-target.mts";
 import fs from "node:fs";
 import { waitForCanvasMedia } from "./fluid-ready.mts";
 import { chromium, expect, type Page } from "@playwright/test";
@@ -203,7 +204,7 @@ async function capture() {
   fs.mkdirSync(base, { recursive: true });
   const dir = fs.mkdtempSync(base + "run-") + "/";
   const results: unknown[] = [];
-  const save = () => fs.writeFileSync(dir + "steps.json", JSON.stringify({ prompts, results }, null, 2));
+  const save = () => fs.writeFileSync(dir + "steps.json", JSON.stringify({ revision: process.env.FLUID_COMPARE_REVISION, prompts, results }, null, 2));
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({
@@ -226,9 +227,10 @@ async function capture() {
       if (r.url() === url.origin + "/api/fluid/edit") posts++;
     });
     const res = await p.goto(url.origin + "/fluid", { timeout: 60000 });
-    assert.equal(res?.status(), 200);
+    checkRelease(res, url);
     console.log(dir);
-    const field = p.getByRole("textbox", { name: "Describe your website or edit" });
+    const field = p.locator(".fluid-composer textarea");
+    await expect(field).toBeEditable();
     const stage = p.locator(".fluid-stage:not([inert]) .fd-page");
     for (const [index, prompt] of prompts.entries()) {
       const before = posts;

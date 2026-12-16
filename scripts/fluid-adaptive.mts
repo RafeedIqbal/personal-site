@@ -1,5 +1,6 @@
 // Run against a local build, for example FLUID_LOCAL=http://127.0.0.1:3048
-// npm run eval:fluid:adaptive. No external or model requests are allowed.
+// npm run eval:fluid:adaptive. The public release requires the deployed SHA.
+// Only same-origin static requests are allowed. No model calls.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { arch, platform } from "node:os";
@@ -12,10 +13,10 @@ import {
   type Observation,
 } from "../lib/fluid/report/adaptive.ts";
 
-const origin = new URL(process.env.FLUID_LOCAL ?? "http://127.0.0.1:3048");
-assert.equal(origin.protocol, "http:");
-assert(["127.0.0.1", "localhost", "[::1]"].includes(origin.hostname));
-assert(!origin.username && !origin.password);
+import { checkRelease, crmTarget } from "./fluid-target.mts";
+
+const { origin, host } = crmTarget();
+const revision = host === "loopback" ? undefined : process.env.FLUID_COMPARE_REVISION;
 const rounds = Number(process.env.FLUID_ROUNDS ?? 12);
 assert(Number.isInteger(rounds) && rounds > 0 && rounds <= 100);
 const dev = process.argv.includes("--dev");
@@ -23,7 +24,7 @@ const runTime = new Date().toISOString();
 const samples: Observation[] = [];
 const composer = ".fluid-composer textarea";
 const note = "Confirm dates with the buyer before sending.";
-const results = "output/fluid/adaptive";
+const results = process.env.OUT ?? "output/fluid/adaptive";
 const errors: string[] = [];
 let api = 0;
 
@@ -189,7 +190,7 @@ async function run(browser: Browser, viewport: (typeof frames)[number], round: n
     page.setDefaultTimeout(10000);
     page.on("pageerror", (e) => errors.push(e.message.slice(0, 120)));
     const response = await page.goto(new URL("/fluid/demo", origin).href);
-    assert(response?.ok());
+    checkRelease(response, origin);
     const app = page.locator("[data-part=crm] .rs");
     await expect(app).toHaveAttribute("data-view", "overview");
     await expect(page.locator(".fluid-stage[inert]")).toHaveCount(0);
@@ -247,13 +248,14 @@ try {
       os: platform(),
       architecture: arch(),
       timezone: "UTC",
-      host: "loopback",
+      host,
+      revision,
       viewports: frames,
     },
     rounds,
     method: {
       setup:
-        "Open a fresh local demo. Set Northstar to $60,000 and select the row. After adding Priority set it to High and keep an unsaved note. These steps are untimed.",
+        "Open a fresh demo. Set Northstar to $60,000 and select the row. After adding Priority set it to High and keep an unsaved note. These steps are untimed.",
       order: "Alternate which viewport goes first in each round using fresh browser contexts.",
       inputMs:
         "Complete prompt input event through two consecutive animation frames with the expected result, cleared composer and active canvas. Includes automation delay before Enter.",

@@ -1,12 +1,19 @@
 import { bindings, defineConfig } from "cf/config";
 
-// Use an independent Worker for each protected preview generation. Older
-// snapshots still point to the renderer and service they were created with.
+// The Vite build defaults to production mode even for protected previews.
+// Only an explicit Fluid release may bind the public database.
+const target = process.env.FLUID_TARGET ?? "preview";
+if (!["preview", "production"].includes(target)) throw new Error("Unknown Fluid target");
+const production = target === "production";
 const version = process.env.FLUID_PREVIEW_VERSION;
 if (version && !["expanded", "atlas", "canvas"].includes(version)) throw new Error("Unknown Fluid preview");
-const name = version ? "fluid-" + version + "-preview" : "fluid-preview";
+const id = process.env.FLUID_D1_ID;
+if (production && (version || !id?.trim()))
+  throw new Error("Production requires FLUID_D1_ID and no FLUID_PREVIEW_VERSION");
+const database = production ? "fluid-production" : "fluid-preview";
+const name = version ? "fluid-" + version + "-preview" : database;
 
-// Bind only the existing preview database. Deploy with --no-provision.
+// Deploy prebuilt output with --no-provision after checking the binding.
 export default defineConfig({
   worker: {
     name,
@@ -15,7 +22,7 @@ export default defineConfig({
     workersDev: true,
     previewUrls: false,
     env: {
-      DB: bindings.d1({ name: "fluid-preview", id: process.env.FLUID_D1_ID }),
+      DB: bindings.d1({ name: database, id }),
       FLUID_WORKER_KEY: bindings.secret(),
       CHATGPT_API_KEY: bindings.secret(),
       CLAUDE_API_KEY: bindings.secret(),
