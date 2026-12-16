@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import crm from "../public/fluid/benchmarks/adaptive.json";
+import phrasing from "../public/fluid/benchmarks/wording.json";
+import { wordingSummary, type WordingStudy } from "../lib/fluid/report/wording";
 import costsStudy from "../public/fluid/benchmarks/costs.json";
 import extraBuilds from "../public/fluid/benchmarks/builds.json";
 import { dollars } from "../lib/fluid/usage";
@@ -142,11 +144,11 @@ test("the study retries failed loads and a saved design lends the report its col
   );
   await chapter(page, "Costs & tokens").click();
   const costs = dialog.getByRole("region", { name: "Experiment costs" });
-  await expect(costs.getByRole("row")).toHaveCount(7);
+  await expect(costs.getByRole("row")).toHaveCount(costsStudy.groups.length + 2);
   const { reported, attempts, nanoUSD } = costsStudy.summary;
   await expect(costs.locator("tfoot")).toContainText(reported + "/" + attempts);
   await expect(costs.locator("tfoot")).toContainText(dollars(nanoUSD));
-  await expect(costs.getByRole("link", { name: "Wording tests" })).toHaveAttribute(
+  await expect(costs.getByRole("link", { name: "Live · wording tests" })).toHaveAttribute(
     "href",
     "/fluid/benchmarks/wording.json",
   );
@@ -330,8 +332,10 @@ test("the wording study exposes every synthetic prompt, latency and receipt with
   const dialog = report(page);
   await chapter(page, "Builder comparison").click();
   const study = dialog.getByRole("region", { name: "Wording study" });
-  await expect(study.getByRole("table").locator("tbody tr")).toHaveCount(3);
+  await expect(study.getByRole("table").locator("tbody tr")).toHaveCount(5);
   await study.locator("summary").click();
+  await expect(study.getByRole("button", { name: "Live · set B" })).toHaveAttribute("aria-pressed", "true");
+  await study.getByRole("button", { name: "Preview · new prompts" }).click();
   const bars = study.getByRole("radio");
   await expect(bars).toHaveCount(20);
   await expect(bars.first()).toBeChecked();
@@ -342,16 +346,28 @@ test("the wording study exposes every synthetic prompt, latency and receipt with
   await bars.nth(1).press("ArrowRight");
   await expect(study.locator(".fr-record")).toContainText("gpt-6-luna");
   await expect(study.locator(".fr-record")).toContainText("All wheels welcome");
-  for (const [name, time, cost] of [
-    ["Original set", "4.46 s", "$0.009513"],
-    ["Same set, retested", "52 ms", "$0.002319"],
-    ["Fresh prompts", "3.49 s", "$0.006184"],
-  ]) {
+  for (const [name, key] of [
+    ["Live · set A", "releaseA"],
+    ["Live · set B", "releaseB"],
+    ["Preview · original", "baseline"],
+    ["Preview · repeat", "retest"],
+    ["Preview · new prompts", "holdout"],
+  ] as const) {
+    const data = wordingSummary((phrasing as WordingStudy)[key].rows);
+    const ms = data.elapsed!;
+    const time = ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(2) + " s";
+    const cost = dollars(data.nanoUSD);
     await study.getByRole("button", { name }).click();
     await expect(study.locator("dl")).toContainText(time);
     await expect(study.locator("dl")).toContainText(cost);
     await bars.last().click();
     await expect(study.locator(".fr-record")).toContainText("Histogram 10");
+    const last = (phrasing as WordingStudy)[key].rows.at(-1)!;
+    await expect(study.locator(".fr-record")).toContainText(last.pass ? "Passed" : "Failed");
+    if (!last.checks.unit) {
+      await expect(study.locator(".fr-record")).toContainText("Checks missed — unit");
+      await expect(study).toContainText("check for a unit in minutes");
+    }
     await fits(page);
   }
   await expect(study.getByRole("link", { name: /Download prompts/ })).toHaveAttribute(

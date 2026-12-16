@@ -12,9 +12,11 @@ import {
 
 const study = source as WordingStudy;
 const stages: Record<WordingStage, string> = {
-  holdout: "Fresh prompts",
-  baseline: "Original set",
-  retest: "Same set, retested",
+  releaseA: "Live · set A",
+  releaseB: "Live · set B",
+  baseline: "Preview · original",
+  retest: "Preview · repeat",
+  holdout: "Preview · new prompts",
 };
 const highest = Math.max(...Object.values(study).flatMap(({ rows }) => rows.map((r) => r.elapsedMs)));
 const scale = Math.ceil(highest / 1000) * 1000;
@@ -22,11 +24,17 @@ const number = (n: number) => n.toLocaleString("en-US");
 function duration(ms: number | null) {
   return ms == null ? "—" : ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(2) + " s";
 }
-const fresh = wordingSummary(study.holdout.rows);
+const release = wordingSummary([...study.releaseA.rows, ...study.releaseB.rows]);
+const cost = (r: ReturnType<typeof wordingSummary>) => (r.missing ? "≥ " : "") + dollars(r.nanoUSD);
+const date = (key: WordingStage) =>
+  new Date(study[key].rows[0].submitted).toLocaleDateString("en-GB", {
+    timeZone: "UTC", day: "numeric", month: "short", year: "numeric",
+  });
 const kinds = { headline: "Headline", histogram: "Histogram" };
 
 export default function Wording() {
-  const [stage, choose] = useState<WordingStage>("holdout");
+  const [stage, choose] = useState<WordingStage>("releaseB");
+  const live = stage === "releaseA" || stage === "releaseB";
   const [index, select] = useState(0);
   const { rows, revision } = study[stage];
   const sample = rows[index];
@@ -36,11 +44,18 @@ export default function Wording() {
     <section className="fr-wording" aria-label="Wording study">
       <h3>How much does phrasing matter?</h3>
       <p>
-        The headline and histogram commands were developed with the club brief in mind. We tried 20 new
-        phrasings on a version built before seeing them. All {fresh.passed} worked. The {fresh.direct} local
-        edits took a median of <strong>{duration(fresh.localElapsed)}</strong>. The {fresh.model} that needed
-        a model took <strong>{duration(fresh.modelElapsed)}</strong> including rendering and network time.
+        The two fast edits in the comparison use familiar wording. On {date("releaseA")}, we repeated
+        both sets of prompts on the public site. {release.passed} of {release.samples} passed. The{" "}
+        {release.direct} local changes took a median of <strong>{duration(release.localElapsed)}</strong>.
+        The {release.model} that used a model took <strong>{duration(release.modelElapsed)}</strong> including
+        network and rendering time. The saved ride and open answer survived {release.kept} of {release.samples} edits.
       </p>
+      {study.releaseB.rows.some((r) => !r.checks.unit) && (
+        <p>
+          In set B, the chart for “Time in the saddle” showed the right values and bins but failed the
+          check for a unit in minutes. You can inspect the prompt and its receipt below.
+        </p>
+      )}
       <ReportTable
         title="Wording results"
         subject="Prompt set"
@@ -50,21 +65,22 @@ export default function Wording() {
           return {
             id: key,
             heading: stages[key],
-            current: key === "holdout",
+            current: key === "releaseA" || key === "releaseB",
             values: [
               r.passed + "/" + r.samples,
               r.direct,
               r.calls,
               duration(r.elapsed),
-              dollars(r.nanoUSD),
+              cost(r),
             ] as const,
           };
         })}
       />
       <p className="fr-caption">
-        We used the first set to improve local commands, then repeated it. The fresh set changed the wording,
-        headline and units. Each test kept a saved ride and an open FAQ. These samples cover two kinds of
-        edit.
+        The live runs used the current club demo at <code>{study.releaseA.revision.slice(0, 7)}</code>.
+        Set A asks for distances and a new headline. Set B changes the wording, headline and units.
+        The preview rows are the original {date("baseline")} experiments on an earlier design. Only the
+        preview’s last set was unseen when tested. Both live sets are repeats.
       </p>
       <a href="/fluid/benchmarks/wording.json" download className="fr-ref">
         <Download size={16} aria-hidden /> Download prompts, checks, timings and tokens
@@ -79,11 +95,15 @@ export default function Wording() {
           ))}
         </div>
         <p>
-          {stage === "holdout"
-            ? "New wording, a different headline and twelve durations in minutes. We used a version of Fluid built before we saw these requests."
-            : stage === "baseline"
-              ? "The first twenty phrasings used a new headline and sixteen distances in kilometres. We used these results to improve the editor."
-              : "A repeat of the first twenty prompts after we expanded the local commands. These were familiar examples."}
+          {live
+            ? stage === "releaseA"
+              ? "Production replay of the first twenty requests. The histogram uses sixteen distances in kilometres."
+              : "Production replay of the second twenty requests. The histogram uses twelve durations in minutes."
+            : stage === "holdout"
+              ? "The second set was new to this preview. Its timing helped check how the parser worked on unfamiliar wording."
+              : stage === "baseline"
+                ? "The first twenty requests helped us improve local commands."
+                : "We tested the same twenty requests again after expanding the local commands."}
         </p>
         <dl className="fr-figures" aria-live="polite" aria-atomic="true">
           <div>
@@ -106,7 +126,7 @@ export default function Wording() {
           </div>
           <div>
             <dt>API cost for the set</dt>
-            <dd>{dollars(totals.nanoUSD)}</dd>
+            <dd>{cost(totals)}</dd>
           </div>
         </dl>
         <p className="fr-caption">
@@ -149,14 +169,17 @@ export default function Wording() {
             <p>Browser only · 0 tokens · $0</p>
           ) : (
             <p>
-              {sample.calls[0]?.model} · {number(one.input)} tokens in · {number(one.output)} out ·{" "}
-              {dollars(one.nanoUSD)}
+              {sample.calls.map((call) => call.model).join(" + ") || "No receipt"} · {number(one.input)} tokens in · {number(one.output)} out ·{" "}
+              {cost(one)}
             </p>
+          )}
+          {!sample.pass && (
+            <p>Checks missed — {Object.keys(sample.checks).filter((key) => !sample.checks[key]).join(", ")}</p>
           )}
           {sample.responseMs != null && (
             <p className="fr-caption">
               The edit request took {duration(sample.responseMs)}, including {duration(one.modelProcessing)}{" "}
-              in the model call.
+              in model calls.
             </p>
           )}
         </div>
@@ -167,12 +190,12 @@ export default function Wording() {
         </p>
         <p>
           Claude Code generated both sets of prompts independently. Each edit started from the same club page
-          on a hosted preview (<code>{revision.slice(0, 7)}</code>) with a ride saved and an answer open. Both
-          stayed in place for all {totals.kept} edits. We checked the exact text or chart, its measurements
-          and counts, and the rest of the design.
+          on {live ? "www.rafeed.dev" : "a hosted preview"} (<code>{revision.slice(0, 7)}</code>) with a ride
+          saved and an answer open. Both stayed in place for {totals.kept} of {totals.samples} edits.
+          We checked the exact text or chart, its measurements and counts, and the rest of the design.
         </p>
         <p>
-          One Chromium session per set, one run per prompt on 15 December 2026. We timed Enter to the next
+          One Chromium session per set, one run per prompt on {date(stage)}. We timed Enter to the next
           frame after the edited section was ready, excluding page load. The browser cache warmed during each
           set. These examples cover two tasks and don’t predict how often real requests will run locally.
         </p>

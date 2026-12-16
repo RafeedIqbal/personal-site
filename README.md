@@ -6,15 +6,15 @@ The reading view, mobile section menu, and case disclosures work without JavaScr
 
 ## Fluid
 
-Open [/fluid](http://localhost:3000/fluid) and select **Try live demo**, open [Relay CRM](http://localhost:3000/fluid/demo) directly, or [follow a deal through five changes](http://localhost:3000/fluid/demo#tour). Select Northstar and ask “Set Northstar value to $60k”, “Calculate 8% commission” and “Chart commission by owner”. Switch from a sales rep's day to the team dashboard or finance view. The same deal now contributes $4,800 in commission. Selections and unfinished forms follow the data. Records are local examples and reset on reload. [Night Market](http://localhost:3000/fluid/demo/tasks) demonstrates the same idea with tasks.
+Open [/fluid](https://www.rafeed.dev/fluid) and select **Try live demo**, open [Relay CRM](https://www.rafeed.dev/fluid/demo) directly, or [follow a deal through five changes](https://www.rafeed.dev/fluid/demo#tour). Select Northstar and ask “Set Northstar value to $60k”, “Calculate 8% commission” and “Chart commission by owner”. Switch from a sales rep's day to the team dashboard or finance view. The same deal now contributes $4,800 in commission. Selections and unfinished forms follow the data. Records are local examples and reset on reload. [Night Market](https://www.rafeed.dev/fluid/demo/tasks) demonstrates the same idea with tasks.
 
 You can also start with a blank prompt and build a single-page website. This route uses JavaScript. The demo, catalog and direct edits work without provider credentials.
 
 Try “What if Northstar closes?” to test a discount against current deals, or “Compare this quarter to last quarter” to drill into the records behind a chart. Use **Switch role** to change how you work without changing the data.
 
-Select [**Learn More**](http://localhost:3000/fluid/demo#learn) for the CRM walkthrough, a look inside the renderer, model costs and a comparison of seven tools. The [evaluation guide](docs/fluid-evaluation.md) includes the prompts, results and instructions for repeating the tests. Try both follow-up edits on [a later version of the cycling club](http://localhost:3000/fluid/demo/club).
+Select [**Learn More**](https://www.rafeed.dev/fluid/demo#learn) for the CRM walkthrough, a look inside the renderer, model costs and a comparison of seven tools. The [evaluation guide](docs/fluid-evaluation.md) includes the prompts, results and instructions for repeating the tests. Try both follow-up edits on [the saved cycling club demo](https://www.rafeed.dev/fluid/demo/club).
 
-See [the interactive catalog](docs/fluid-catalog.md) for examples and design references. [Development and deployment](docs/fluid.md) covers generation, private drafts, fixed snapshots and the preview service.
+See [the interactive catalog](docs/fluid-catalog.md) for examples and design references. [Development and deployment](docs/fluid.md) covers generation, private drafts, fixed snapshots, the public service and isolated previews.
 
 ## Development
 

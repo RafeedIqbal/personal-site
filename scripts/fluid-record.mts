@@ -14,14 +14,10 @@ assert(dir && resolve(dir).startsWith(resolve("output/fluid/comparisons") + "/ru
 const capture = JSON.parse(readFileSync(resolve(dir, "steps.json"), "utf8"));
 assert.deepEqual(capture.prompts, prompts);
 assert.equal(capture.results.length, prompts.length);
-const initial = capture.results[0];
-const archived = initial.at === "2026-12-15T16:52:59.072Z";
-const commit = archived ? "144f07b25fb2b5de2f2128194e25628b5ca51307" : capture.revision;
+const commit = capture.revision;
 assert.match(commit, /^[a-f0-9]{40}$/);
-if (!archived) {
-  assert.equal(capture.host, "www.rafeed.dev");
-  assert.equal(capture.effort, policy[taskFor(prompts[0], null)].effort);
-}
+assert.equal(capture.host, "www.rafeed.dev");
+assert.equal(capture.effort, policy[taskFor(prompts[0], null)].effort);
 
 const images: { name: string; data: Buffer }[] = [];
 const steps = prompts.map((_, i) => {
@@ -30,12 +26,18 @@ const steps = prompts.map((_, i) => {
   assert.equal(new Date(r.at).toISOString(), r.at);
   assert(r.seen && r.ms === r.elapsed && Number.isSafeInteger(r.ms) && r.ms > 0);
   assert.deepEqual(r.errors, []);
-  assert.equal(typeof r.faqChanged, "boolean");
+  assert.equal(r.faqChanged, true);
   if (i === 2) assert.deepEqual(r.counts, ["5", "4", "2", "3", "2"]);
   const usage: Receipt = r.usage;
   assert.deepEqual(r.totals, totals([usage]));
-  assert.equal(r.requests, usage.route === "direct" ? 0 : 1);
-  assert(["openai", "claude", "direct"].includes(usage.route));
+  assert.equal(r.requests, i === 0 ? 1 : 0);
+  if (i === 0) {
+    assert(["openai", "claude"].includes(usage.route));
+    assert(usage.calls.some((call) => call.provider === usage.route && call.ok && call.tokens));
+  } else {
+    assert.equal(usage.route, "direct");
+    assert.deepEqual(usage.calls, []);
+  }
   const calls = usage.calls.map(({ provider, model, ok, ms, tokens, nanoUSD }) => {
     assert.equal(modelIds[provider], model);
     assert.equal(typeof ok, "boolean");
@@ -63,8 +65,8 @@ const steps = prompts.map((_, i) => {
 });
 const record = {
   commit,
-  host: archived ? "preview" : "www.rafeed.dev",
-  effort: archived ? "low" : capture.effort,
+  host: capture.host,
+  effort: capture.effort,
   steps,
 };
 if (process.argv.includes("--export")) {

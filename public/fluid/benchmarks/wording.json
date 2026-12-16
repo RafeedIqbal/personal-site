@@ -1,4 +1,1230 @@
 {
+  "releaseA": {
+    "revision": "0d536eef242765311c6212865ae4998afb58c33f",
+    "fixtureHash": "1ced57ec98039863e8694f230dd5562000e8e25a930b5414b54600c290c28a63",
+    "rows": [
+      {
+        "kind": "headline",
+        "index": 1,
+        "prompt": "Change the hero headline to \"Weekend riders\"",
+        "submitted": "2026-12-16T17:01:26.285Z",
+        "elapsedMs": 311,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "histogram",
+        "index": 1,
+        "prompt": "Add a 5-bin histogram titled \"Ride lengths\" for these ride distances in km: 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35",
+        "submitted": "2026-12-16T17:01:27.301Z",
+        "elapsedMs": 234,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "headline",
+        "index": 2,
+        "prompt": "Could you please update the main heading in the hero so it reads \"Weekend riders\" instead of \"Ride together\"? Thank you!",
+        "submitted": "2026-12-16T17:01:28.389Z",
+        "elapsedMs": 190,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "histogram",
+        "index": 2,
+        "prompt": "Could you please add a histogram of our ride distances to the page? In km they are 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35. I'd like five bins and the title \"Ride lengths\". Thank you!",
+        "submitted": "2026-12-16T17:01:29.301Z",
+        "elapsedMs": 191,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "headline",
+        "index": 3,
+        "prompt": "hey, can the hero title say 'Weekend riders' instead of 'Ride together'?",
+        "submitted": "2026-12-16T17:01:30.399Z",
+        "elapsedMs": 196,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "histogram",
+        "index": 3,
+        "prompt": "can we get a histogram of our ride distances (km) on here? title \"Ride lengths\", 5 bins, data is 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35",
+        "submitted": "2026-12-16T17:01:31.554Z",
+        "elapsedMs": 165,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "headline",
+        "index": 4,
+        "prompt": "Replace \"Ride together\" with \"Weekend riders\" in the hero.",
+        "submitted": "2026-12-16T17:01:32.972Z",
+        "elapsedMs": 240,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "histogram",
+        "index": 4,
+        "prompt": "Here are our ride distances in kilometres: [5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35]. Please show them on the site as a histogram with 5 bins and the title \"Ride lengths\".",
+        "submitted": "2026-12-16T17:01:34.199Z",
+        "elapsedMs": 199,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "headline",
+        "index": 5,
+        "prompt": "The hero headline currently says \"Ride together\". I'd like it to say \"Weekend riders\" instead.",
+        "submitted": "2026-12-16T17:01:35.380Z",
+        "elapsedMs": 184,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "histogram",
+        "index": 5,
+        "prompt": "I want to show people how far we usually ride. Please add a histogram of these ride distances in km, with 5 bins and the title \"Ride lengths\": 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35",
+        "submitted": "2026-12-16T17:01:36.547Z",
+        "elapsedMs": 6544,
+        "responseMs": 6366,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 5625,
+            "nanoUSD": 732175,
+            "tokens": {
+              "input": 3326,
+              "output": 633,
+              "cached": 0,
+              "write": 3323,
+              "longWrite": 0,
+              "reasoning": 296
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "headline",
+        "index": 6,
+        "prompt": "New hero heading: \"Weekend riders\"",
+        "submitted": "2026-12-16T17:01:44.098Z",
+        "elapsedMs": 182,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "histogram",
+        "index": 6,
+        "prompt": "Histogram please: ride distances in km, 5 bins, title \"Ride lengths\". Values: 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35",
+        "submitted": "2026-12-16T17:01:45.214Z",
+        "elapsedMs": 516,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "headline",
+        "index": 7,
+        "prompt": "We're mostly a weekend crowd, so please rename the hero headline to \"Weekend riders\".",
+        "submitted": "2026-12-16T17:01:46.739Z",
+        "elapsedMs": 299,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "histogram",
+        "index": 7,
+        "prompt": "Would it be possible to include a histogram of the distances we ride? Use five bins, title it \"Ride lengths\", and plot these km values: 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35.",
+        "submitted": "2026-12-16T17:01:47.943Z",
+        "elapsedMs": 9451,
+        "responseMs": 9347,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 8334,
+            "nanoUSD": 744800,
+            "tokens": {
+              "input": 3323,
+              "output": 659,
+              "cached": 0,
+              "write": 3320,
+              "longWrite": 0,
+              "reasoning": 322
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "headline",
+        "index": 8,
+        "prompt": "Please set the hero title to \"Weekend riders\", typed just like that with a lowercase r and no full stop.",
+        "submitted": "2026-12-16T17:01:58.389Z",
+        "elapsedMs": 2532,
+        "responseMs": 2181,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 1308,
+            "nanoUSD": 382550,
+            "tokens": {
+              "input": 2841,
+              "output": 55,
+              "cached": 0,
+              "write": 2838,
+              "longWrite": 0,
+              "reasoning": 16
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "histogram",
+        "index": 8,
+        "prompt": "Got some ride data for you (distances in km): 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35. Can you turn it into a histogram on the page? 5 bins, titled \"Ride lengths\".",
+        "submitted": "2026-12-16T17:02:02.047Z",
+        "elapsedMs": 319,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "headline",
+        "index": 9,
+        "prompt": "the \"Ride together\" headline in the hero - make it \"Weekend riders\"",
+        "submitted": "2026-12-16T17:02:03.153Z",
+        "elapsedMs": 197,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "histogram",
+        "index": 9,
+        "prompt": "Please add one new thing: a histogram. Title: \"Ride lengths\". Bins: 5. Ride distances in km: 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35",
+        "submitted": "2026-12-16T17:02:04.184Z",
+        "elapsedMs": 200,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "headline",
+        "index": 10,
+        "prompt": "Looks good! One tweak: could the big headline at the top be \"Weekend riders\" rather than \"Ride together\"?",
+        "submitted": "2026-12-16T17:02:05.418Z",
+        "elapsedMs": 291,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "histogram",
+        "index": 10,
+        "prompt": "Let's add a histogram of how far our rides go. The title should be \"Ride lengths\", make it five bins, and the distances in km are 5, 7, 8, 8, 10, 12, 12, 12, 14, 18, 21, 24, 25, 28, 32, 35",
+        "submitted": "2026-12-16T17:02:06.680Z",
+        "elapsedMs": 5330,
+        "responseMs": 5199,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 4059,
+            "nanoUSD": 660300,
+            "tokens": {
+              "input": 3323,
+              "output": 490,
+              "cached": 0,
+              "write": 3320,
+              "longWrite": 0,
+              "reasoning": 153
+            },
+            "ok": true
+          }
+        ]
+      }
+    ]
+  },
+  "releaseB": {
+    "revision": "0d536eef242765311c6212865ae4998afb58c33f",
+    "fixtureHash": "f693a8358a5961113cb6a46d6e8728dda5ead5e724a10ecd90cbf94cd698e45a",
+    "rows": [
+      {
+        "kind": "headline",
+        "index": 1,
+        "prompt": "Change the hero headline to \"All wheels welcome\"",
+        "submitted": "2026-12-16T17:02:14.718Z",
+        "elapsedMs": 436,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "histogram",
+        "index": 1,
+        "prompt": "Add a histogram titled \"Time in the saddle\" with 4 equal-width bins for these durations in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75",
+        "submitted": "2026-12-16T17:02:16.127Z",
+        "elapsedMs": 227,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "headline",
+        "index": 2,
+        "prompt": "Please replace the headline \"Ride together\" with \"All wheels welcome\"",
+        "submitted": "2026-12-16T17:02:17.091Z",
+        "elapsedMs": 195,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "histogram",
+        "index": 2,
+        "prompt": "Here are some ride durations in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75. Could you add a histogram of them called \"Time in the saddle\" with four equally sized bins?",
+        "submitted": "2026-12-16T17:02:18.036Z",
+        "elapsedMs": 5898,
+        "responseMs": 5734,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 5176,
+            "nanoUSD": 728675,
+            "tokens": {
+              "input": 3310,
+              "output": 630,
+              "cached": 0,
+              "write": 3307,
+              "longWrite": 0,
+              "reasoning": 363
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "headline",
+        "index": 3,
+        "prompt": "Could you reword the main heading? It should say \"All wheels welcome\"",
+        "submitted": "2026-12-16T17:02:24.929Z",
+        "elapsedMs": 2538,
+        "responseMs": 2251,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 1689,
+            "nanoUSD": 378800,
+            "tokens": {
+              "input": 2819,
+              "output": 53,
+              "cached": 0,
+              "write": 2816,
+              "longWrite": 0,
+              "reasoning": 13
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "histogram",
+        "index": 3,
+        "prompt": "I want visitors to see how long our rides tend to be. Can you put a histogram with 4 bins of equal width on the page? Title it \"Time in the saddle\" and use these durations in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75",
+        "submitted": "2026-12-16T17:02:28.432Z",
+        "elapsedMs": 4312,
+        "responseMs": 4111,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 3630,
+            "nanoUSD": 670675,
+            "tokens": {
+              "input": 3318,
+              "output": 512,
+              "cached": 0,
+              "write": 3315,
+              "longWrite": 0,
+              "reasoning": 245
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "headline",
+        "index": 4,
+        "prompt": "I think \"All wheels welcome\" would work better as the headline, can you make that change?",
+        "submitted": "2026-12-16T17:02:33.723Z",
+        "elapsedMs": 1965,
+        "responseMs": 1814,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 1324,
+            "nanoUSD": 380800,
+            "tokens": {
+              "input": 2819,
+              "output": 57,
+              "cached": 0,
+              "write": 2816,
+              "longWrite": 0,
+              "reasoning": 16
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "histogram",
+        "index": 4,
+        "prompt": "can we get a histogram for these ride times in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75? title \"Time in the saddle\", 4 equal-sized bins",
+        "submitted": "2026-12-16T17:02:36.501Z",
+        "elapsedMs": 183,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "headline",
+        "index": 5,
+        "prompt": "make the hero heading say All wheels welcome",
+        "submitted": "2026-12-16T17:02:37.576Z",
+        "elapsedMs": 187,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "histogram",
+        "index": 5,
+        "prompt": "Would it be possible to include a histogram called \"Time in the saddle\"? The durations in minutes are 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75 and it should have four bins of the same width",
+        "submitted": "2026-12-16T17:02:38.611Z",
+        "elapsedMs": 3979,
+        "responseMs": 3867,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 3224,
+            "nanoUSD": 637300,
+            "tokens": {
+              "input": 3311,
+              "output": 447,
+              "cached": 0,
+              "write": 3308,
+              "longWrite": 0,
+              "reasoning": 180
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "headline",
+        "index": 6,
+        "prompt": "It'd be great if the hero title said \"All wheels welcome\" instead",
+        "submitted": "2026-12-16T17:02:43.563Z",
+        "elapsedMs": 2890,
+        "responseMs": 2720,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 2183,
+            "nanoUSD": 389050,
+            "tokens": {
+              "input": 2845,
+              "output": 67,
+              "cached": 0,
+              "write": 2842,
+              "longWrite": 0,
+              "reasoning": 26
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "histogram",
+        "index": 6,
+        "prompt": "Please add a histogram of the durations 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75 (all in minutes) with four bins of equal size and the title \"Time in the saddle\"",
+        "submitted": "2026-12-16T17:02:47.299Z",
+        "elapsedMs": 3860,
+        "responseMs": 3746,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 3316,
+            "nanoUSD": 617800,
+            "tokens": {
+              "input": 3307,
+              "output": 409,
+              "cached": 0,
+              "write": 3304,
+              "longWrite": 0,
+              "reasoning": 142
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "headline",
+        "index": 7,
+        "prompt": "We've outgrown \"Ride together\" as a headline. Let's go with \"All wheels welcome\"",
+        "submitted": "2026-12-16T17:02:52.022Z",
+        "elapsedMs": 1700,
+        "responseMs": 1499,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 1037,
+            "nanoUSD": 384050,
+            "tokens": {
+              "input": 2837,
+              "output": 59,
+              "cached": 0,
+              "write": 2834,
+              "longWrite": 0,
+              "reasoning": 19
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "histogram",
+        "index": 7,
+        "prompt": "I've got a list of ride durations in minutes (15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75) and I'd like the page to show it as a histogram with 4 evenly sized bins, titled \"Time in the saddle\"",
+        "submitted": "2026-12-16T17:02:54.585Z",
+        "elapsedMs": 4324,
+        "responseMs": 4166,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 3681,
+            "nanoUSD": 686300,
+            "tokens": {
+              "input": 3315,
+              "output": 544,
+              "cached": 0,
+              "write": 3312,
+              "longWrite": 0,
+              "reasoning": 277
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "headline",
+        "index": 8,
+        "prompt": "Where the hero says \"Ride together\", I'd like it to say \"All wheels welcome\"",
+        "submitted": "2026-12-16T17:02:59.706Z",
+        "elapsedMs": 1533,
+        "responseMs": 1374,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 924,
+            "nanoUSD": 373425,
+            "tokens": {
+              "input": 2836,
+              "output": 38,
+              "cached": 0,
+              "write": 2833,
+              "longWrite": 0
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "histogram",
+        "index": 8,
+        "prompt": "Add a histogram, 4 equal-width bins, title \"Time in the saddle\", durations in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75",
+        "submitted": "2026-12-16T17:03:01.969Z",
+        "elapsedMs": 190,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "headline",
+        "index": 9,
+        "prompt": "Set the headline to \"All wheels welcome\", thanks",
+        "submitted": "2026-12-16T17:03:03.143Z",
+        "elapsedMs": 312,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "histogram",
+        "index": 9,
+        "prompt": "Let's add a histogram with four equal-width bins for these ride durations in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75. Call it \"Time in the saddle\"",
+        "submitted": "2026-12-16T17:03:04.153Z",
+        "elapsedMs": 191,
+        "responseMs": null,
+        "observed": "painted",
+        "posted": 0,
+        "path": "local",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": []
+      },
+      {
+        "kind": "headline",
+        "index": 10,
+        "prompt": "hey, can we have the headline say \"All wheels welcome\" rather than \"Ride together\"?",
+        "submitted": "2026-12-16T17:03:05.274Z",
+        "elapsedMs": 6056,
+        "responseMs": 5846,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": true,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": true,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 4091,
+            "nanoUSD": 373675,
+            "tokens": {
+              "input": 2838,
+              "output": 38,
+              "cached": 0,
+              "write": 2835,
+              "longWrite": 0
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "histogram",
+        "index": 10,
+        "prompt": "The page could use a chart of how long our rides last. Make it a histogram titled \"Time in the saddle\" with 4 equal-width buckets, using these durations in minutes: 15, 20, 25, 25, 30, 30, 38, 45, 50, 60, 70, 75",
+        "submitted": "2026-12-16T17:03:12.354Z",
+        "elapsedMs": 11288,
+        "responseMs": 10916,
+        "observed": "painted",
+        "posted": 1,
+        "path": "model",
+        "pass": false,
+        "checks": {
+          "heading": true,
+          "unchanged": true,
+          "title": true,
+          "bins": true,
+          "unit": false,
+          "data": true,
+          "rendered": true,
+          "continuity": true,
+          "noErrors": true
+        },
+        "calls": [
+          {
+            "provider": "openai",
+            "model": "gpt-6-luna",
+            "ms": 9558,
+            "nanoUSD": 679550,
+            "tokens": {
+              "input": 3365,
+              "output": 518,
+              "cached": 0,
+              "write": 3362,
+              "longWrite": 0,
+              "reasoning": 255
+            },
+            "ok": true
+          }
+        ]
+      }
+    ]
+  },
   "baseline": {
     "revision": "4e28c971373e10814adab5a909a416b7f6da0bb0",
     "fixtureHash": "20c1588ebf8565520ae41250bba768336e5afddc3a9f41e327e41fed9bcec05f",

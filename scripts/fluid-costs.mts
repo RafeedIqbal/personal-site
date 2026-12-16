@@ -38,38 +38,55 @@ const groups = [
     "cache.json",
     cache.runs.map(({ estimated, tokens }) => ({ nanoUSD: estimated, tokens })),
   ),
+  summarize("Live · cycling site", "builders.json", fluid.receipts.flatMap((receipt) => receipt.calls)),
   summarize(
-    "Wording tests",
+    "Live · wording tests",
     "wording.json",
-    Object.values(wording).flatMap((set) => set.rows.flatMap((row) => row.calls)),
+    [...wording.releaseA.rows, ...wording.releaseB.rows].flatMap((row) => row.calls),
   ),
-  summarize("Timed build and saved demo", "builders.json", [
-    ...fluid.receipts.flatMap((receipt) => receipt.calls),
+  summarize(
+    "Preview · wording tests",
+    "wording.json",
+    [...wording.baseline.rows, ...wording.retest.rows, ...wording.holdout.rows].flatMap((row) => row.calls),
+  ),
+  summarize("Saved demo", "builders.json", [
     {
       tokens: { input: laterExample.inputTokens, output: laterExample.outputTokens },
       nanoUSD: laterExample.estimatedNanoUSD,
     },
   ]),
 ];
-const total = (key: Exclude<keyof (typeof groups)[number], "label" | "file">) =>
-  groups.reduce((n, g) => n + g[key], 0);
-const summary = {
-  attempts: total("attempts"),
-  reported: total("reported"),
-  input: total("input"),
-  output: total("output"),
-  unknownOutputs: total("unknownOutputs"),
-  nanoUSD: total("nanoUSD"),
+function sum(rows: typeof groups) {
+  const total = (key: Exclude<keyof (typeof groups)[number], "label" | "file">) =>
+    rows.reduce((n, row) => n + row[key], 0);
+  return {
+    attempts: total("attempts"),
+    reported: total("reported"),
+    input: total("input"),
+    output: total("output"),
+    unknownOutputs: total("unknownOutputs"),
+    nanoUSD: total("nanoUSD"),
+  };
+}
+const summary = sum(groups);
+assert.equal(fluid.host, "www.rafeed.dev");
+assert.equal(wording.releaseA.revision, fluid.commit);
+assert.equal(wording.releaseB.revision, fluid.commit);
+const production = {
+  revision: fluid.commit,
+  prompts: builders.prompts.length + wording.releaseA.rows.length + wording.releaseB.rows.length,
+  ...sum(groups.filter((row) => row.label.startsWith("Live ·"))),
 };
 for (const row of [...groups, summary]) {
   assert(row.reported <= row.attempts && row.unknownOutputs <= row.reported);
   for (const value of [row.input, row.output, row.nanoUSD]) assert(Number.isSafeInteger(value) && value >= 0);
 }
 const evidence = {
-  version: 1,
+  version: 2,
   method:
-    "Estimated Fluid model usage in these published experiments only. One USD is one billion nanoUSD. The total excludes calls with no receipt. Input includes cached tokens. Unreported free output counts are omitted. No hosting, development, competitor or subscription costs are included.",
+    "Estimated Fluid model usage in these published experiments only. One USD is one billion nanoUSD. Production covers only the timed three-prompt run and the two wording replays. The overall total also includes the separate provider experiments and older preview evidence. Missing receipts are excluded from costs. Input includes cached tokens. Unreported free output counts are omitted. No hosting, development, competitor or subscription costs are included.",
   groups,
+  production,
   summary,
 };
 const file = "public/fluid/benchmarks/costs.json";

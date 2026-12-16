@@ -317,15 +317,14 @@ async function capture() {
   }
 }
 
-// Only the three synthetic runs belong in this file. The original comparison
-// is frozen separately. Never publish raw browser/network logs or draft IDs.
+// Keep the original preview series frozen when importing the two public replays.
+// Never publish raw browser/network logs or draft IDs.
 function evidence() {
   const path = "public/fluid/benchmarks/wording.json";
   const index = process.argv.indexOf("--export");
   const files = index < 0 ? [] : process.argv.slice(index + 1);
-  if (index >= 0)
-    assert.equal(files.length, wordingStages.length, "Expected before, after and holdout run.json files");
-  const published = index < 0 ? JSON.parse(fs.readFileSync(path, "utf8")) : null;
+  if (index >= 0) assert.equal(files.length, 2, "Expected two production run.json files in set order");
+  const published: WordingStudy = JSON.parse(fs.readFileSync(path, "utf8"));
   const result = {} as WordingStudy;
   const flags = [
     "heading",
@@ -339,12 +338,16 @@ function evidence() {
     "noErrors",
   ].sort();
   for (const [i, stage] of wordingStages.entries()) {
-    const fixture = stage === "holdout" ? holdout : calibration;
-    const source = published ? published[stage] : JSON.parse(fs.readFileSync(files[i], "utf8"));
-    if (!published) {
-      assert.equal(source.local, false, "Local measurements are excluded from the hosted study");
+    const live = stage === "releaseA" || stage === "releaseB";
+    const fixture = stage === "holdout" || stage === "releaseB" ? holdout : calibration;
+    const capture = live && index >= 0;
+    const source = capture ? JSON.parse(fs.readFileSync(files[i], "utf8")) : published[stage];
+    if (capture) {
+      assert.equal(source.local, false);
+      assert.equal(source.host, "www.rafeed.dev");
       assert.equal(source.version, 1);
     }
+    assert.equal(studyRevisions.has(source.revision), !live);
     assert.match(source.revision, /^[a-f0-9]{40}$/);
     assert.equal(
       source.fixtureHash,
@@ -422,11 +425,12 @@ function evidence() {
     result[stage] = { revision: source.revision, fixtureHash: source.fixtureHash, rows };
     console.log(stage, wordingSummary(rows));
   }
+  assert.equal(result.releaseA.revision, result.releaseB.revision);
   assert.notEqual(result.baseline.revision, result.retest.revision);
   assert.equal(result.retest.revision, result.holdout.revision);
   const data = JSON.stringify(result, null, 2) + "\n";
   assert(!/@|https?:|x-vercel|access_token|_vercel|bearer |\.vercel\.app|127\.0\.0\.1/i.test(data));
-  if (published) assert.deepEqual(result, published);
+  if (index < 0) assert.deepEqual(result, published);
   else fs.writeFileSync(path, data);
 }
 

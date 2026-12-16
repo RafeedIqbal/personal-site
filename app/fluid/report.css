@@ -804,6 +804,16 @@
   font-size: 20px;
   font-weight: 650;
 }
+@container reading (max-width: 620px) {
+  .fr-wording .fr-switch {
+    flex-wrap: wrap;
+  }
+
+  .fr-wording .fr-switch button {
+    flex: 1 1 103px;
+  }
+}
+
 .fr-wording .fr-figures {
   margin-block: 24px;
   gap: 14px 32px;

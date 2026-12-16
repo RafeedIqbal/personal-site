@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "method": "Estimated Fluid model usage in these published experiments only. One USD is one billion nanoUSD. The total excludes calls with no receipt. Input includes cached tokens. Unreported free output counts are omitted. No hosting, development, competitor or subscription costs are included.",
+  "version": 2,
+  "method": "Estimated Fluid model usage in these published experiments only. One USD is one billion nanoUSD. Production covers only the timed three-prompt run and the two wording replays. The overall total also includes the separate provider experiments and older preview evidence. Missing receipts are excluded from costs. Input includes cached tokens. Unreported free output counts are omitted. No hosting, development, competitor or subscription costs are included.",
   "groups": [
     {
       "label": "Model comparison",
@@ -33,7 +33,27 @@
       "nanoUSD": 20456155
     },
     {
-      "label": "Wording tests",
+      "label": "Live · cycling site",
+      "file": "builders.json",
+      "attempts": 1,
+      "reported": 1,
+      "input": 3671,
+      "output": 567,
+      "unknownOutputs": 0,
+      "nanoUSD": 704925
+    },
+    {
+      "label": "Live · wording tests",
+      "file": "wording.json",
+      "attempts": 16,
+      "reported": 16,
+      "input": 49733,
+      "output": 5209,
+      "unknownOutputs": 0,
+      "nanoUSD": 8819925
+    },
+    {
+      "label": "Preview · wording tests",
       "file": "wording.json",
       "attempts": 34,
       "reported": 34,
@@ -43,22 +63,32 @@
       "nanoUSD": 18015930
     },
     {
-      "label": "Timed build and saved demo",
+      "label": "Saved demo",
       "file": "builders.json",
-      "attempts": 2,
-      "reported": 2,
-      "input": 7081,
-      "output": 1069,
+      "attempts": 1,
+      "reported": 1,
+      "input": 3668,
+      "output": 578,
       "unknownOutputs": 0,
-      "nanoUSD": 1419475
+      "nanoUSD": 747425
     }
   ],
-  "summary": {
-    "attempts": 376,
-    "reported": 373,
-    "input": 1376962,
-    "output": 209539,
+  "production": {
+    "revision": "0d536eef242765311c6212865ae4998afb58c33f",
+    "prompts": 43,
+    "attempts": 17,
+    "reported": 17,
+    "input": 53404,
+    "output": 5776,
     "unknownOutputs": 0,
-    "nanoUSD": 201821577
+    "nanoUSD": 9524850
+  },
+  "summary": {
+    "attempts": 392,
+    "reported": 389,
+    "input": 1426953,
+    "output": 214824,
+    "unknownOutputs": 0,
+    "nanoUSD": 210674377
   }
 }

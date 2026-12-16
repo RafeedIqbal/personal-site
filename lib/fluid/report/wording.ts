@@ -1,7 +1,7 @@
 import type { MeasuredCall } from "../usage.ts";
 import { totals } from "../usage.ts";
 
-export const wordingStages = ["baseline", "retest", "holdout"] as const;
+export const wordingStages = ["releaseA", "releaseB", "baseline", "retest", "holdout"] as const;
 export type WordingStage = (typeof wordingStages)[number];
 export type WordingSample = {
   kind: "headline" | "histogram";
